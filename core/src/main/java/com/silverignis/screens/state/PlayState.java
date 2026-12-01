@@ -243,7 +243,8 @@ public class PlayState implements GameScreenState {
     private void handleSkillSelectOpen(InputFrame frame) {
         if (frame.isHeld(GameAction.TRIGGER_LEFT)
             && frame.isHeld(GameAction.TRIGGER_RIGHT)
-            && encounter.mana().canOpenMenu()) {
+            && encounter.mana().canOpenMenu()
+            && !encounter.combat().hasPending(player)) {
             screen.setState(screen.skillSelectState);
         }
     }

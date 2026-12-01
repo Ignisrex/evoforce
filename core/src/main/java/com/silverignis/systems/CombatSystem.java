@@ -4,10 +4,8 @@ import com.silverignis.components.Caster;
 import com.silverignis.components.GridPosition;
 import com.silverignis.components.ManaPool;
 import com.silverignis.entities.Battlefield;
-import com.silverignis.particles.Anchor;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
-import com.silverignis.particles.Vfx;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.skills.*;
 import com.silverignis.skills.elements.Element;
@@ -21,10 +19,7 @@ import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.systems.combat.event.HealEvent;
 import com.silverignis.systems.combat.event.TriggerEvent;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class CombatSystem {
 
@@ -36,6 +31,9 @@ public class CombatSystem {
     private final Map<Combatant, Float> panelStand = new HashMap<>();
 
     private final List<SkillInstance> active = new ArrayList<>();
+
+    private record PendingCast(Skill skill, CastInfo castInfo) {}
+    private final Map<Combatant, ArrayDeque<PendingCast>> pending = new HashMap<>();
 
     public CombatSystem(BattleState battleState,
                         DamageSystem damageSystem,
@@ -54,6 +52,11 @@ public class CombatSystem {
     public void spawn(Skill skill, Combatant combatant, CastInfo castInfo){
         SkillInstance inst = SkillFactory.create(skill, combatant);
         inst.setCastInfo(castInfo);
+        if (skill.getFrames() != null) {
+            inst.setAction(combatant.getActionController().begin(skill.getFrames(), skill.getPose()));
+        } else {
+            combatant.getAnimController().showAction(skill.getPose().release);
+        }
         GridPosition pos = combatant.getGridPosition();
         Battlefield.PanelType panel = battleState.battlefield.getPanel(pos.getCol(), pos.getRow());
 
@@ -67,6 +70,8 @@ public class CombatSystem {
     }
 
     public void update(float delta) {
+        stepChains();
+
         // Iterate over a snapshot index so an instance that spawns another
         // mid-update doesn't get double-ticked this frame.
         for (int i = 0, n = active.size(); i < n; i++){
@@ -76,6 +81,25 @@ public class CombatSystem {
         resolveProjectileClashes();
 
         active.removeIf(SkillInstance::isFinished);
+    }
+
+    private void stepChains() {
+        for (var entry : pending.entrySet()) {
+            Combatant combatant = entry.getKey();
+            ArrayDeque<PendingCast> queue = entry.getValue();
+            if(!combatant.isAlive()) { queue.clear(); continue; }
+            while (!queue.isEmpty()
+                    && combatant.getActionController().canChain()
+                    && !combatant.getStatusContainer().blocksCasting()) {
+                PendingCast next = queue.poll();
+                cast(combatant, next.skill(), next.castInfo());
+            }
+        }
+    }
+
+    public boolean hasPending(Combatant combatant) {
+        ArrayDeque<PendingCast> queue = pending.get(combatant);
+        return queue != null && !queue.isEmpty();
     }
 
     public void tickStatuses(float delta){
@@ -115,12 +139,12 @@ public class CombatSystem {
     private void resolveProjectileClashes() {
         for (int i = 0; i < active.size(); i++) {
             SkillInstance ai = active.get(i);
-            if (ai.isResolved() || !(ai instanceof ProjectileInstance)) continue;
+            if (ai.isResolved() || !ai.isLaunched() || !(ai instanceof ProjectileInstance)) continue;
             ProjectileInstance a = (ProjectileInstance) ai;
 
             for (int j = i + 1; j < active.size(); j++) {
                 SkillInstance bi = active.get(j);
-                if (bi.isResolved() || !(bi instanceof ProjectileInstance)) continue;
+                if (bi.isResolved() || !bi.isLaunched() || !(bi instanceof ProjectileInstance)) continue;
                 ProjectileInstance b = (ProjectileInstance) bi;
                 if (a.getCaster().getTeam() == b.getCaster().getTeam()) continue;
                 if (a.getRow() != b.getRow()) continue;
@@ -157,6 +181,9 @@ public class CombatSystem {
 
     public void finishAll() {
         for (SkillInstance inst : active) inst.finish();
+        battleState.player.getActionController().interrupt();
+        for( var e : battleState.enemies) e.getActionController().interrupt();
+        pending.clear();
         active.clear();
         particleEngine.clear(Channel.COMBAT);
     }
@@ -203,15 +230,16 @@ public class CombatSystem {
         if(advanced != null) {
             cast(combatant, advanced);
         } else {
+            ArrayDeque<PendingCast> queue = pending.computeIfAbsent(combatant, k -> new ArrayDeque<>());
             for (int i =0; i < loaded.size(); i++) {
-                cast(combatant, loaded.get(i).skill(), new CastInfo(loaded.get(i).from(), i));
+                queue.add(new PendingCast(loaded.get(i).skill(), new CastInfo(loaded.get(i).from(), i)));
             }
         }
     }
 
     public void collectCoveredTiles(SkillInstance.TileSink sink) {
         for (SkillInstance s : active) {
-            if (!s.isResolved()) s.coveredTiles(sink);
+            if (!s.isResolved() && s.isLaunched()) s.coveredTiles(sink);
         }
     }
 

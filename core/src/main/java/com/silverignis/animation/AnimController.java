@@ -19,7 +19,7 @@ public final class AnimController {
     private final AnimSet animSet;
 
     private AnimState current = AnimState.IDLE;
-    private AnimState previous = AnimState.IDLE;
+    private boolean hold = false;
     private float stateTime = 0f;
     private boolean locked = false;
 
@@ -27,11 +27,12 @@ public final class AnimController {
         this.animSet = animSet;
     }
 
+    /** Asserted every tick by the action driver; a repeat request does not restart the clip. */
+    public void showAction(AnimState s) { if (current != s) setState(s); }
+    /** While true, a finished release clip stays on its last frame. */
+    public void holdAction(boolean v) { hold = v; }
     //State entry api
-    public void enterIdle()   { setState(AnimState.IDLE); }
     public void enterMove()   { setState(AnimState.MOVE); }
-    public void enterAttack() { setState(AnimState.ATTACK); }
-    public void enterCast()   { setState(AnimState.CAST); }
     public void enterHurt()   { setState(AnimState.HURT); }
     public void enterDeath()  { setState(AnimState.DEATH); }
 
@@ -41,7 +42,6 @@ public final class AnimController {
     }
 
     private void beginState(AnimState state) {
-        previous = current.loops() ? current : AnimState.IDLE;
         current = state;
         stateTime = 0f;
         locked = !state.loops();
@@ -69,7 +69,10 @@ public final class AnimController {
             return;
         }
 
-        current = previous.loops() ? previous : AnimState.IDLE;
+        boolean release = current == AnimState.ATTACK_RELEASE || current == AnimState.CAST_RELEASE;
+        if (hold && release) return;
+
+        current = AnimState.IDLE;
         stateTime = 0f;
         locked = false;
     }

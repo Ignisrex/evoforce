@@ -20,8 +20,8 @@ public final class ShieldVisual extends AbstractSkillVisual {
     @Override
     protected void react(Trigger t, VisualState vs, ParticleEngine engine) {
         switch (t) {
-            case CAST   -> vs.pose.enterCast();
-            case ACTIVE -> vs.pose.enterIdle();
+            case CAST   -> { }
+            case ACTIVE -> { }
             default -> {}
         }
     }

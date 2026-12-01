@@ -22,7 +22,6 @@ public final class DarkBlastVisual extends AbstractSkillVisual {
     protected void react(Trigger t, VisualState state, ParticleEngine engine) {
         switch (t) {
             case CAST -> {
-                state.pose.enterAttack();
                 play(engine, Vfx.darkTrail(state.dir), track(state.bodyPos));
             }
             case IMPACT, CLASH -> burst(engine, Vfx.impact(Element.DARK), state.impactPos);

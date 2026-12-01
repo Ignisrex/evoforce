@@ -16,7 +16,6 @@ public final class FireBlastVisual extends AbstractSkillVisual {
     protected void react(Trigger t, VisualState state, ParticleEngine engine) {
         switch(t) {
             case CAST -> {
-                state.pose.enterAttack();
                 if (state.dir < 0) sprite.setFlip(true, false);
                 play(engine, Vfx.fireTrail(state.dir), track(state.bodyPos));
             }

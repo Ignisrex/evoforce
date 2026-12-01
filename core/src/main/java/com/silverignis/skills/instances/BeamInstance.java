@@ -1,5 +1,6 @@
 package com.silverignis.skills.instances;
 
+import com.silverignis.components.Action;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
@@ -7,14 +8,15 @@ import com.silverignis.skills.SkillInstance;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.systems.combat.Combatant;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class BeamInstance extends SkillInstance {
 
-    private static final float CHARGE_TIME = 0.20f;
-    private static final float FIRE_TIME   = 0.70f;
-    private static final float FADE_TIME   = 0.25f;
+    private static final int FADE_FRAMES = 15;
 
-    private float phaseTime = 0f;
-    private boolean hitApplied = false;
+    private int fadeFrame = 0;
+    private final Set<Combatant> hit = new HashSet<>();
 
     private final int row;
     private final int dir;
@@ -25,39 +27,41 @@ public class BeamInstance extends SkillInstance {
         this.dir = visualState.dir;
         visualState.nearCol = originCol + dir;
         visualState.farCol = dir > 0 ? Battlefield.COLS - 1 : 0;
-        acquireInputLock();
     }
+
+    @Override protected boolean launchOnActive() { return false; }
 
     @Override
     public void update(float delta, SkillContext ctx) {
-        if (visualState.phase == null) setPhase(Phase.WINDUP, ctx);
-        phaseTime += delta;
-
-
-        switch (visualState.phase) {
-            case WINDUP -> {
-                visualState.phaseProgress = Math.min(phaseTime/CHARGE_TIME, 1f);
-                if (phaseTime >= CHARGE_TIME) {
-                    phaseTime = 0f; setPhase(Phase.ACTIVE, ctx); applyHit(ctx);
-                }
-            }
-            case ACTIVE -> {
-                visualState.phaseProgress = Math.min(phaseTime / FIRE_TIME, 1f);
-                if (phaseTime >= FIRE_TIME) { phaseTime = 0f; setPhase(Phase.RECOVERY, ctx); releaseInputLock();}
-            }
-            case RECOVERY -> {
-                visualState.phaseProgress = Math.min(phaseTime / FADE_TIME, 1f);
-                if (phaseTime >= FADE_TIME) finish();
-            }
+        if (visualState.phase == Phase.RECOVERY) {
+            visualState.phaseProgress = Math.min((float) ++fadeFrame / FADE_FRAMES, 1f);
+            if (fadeFrame >= FADE_FRAMES) finish();
+            return;
         }
+        if (visualState.phase == null) setPhase(Phase.WINDUP, ctx);
+
+        boolean cut = action.interrupted() || !combatant.isAlive();
+        if (cut && visualState.phase == Phase.WINDUP) { finish(); return; }
+        if (cut || action.reached(Action.Phase.RECOVERY)) {
+            setPhase(Phase.RECOVERY, ctx);
+            return;
+        }
+
+        if (action.phase() == Action.Phase.ACTIVE) {
+            if (visualState.phase != Phase.ACTIVE){
+                setPhase(Phase.ACTIVE, ctx);
+                onFire(ctx);
+            }
+            hitTargets(ctx);
+        }
+        visualState.phaseProgress = action.progress();
     }
 
-    protected void applyHit(SkillContext ctx) {
-        if (hitApplied) return;
-        hitApplied = true;
+    protected void onFire(SkillContext ctx) { }
+
+    private void hitTargets(SkillContext ctx) {
         for (Combatant target : ctx.battleState.opposingOnRow(combatant, row)) {
-            // Only targets ahead of the caster in the beam's facing direction.
-            if ((target.getCol() - originCol) * dir > 0) applyEffectsTo(target, ctx);
+            if ((target.getCol() - originCol) * dir > 0 && hit.add(target)) applyEffectsTo(target, ctx);
         }
     }
 

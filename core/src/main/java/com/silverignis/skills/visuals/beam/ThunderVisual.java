@@ -18,14 +18,14 @@ public final class ThunderVisual extends AbstractSkillVisual {
     @Override
     protected void react(Trigger t, VisualState vs, ParticleEngine engine) {
         switch (t) {
-            case CAST -> vs.pose.enterCast();
+            case CAST -> { }
             case ACTIVE -> {
                 play(engine, Vfx.beamEmbers(Vfx.tint(vs.element), vs.dir),
                      BeamQuad.alongSpan(vs), BeamQuad.intensity(vs));
                 play(engine, Vfx.crackle(vs.element),
                      BeamQuad.alongSpan(vs), BeamQuad.intensity(vs));
             }
-            case RECOVERY -> vs.pose.enterIdle();
+            case RECOVERY -> { }
             default -> {}
         }
     }

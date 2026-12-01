@@ -2,10 +2,7 @@ package com.silverignis.skills;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
-import com.silverignis.components.Caster;
-import com.silverignis.components.GridPosition;
-import com.silverignis.components.Stats;
-import com.silverignis.components.Team;
+import com.silverignis.components.*;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.render.RenderContext;
@@ -50,11 +47,11 @@ public abstract class SkillInstance implements SceneRenderable {
     protected final float worldZ;
 
     private boolean resolved  = false;
-    private boolean lockTaken = false;
 
     protected final SkillVisual visual;
     protected final VisualState visualState = new VisualState();
     private boolean castFired = false;
+    private boolean launched = false;
     // Last tick's values of the moving VisualState fields, so render can draw between ticks.
     private final Vector3 prevBody = new Vector3(), prevCaster = new Vector3();
     private final Vector3 simBody = new Vector3(), simCaster = new Vector3();
@@ -65,6 +62,7 @@ public abstract class SkillInstance implements SceneRenderable {
     private ParticleEngine engine;
     protected float panelBoost = 1f;
     protected CastInfo castInfo = CastInfo.DIRECT;
+    protected Action action = Action.FREE;
 
     protected SkillInstance(Skill def, Combatant combatant) {
         this.def       = def;
@@ -79,7 +77,6 @@ public abstract class SkillInstance implements SceneRenderable {
         visualState.dir = combatant.getTeam() == Team.PLAYER ? 1 : -1;
         visualState.row = originRow;
         visualState.element = def.getElement();
-        visualState.pose = combatant.getAnimController();
     }
 
     public Skill        getDef()       { return def; }
@@ -87,30 +84,21 @@ public abstract class SkillInstance implements SceneRenderable {
     public Caster       getCaster()    { return caster; }
     public GridPosition getPos()       { return pos; }
 
-    protected final void acquireInputLock() {
-        if (!lockTaken && caster.getInputLock().lock(this)) {
-            lockTaken = true;
-        }
-    }
-
-    protected final void releaseInputLock() {
-        if (lockTaken) {
-            caster.getInputLock().unlock(this);
-            lockTaken = false;
-        }
-    }
-
-    /** Gameplay is over: locks released, END fired so the visual stops its
+    /** Gameplay is over: END fired so the visual stops its
      *  emitters. The instance stays until the visual is done too. */
     public final void finish() {
         if (resolved) return;
         resolved = true;
-        releaseInputLock();
         if (engine != null) visual.onTrigger(Trigger.END, visualState, engine);
     }
 
-    /** Gameplay done: locks released, effects applied. What sim queries consult. */
+    /** Gameplay done: effects applied. What sim queries consult. */
     public final boolean isResolved() { return resolved; }
+
+    /** False for shapes that act during startup; the rest wait for ACTIVE. */
+    protected boolean launchOnActive() { return true; }
+
+    public final boolean isLaunched() { return launched; }
 
     /** Removable: gameplay done AND the visual has nothing left to show. */
     public final boolean isFinished() { return resolved && visual.isDone(); }
@@ -160,6 +148,13 @@ public abstract class SkillInstance implements SceneRenderable {
      *  unresolved, visual clock always — a visual may outlive its gameplay. */
     public final void tick(float delta, SkillContext ctx) {
         if (engine == null) engine = ctx.particleEngine;
+        if (!launched) {
+            if (launchOnActive()) {
+                if (action.interrupted()) { finish(); return; }
+                if (!action.reached(Action.Phase.ACTIVE)) return;
+            }
+            launched = true;
+        }
         if (castFired) {
             prevBody.set(visualState.bodyPos);
             prevCaster.set(visualState.casterPos);
@@ -239,4 +234,6 @@ public abstract class SkillInstance implements SceneRenderable {
     public void setPanelBoost(float v) { panelBoost = v; }
 
     public void setCastInfo(CastInfo v) { castInfo = v; }
+
+    public void setAction(Action v) { action = v;}
 }

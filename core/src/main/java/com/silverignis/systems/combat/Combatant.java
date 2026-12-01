@@ -14,6 +14,7 @@ public interface Combatant {
     Team getTeam();
     StatusContainer getStatusContainer();
     AnimController getAnimController();
+    ActionController getActionController();
 
     int getCol();
     int getRow();
@@ -31,7 +32,9 @@ public interface Combatant {
     // movement gate; these two are the other halves.
 
     /** Alive and not driven by a skill. Necessary for any action, sufficient for none. */
-    default boolean canAct() { return isAlive() && !isInputLocked(); }
+    default boolean canAct() { return isAlive() && getActionController().isNeutral(); }
+
+    default boolean canMove() { return canAct() && !getStatusContainer().blocksMovement(); }
 
     /** Cooldown-free gates, so a caller can check before consuming a staged card. */
     default boolean canStartAttack() { return canAct() && !getStatusContainer().blocksAttack(); }
@@ -66,5 +69,4 @@ public interface Combatant {
 
     boolean isAlive();
     boolean isDead();
-    boolean isInputLocked();
 }

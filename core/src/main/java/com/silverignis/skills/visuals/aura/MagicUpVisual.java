@@ -12,8 +12,8 @@ public final class MagicUpVisual extends AbstractSkillVisual {
     @Override
     protected void react(Trigger t, VisualState vs, ParticleEngine engine) {
         switch (t) {
-            case CAST   -> vs.pose.enterCast();
-            case ACTIVE -> { vs.pose.enterIdle(); play(engine, Vfx.magicUp(), track(vs.casterPos)); }
+            case CAST   -> { }
+            case ACTIVE -> { play(engine, Vfx.magicUp(), track(vs.casterPos)); }
             default -> {}
         }
     }

@@ -1,6 +1,7 @@
 package com.silverignis.skills;
 
 import com.badlogic.gdx.graphics.Texture;
+import com.silverignis.animation.ActionPose;
 import com.silverignis.skills.effects.Effect;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.visuals.SkillVisuals;
@@ -42,6 +43,7 @@ public final class Skill {
     private final float magicScale;
     private final int manaCost;
     private final int debt;
+    private final FrameData frames;
 
     private final BiFunction<Skill, Combatant, SkillInstance> instanceFactory;
 
@@ -60,6 +62,7 @@ public final class Skill {
         this.magicScale = b.magicScale;
         this.manaCost = b.manaCost;
         this.debt = b.debt;
+        this.frames = b.frames != null ? b.frames : FrameData.defaultFor(shape);
         this.instanceFactory = b.instanceFactory;
     }
 
@@ -78,8 +81,15 @@ public final class Skill {
     public float        getMagicScale() { return magicScale; }
     public int          getManaCost()   { return manaCost; }
     public int          getDebt()       { return debt; }
+    public FrameData    getFrames()     { return frames; }
     public BiFunction<Skill, Combatant, SkillInstance> getInstanceFactory() { return this.instanceFactory; }
 
+    public ActionPose getPose() {
+        return switch (shape) {
+            case BEAM, AURA, ZONE -> ActionPose.CAST;
+            default -> ActionPose.ATTACK;
+        };
+    }
 
     public static final class Builder {
         private String id;
@@ -96,6 +106,7 @@ public final class Skill {
         private float magicScale = 0f;
         private int manaCost = 1;
         private int debt = 0;
+        private FrameData frames;
         private BiFunction<Skill, Combatant, SkillInstance> instanceFactory;
 
         private Builder() {}
@@ -112,6 +123,7 @@ public final class Skill {
         public Builder magicScale(float v)                          { this.magicScale = v; return this; }
         public Builder manaCost(int v)                              { this.manaCost = v; return this; }
         public Builder debt(int v)                                  { this.debt = v; return this; }
+        public Builder frames(int startup, int active, int recovery) { this.frames = new FrameData(startup, active, recovery); return this;}
         public Builder instance(BiFunction<Skill, Combatant, SkillInstance> v) {this.instanceFactory = v; return  this; }
 
         public Builder effect(Effect e)                             { this.effects.add(e); return this; }

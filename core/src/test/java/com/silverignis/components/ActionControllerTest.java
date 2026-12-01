@@ -1,0 +1,97 @@
+package com.silverignis.components;
+
+import com.silverignis.components.Action.Phase;
+import com.silverignis.skills.FrameData;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Each loop body is one tick: look (as an instance would), then advance. */
+class ActionControllerTest {
+
+    private final ActionController controller = new ActionController();
+
+    @Test
+    void everyFrameIsSeenExactlyOnce() {
+        Action a = controller.begin(new FrameData(6, 12, 6));
+        int startup = 0, active = 0, recovery = 0;
+        for (int i = 0; i < 24; i++) {
+            assertFalse(controller.isNeutral(), "tick " + i);
+            switch (a.phase()) {
+                case STARTUP  -> startup++;
+                case ACTIVE   -> active++;
+                case RECOVERY -> recovery++;
+                case DONE     -> fail("ended early at tick " + i);
+            }
+            controller.advance();
+        }
+        assertEquals(6, startup);
+        assertEquals(12, active);
+        assertEquals(6, recovery);
+
+        // Neutral on the very next tick: a 24-frame action frees input on tick 25.
+        assertTrue(controller.isNeutral());
+        assertEquals(Phase.DONE, a.phase());
+        assertFalse(a.interrupted());
+    }
+
+    @Test
+    void zeroStartupBeginsActive() {
+        Action a = controller.begin(new FrameData(0, 3, 0));
+        for (int i = 0; i < 3; i++) {
+            assertEquals(Phase.ACTIVE, a.phase());
+            controller.advance();
+        }
+        assertTrue(controller.isNeutral());
+    }
+
+    @Test
+    void lastFrameIsReportedOncePerPhase() {
+        Action a = controller.begin(new FrameData(2, 3, 0));
+        boolean[] expected = { false, false, false, false, true };
+        for (int i = 0; i < expected.length; i++) {
+            assertEquals(expected[i], a.isLastFrameOf(Phase.ACTIVE), "tick " + i);
+            controller.advance();
+        }
+    }
+
+    @Test
+    void interruptEndsTheActionAndMarksIt() {
+        Action a = controller.begin(new FrameData(6, 12, 6));
+        controller.advance();
+        controller.interrupt();
+        assertTrue(a.interrupted());
+        assertEquals(Phase.DONE, a.phase());
+        assertTrue(controller.isNeutral());
+    }
+
+    @Test
+    void chainOpensOnlyAfterActive() {
+        controller.begin(new FrameData(2, 2, 2));
+        for (int i = 0; i < 4; i++) {
+            assertFalse(controller.canChain(), "tick " + i);
+            controller.advance();
+        }
+        assertTrue(controller.canChain());
+    }
+
+    @Test
+    void chainingEndsTheOldActionWithoutInterruptingIt() {
+        Action first = controller.begin(new FrameData(1, 1, 5));
+        controller.advance();
+        controller.advance();
+        assertEquals(Phase.RECOVERY, first.phase());
+
+        Action second = controller.begin(new FrameData(4, 1, 0));
+        assertEquals(Phase.DONE, first.phase());
+        assertFalse(first.interrupted());
+        assertSame(second, controller.current());
+        assertEquals(Phase.STARTUP, second.phase());
+    }
+
+    @Test
+    void freeActionHasReachedEverything() {
+        assertTrue(Action.FREE.reached(Phase.ACTIVE));
+        assertFalse(Action.FREE.interrupted());
+    }
+}

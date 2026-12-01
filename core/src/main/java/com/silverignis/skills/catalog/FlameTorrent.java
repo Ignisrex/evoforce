@@ -48,8 +48,7 @@ public final class FlameTorrent extends BeamInstance {
     }
 
     @Override
-    protected void applyHit(SkillContext ctx){
-        super.applyHit(ctx);
+    protected void onFire(SkillContext ctx) {
         if (overheated) coveredTiles((c, r) ->
             ctx.battleState.battlefield.setPanel(c, r, Battlefield.PanelType.FIRE));
     }

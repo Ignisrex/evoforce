@@ -15,7 +15,6 @@ public final class VoltLanceVisual extends AbstractSkillVisual {
     protected void react(Trigger t, VisualState state, ParticleEngine engine) {
         switch(t) {
             case CAST -> {
-                state.pose.enterAttack();
                 if (state.dir < 0) sprite.setFlip(true, false);
             }
             case IMPACT, CLASH -> burst(engine, Vfx.impact(state.element), state.impactPos);

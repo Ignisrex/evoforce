@@ -2,7 +2,6 @@ package com.silverignis.skills.visuals;
 
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.IntArray;
-import com.silverignis.animation.AnimController;
 import com.silverignis.skills.elements.Element;
 
 import java.util.Vector;
@@ -37,5 +36,4 @@ public final class VisualState {
     public Element element;
     /** The one deliberate write-crossing: the visual decides whether the cast
      *  reads as a swing or an incantation. */
-    public AnimController pose;
 }

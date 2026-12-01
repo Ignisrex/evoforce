@@ -11,7 +11,7 @@ import com.silverignis.systems.combat.event.TriggerEvent;
 
 /**
  * Sole owner of entity position writes. Input steps go through
- * {@link #tryGridStep} (input-lock, movement-blocking status, per-entity
+ * {@link #tryGridStep} (action commitment, movement-blocking status, per-entity
  * {@link GridBounds}); skill-driven dashes go through
  * {@link #forceGridTeleport}, which clamps only to the global grid edge so a
  * Strike's HIT phase can drive the caster into enemy territory.
@@ -30,8 +30,7 @@ public final class MovementSystem {
     }
 
     public boolean tryGridStep(Combatant combatant, Direction dir) {
-        if (combatant.isInputLocked()) return false;
-        if (combatant.getStatusContainer().blocksMovement()) return false;
+        if (!combatant.canMove()) return false;
         if (combatant.getStatusContainer().consumeMoveAttempt()) return false;
 
         GridMovement gridMovement = combatant.getGridMovement();

@@ -16,10 +16,10 @@ import com.silverignis.skills.slots.SkillSlots;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.StatusContainer;
 import com.silverignis.systems.combat.status.visuals.StatusFx;
-import com.silverignis.util.InputLock;
 
 public class Player implements Combatant, SceneRenderable {
 
+    private final ActionController actions;
     private final AnimController  animController;
     private final Caster          caster;
     private final Health          health;
@@ -42,6 +42,7 @@ public class Player implements Combatant, SceneRenderable {
         this.statusContainer = new StatusContainer(this);
         this.statusFx = new StatusFx(this);
         this.animController = new AnimController(animSet);
+        this.actions = new ActionController();
     }
 
     // --- Position (delegated to GridPosition / AnimController) ---
@@ -50,6 +51,7 @@ public class Player implements Combatant, SceneRenderable {
 
     @Override public GridMovement   getGridMovement()   { return gridMovement; }
     @Override public AnimController getAnimController() { return animController; }
+    @Override public ActionController getActionController() { return actions; }
 
     public int   getCol()       { return gridMovement.getPosition().getCol(); }
     public int   getRow()       { return gridMovement.getPosition().getRow(); }
@@ -57,8 +59,6 @@ public class Player implements Combatant, SceneRenderable {
     // --- Caster role (delegated to Caster) ---
 
     public Caster     getCaster()      { return caster; }
-    public InputLock  getInputLock()   { return caster.getInputLock(); }
-    public boolean    isInputLocked()  { return caster.getInputLock().isLocked(); }
     public Team       getTeam()        { return caster.getTeam(); }
     public SkillDeck  getDeck()        { return caster.getDeck(); }
     public SkillSlots getSlots()       { return caster.getSlots(); }

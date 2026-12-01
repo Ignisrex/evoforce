@@ -19,7 +19,7 @@ public final class WindStrikeVisual extends AbstractSkillVisual {
     @Override
     protected void react(Trigger t, VisualState vs, ParticleEngine engine) {
         switch (t) {
-            case CAST -> vs.pose.enterAttack();
+            case CAST -> { }
             case IMPACT -> {
                 slashes.add(new SlashFlash(slash, null, Color.WHITE, vs.impactPos));
                 burst(engine, Vfx.spark(vs.element), vs.impactPos);

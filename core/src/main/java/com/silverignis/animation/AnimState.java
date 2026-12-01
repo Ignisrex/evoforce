@@ -3,8 +3,10 @@ package com.silverignis.animation;
 public enum AnimState {
     IDLE(1, true),
     MOVE(2, false),
-    ATTACK(3, false),
-    CAST(3, true),
+    ATTACK_WINDUP(3, true),
+    ATTACK_RELEASE(3, false),
+    CAST_WINDUP(3, true),
+    CAST_RELEASE(3, false),
     HURT(4, false),
     DEATH(5, false);
 

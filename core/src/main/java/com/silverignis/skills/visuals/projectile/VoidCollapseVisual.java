@@ -17,7 +17,7 @@ public final class VoidCollapseVisual extends AbstractSkillVisual {
     @Override
     protected void react(Trigger t, VisualState state, ParticleEngine engine) {
         switch(t) {
-            case CAST -> state.pose.enterAttack();
+            case CAST -> { }
             case IMPACT, CLASH -> burst(engine, Vfx.impact(state.element), state.impactPos);
             default -> {}
         }

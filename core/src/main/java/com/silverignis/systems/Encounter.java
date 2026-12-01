@@ -1,8 +1,7 @@
 package com.silverignis.systems;
 
-import com.silverignis.components.Direction;
-import com.silverignis.components.ManaPool;
-import com.silverignis.components.ManaStats;
+import com.silverignis.animation.AnimController;
+import com.silverignis.components.*;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.entities.Enemy;
 import com.silverignis.entities.Player;
@@ -67,7 +66,7 @@ public final class Encounter {
                                                movementSystem, particles, mana, skillVars);
 
         for (Enemy e : enemies) enemyAis.add(new EnemyAi(e));
-        
+
         player.getCaster().clearCooldowns();
         TraitsContainer traits = player.getCaster().getTraits();
         player.getSlots().setSlotCapacity(SkillSlots.BASE_CAPACITY + traits.slotCapacityBonus());
@@ -119,6 +118,22 @@ public final class Encounter {
         combatSystem.tickStatuses(delta);
         combatSystem.tickPanels(delta);
         combatSystem.update(delta);
+
+        advanceAction(battleState.player);
+        for(Enemy e : battleState.enemies) advanceAction(e);
+    }
+
+    private static void advanceAction(Combatant combatant) {
+        ActionController actions = combatant.getActionController();
+        if(!combatant.isAlive()) actions.interrupt();
+
+        Action action = actions.current();
+        AnimController anim = combatant.getAnimController();
+        anim.holdAction(action != null);
+        if (action != null){
+            anim.showAction(action.reached(Action.Phase.ACTIVE) ? action.pose().release : action.pose().windup);
+        }
+        actions.advance();
     }
 
     /**

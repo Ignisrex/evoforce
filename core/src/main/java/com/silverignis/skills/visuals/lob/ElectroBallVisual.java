@@ -18,7 +18,6 @@ public final class ElectroBallVisual extends AbstractSkillVisual {
     protected void react(Trigger t, VisualState vs, ParticleEngine engine) {
         switch (t) {
             case CAST -> {
-                vs.pose.enterAttack();
                 if (vs.dir < 0) sprite.setFlip(true, false);
                 play(engine, Vfx.electricArcs(vs.element), track(vs.bodyPos));
                 play(engine, Vfx.energyMotes(vs.element), track(vs.bodyPos));

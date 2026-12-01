@@ -18,7 +18,6 @@ import com.silverignis.skills.slots.SkillSlots;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.StatusContainer;
 import com.silverignis.systems.combat.status.visuals.StatusFx;
-import com.silverignis.util.InputLock;
 
 import java.util.List;
 
@@ -30,6 +29,7 @@ public class Enemy implements Combatant, SceneRenderable {
     private final StatusContainer statusContainer;
     private final StatusFx        statusFx;
     private final GridMovement    gridMovement;
+    private final ActionController actions = new ActionController();
 
     public static final float ENEMY_TURN_SECONDS = 6f;
 
@@ -53,6 +53,7 @@ public class Enemy implements Combatant, SceneRenderable {
 
     @Override public GridMovement   getGridMovement()   { return gridMovement; }
     @Override public AnimController getAnimController() { return animController; }
+    @Override public ActionController getActionController() { return actions; }
     public GridPosition getGridPosition() { return gridMovement.getPosition(); }
 
     public int   getCol()       { return gridMovement.getPosition().getCol(); }
@@ -64,8 +65,6 @@ public class Enemy implements Combatant, SceneRenderable {
     }
 
     public Caster     getCaster()      { return caster; }
-    public InputLock  getInputLock()   { return caster.getInputLock(); }
-    public boolean    isInputLocked()  { return caster.getInputLock().isLocked(); }
     public Team       getTeam()        { return caster.getTeam(); }
     public SkillDeck  getDeck()        { return caster.getDeck(); }
     public SkillSlots getSlots()       { return caster.getSlots(); }

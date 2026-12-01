@@ -16,7 +16,6 @@ public final class SeedBombVisual extends AbstractSkillVisual {
     protected void react(Trigger t, VisualState visualState, ParticleEngine engine) {
         switch (t) {
             case CAST -> {
-                visualState.pose.enterAttack();
                 if (visualState.dir < 0) sprite.setFlip(true, false);
             }
             default -> {}
