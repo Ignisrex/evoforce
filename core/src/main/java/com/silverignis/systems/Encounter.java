@@ -135,6 +135,7 @@ public final class Encounter {
         if (actions.isStunned()) anim.showAction(AnimState.HURT);
         if (action != null){
             anim.showAction(action.reached(Action.Phase.ACTIVE) ? action.pose().release : action.pose().windup);
+            if (actions.inHitstop() && action.reached(Action.Phase.ACTIVE)) anim.skipToEnd();
         }
         actions.advance();
     }

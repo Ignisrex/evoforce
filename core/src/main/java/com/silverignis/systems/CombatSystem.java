@@ -118,7 +118,7 @@ public class CombatSystem {
         if (hit.hitstop() > 0) {
             victim.hitstop(hit.hitstop());
             ActionController mine = attacker.getActionController();
-            if (mine.current() == attackerAction) mine.hitstop(hit.hitstop());
+            if (hit.freezesCaster() && mine.current() == attackerAction) mine.hitstop(hit.hitstop());
         }
     }
 

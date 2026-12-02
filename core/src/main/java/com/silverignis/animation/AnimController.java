@@ -36,6 +36,8 @@ public final class AnimController {
     public void holdAction(boolean v) { hold = v; }
     /** While true, HURT stays up past its minimum: the strobe lasts as long as the stun. */
     public void holdHurt(boolean v) { hurtHeld = v; }
+    /** Jump to the last frame of the current clip: a frozen striker shows the connect pose. */
+    public void skipToEnd() { stateTime = Math.max(stateTime, animSet.get(current).duration()); }
     //State entry api
     public void enterMove()   { setState(AnimState.MOVE); }
     public void enterHurt()   { setState(AnimState.HURT); }

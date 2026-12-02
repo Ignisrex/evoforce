@@ -64,7 +64,8 @@ public final class Skill {
         this.manaCost = b.manaCost;
         this.debt = b.debt;
         this.frames = b.frames != null ? b.frames : FrameData.defaultFor(shape);
-        this.hit = b.hit != null ? b.hit : HitData.defaultFor(shape, isLob());
+        HitData base = HitData.defaultFor(shape, isLob());
+        this.hit = b.hit != null ? new HitData(b.hit[0], b.hit[1], base.freezesCaster()) : base;
         this.instanceFactory = b.instanceFactory;
     }
 
@@ -114,7 +115,7 @@ public final class Skill {
         private int manaCost = 1;
         private int debt = 0;
         private FrameData frames;
-        private HitData hit;
+        private int[] hit;
         private BiFunction<Skill, Combatant, SkillInstance> instanceFactory;
 
         private Builder() {}
@@ -132,7 +133,7 @@ public final class Skill {
         public Builder manaCost(int v)                              { this.manaCost = v; return this; }
         public Builder debt(int v)                                  { this.debt = v; return this; }
         public Builder frames(int startup, int active, int recovery) { this.frames = new FrameData(startup, active, recovery); return this;}
-        public Builder hit(int hitstun, int hitstop) { this.hit = new HitData(hitstun, hitstop); return this; }
+        public Builder hit(int hitstun, int hitstop) { this.hit = new int[] {hitstun, hitstop}; return this; }
         public Builder instance(BiFunction<Skill, Combatant, SkillInstance> v) {this.instanceFactory = v; return  this; }
 
         public Builder effect(Effect e)                             { this.effects.add(e); return this; }
