@@ -10,7 +10,7 @@ public record HitData(int hitstun, int hitstop, boolean freezesCaster) {
         return switch (shape) {
             case STRIKE -> new HitData(32, 10, true);
             case PROJECTILE -> new HitData(16, 3, false);
-            case BEAM -> new HitData(27, 4, false);
+            case BEAM -> new HitData(27, 3, false);
             case AURA, ZONE -> new HitData(0, 0, false);
         };
     }

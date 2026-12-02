@@ -14,8 +14,11 @@ import java.util.Set;
 public class BeamInstance extends SkillInstance {
 
     private static final int FADE_FRAMES = 15;
+    private static final int TICK_FRAMES = 7;
 
     private int fadeFrame = 0;
+    private final int ticks;
+    private int nextTick = 0;
     private final Set<Combatant> hit = new HashSet<>();
 
     private final int row;
@@ -25,6 +28,7 @@ public class BeamInstance extends SkillInstance {
         super(def, combatant);
         this.row = originRow;
         this.dir = visualState.dir;
+        this.ticks = (def.getFrames().active() + TICK_FRAMES - 1) / TICK_FRAMES;
         visualState.nearCol = originCol + dir;
         visualState.farCol = dir > 0 ? Battlefield.COLS - 1 : 0;
     }
@@ -52,16 +56,20 @@ public class BeamInstance extends SkillInstance {
                 setPhase(Phase.ACTIVE, ctx);
                 onFire(ctx);
             }
-            hitTargets(ctx);
+            if (action.frame() >= nextTick) {
+                hitTargets(nextTick / TICK_FRAMES, ctx);
+                nextTick += TICK_FRAMES;
+            }
         }
         visualState.phaseProgress = action.progress();
     }
 
     protected void onFire(SkillContext ctx) { }
 
-    private void hitTargets(SkillContext ctx) {
+    private void hitTargets(int tick, SkillContext ctx) {
         for (Combatant target : ctx.battleState.opposingOnRow(combatant, row)) {
-            if ((target.getCol() - originCol) * dir > 0 && hit.add(target)) applyEffectsTo(target, ctx);
+            if ((target.getCol() - originCol) * dir <= 0) continue;
+            if (applyEffectsTo(target, ctx, tick, ticks, hit.contains(target))) hit.add(target);
         }
     }
 
