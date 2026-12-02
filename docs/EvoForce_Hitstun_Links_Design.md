@@ -2,7 +2,8 @@
 
 Status: implemented, not yet playtested. *As built:* Beam frames are 9 / 42 / 7, not the
 12 / 42 / 0 listed below; strike hitstop is 10, not 6; hitstop also freezes the pose clock and
-shakes the struck sprite. Builds on
+shakes the struck sprite. Decay, beam behaviour and the caster freeze were changed again in
+`EvoForce_Continuous_Beams_Design.md`. Builds on
 `EvoForce_Action_Lifecycle_Design.md` and resolves its deferred question about interrupted chains.
 Implementation is a walkthrough: one phase at a time, each phase compiles and is checked before
 the next.
