@@ -28,7 +28,8 @@ public class DamageSystem {
         // 1. Defense calc — percent reduction with diminishing returns.
         //    mitigated = max (1, raw * 100 / (100 + defense))
         int defense = ev.target.getStats().getDefense();
-        ev.amount = applyDefense(ev.amount, defense);
+        ev.amount = share(applyDefense(ev.amount, defense), ev.part, ev.parts);
+        if (ev.amount <= 0) return false;
 
         // 2. Pre-damage hook. Shields/parries can zero ev.amount here.
         bus.fire(new TriggerEvent(Trigger.ON_DAMAGE_TAKEN_PRE, ev.target, ev));
@@ -67,6 +68,12 @@ public class DamageSystem {
         if (ev.amount <= 0) return;
         ev.target.getHealth().heal(ev.amount);
         bus.fire(new TriggerEvent(Trigger.ON_HEAL, ev.target, ev));
+    }
+
+    /** Even split, rounded down; the last part takes the remainder. */
+    static int share(int total, int part, int parts) {
+        int each = total / parts;
+        return part == parts - 1 ? total - each * (parts - 1) : each;
     }
 
     private static int applyDefense(int rawDamage, int defense){

@@ -12,6 +12,9 @@ public final class DamageEvent {
     public final Source sourceTag;
     public final Skill originalSkill;
     public int amount;
+    /** A multi-hit skill sends its full damage and which part this is; the split happens after defense. */
+    public int part = 0;
+    public int parts = 1;
 
     public DamageEvent(Combatant source, Combatant target, int amount, Source sourceTag, Skill originalSkill){
         this.source = source;

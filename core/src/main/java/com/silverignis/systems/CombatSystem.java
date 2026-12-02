@@ -107,11 +107,11 @@ public class CombatSystem {
         return queue != null && !queue.isEmpty();
     }
 
-    public void registerHit(Combatant attacker, Combatant target, HitData hit, Action attackerAction) {
+    public void registerHit(Combatant attacker, Combatant target, HitData hit, Action attackerAction, boolean repeat) {
         if (!target.isAlive()) return;
         ActionController victim = target.getActionController();
         if (hit.hitstun() > 0) {
-            victim.stun(hit.hitstun());
+            if (repeat) victim.restun(hit.hitstun()); else victim.stun(hit.hitstun());
             ArrayDeque<PendingCast> queue = pending.get(target);
             if (queue != null) queue.clear();
         }

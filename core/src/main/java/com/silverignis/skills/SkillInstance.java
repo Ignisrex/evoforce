@@ -104,7 +104,13 @@ public abstract class SkillInstance implements SceneRenderable {
     public final boolean isFinished() { return resolved && visual.isDone(); }
 
     protected void applyEffectsTo(Combatant target, SkillContext ctx) {
-        if (target == null || !target.isAlive()) return;
+        applyEffectsTo(target, ctx, 0, 1, false);
+    }
+
+    /** One part of a hit split into {@code parts}. A repeat part rolls no statuses and
+     *  does not step the target's stun decay. Returns whether the damage landed. */
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx, int part, int parts, boolean repeat) {
+        if (target == null || !target.isAlive()) return false;
 
         boolean landed = true;
         for (Effect e : def.getEffects()) {
@@ -118,13 +124,16 @@ public abstract class SkillInstance implements SceneRenderable {
                         + Math.round(casterStats.getPower() * powerMul * def.getPowerScale())
                         + Math.round(casterStats.getMagic() * magicMul * def.getMagicScale());
                     scaledBase = Math.round(scaledBase * panelBoost);
-                    landed = ctx.damageSystem.apply(new DamageEvent(combatant, target, scaledBase, DamageEvent.Source.SKILL, def));
+                    DamageEvent ev = new DamageEvent(combatant, target, scaledBase, DamageEvent.Source.SKILL, def);
+                    ev.part = part;
+                    ev.parts = parts;
+                    landed = ctx.damageSystem.apply(ev);
                     break;
                 case HEAL:
                     ctx.damageSystem.heal(new HealEvent(target, e.getValue()));
                     break;
                 case APPLY_STATUS:
-                    if (!landed) break;
+                    if (!landed || repeat) break;
                     if (MathUtils.random(99) < e.getChance()) {
                         target.getStatusContainer().apply(
                             StatusFactory.create(e.getStatusType(), e.getDuration(), e.getValue()),
@@ -140,8 +149,9 @@ public abstract class SkillInstance implements SceneRenderable {
         }
 
         if (landed && target.getTeam() != combatant.getTeam()) {
-            ctx.combatSystem.registerHit(combatant, target, def.getHit(), action);
+            ctx.combatSystem.registerHit(combatant, target, def.getHit(), action, repeat);
         }
+        return landed;
     }
 
     public interface TileSink { void tile(int col, int row); }
