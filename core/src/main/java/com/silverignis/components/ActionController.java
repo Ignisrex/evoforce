@@ -7,10 +7,12 @@ public final class ActionController {
 
     private Action current;
 
-    private static final float[] STUN_DECAY = {1f, 0.8f, 0.6f, 0.4f, 0.2f};
+    private static final float DECAY_STEP = 0.05f;
+    private static final float DECAY_FLOOR = 0.5f;
 
     private int stunFrames;
     private int stunHits;
+    private int comboHits;
     private int hitstopFrames;
 
     public Action begin(FrameData frames) {
@@ -31,7 +33,7 @@ public final class ActionController {
             if (current.phase() == Action.Phase.DONE) current = null;
             return;
         }
-        if (stunFrames > 0 && --stunFrames == 0) stunHits = 0;
+        if (stunFrames > 0 && --stunFrames == 0) { stunHits = 0; comboHits = 0; }
     }
 
     public void interrupt(){
@@ -43,10 +45,20 @@ public final class ActionController {
     public void stun(int frames) {
         if (frames <= 0) return;
         interrupt();
-        float scale =  STUN_DECAY[Math.min(stunHits, STUN_DECAY.length - 1)];
-        stunFrames = Math.max(stunFrames, Math.round(frames * scale));
+        stunFrames = Math.max(stunFrames, Math.round(frames * decay(stunHits)));
         stunHits++;
+        comboHits++;
     }
+
+    /** A further hit of a multi-hit skill: stuns at the scale of the hit it follows and does not step decay. */
+    public void restun(int frames) {
+        if (frames <= 0) return;
+        interrupt();
+        stunFrames = Math.max(stunFrames, Math.round(frames * decay(Math.max(stunHits - 1, 0))));
+        comboHits++;
+    }
+
+    private static float decay(int hits) { return Math.max(DECAY_FLOOR, 1f - DECAY_STEP * hits); }
 
     public void hitstop(int frames) { hitstopFrames = Math.max(hitstopFrames, frames); }
 
@@ -59,7 +71,7 @@ public final class ActionController {
     }
 
     /** Hits taken in the current stun; 0 once it ends. */
-    public int comboHits() { return stunHits; }
+    public int comboHits() { return comboHits; }
 
     public boolean isStunned() { return stunFrames > 0; }
 

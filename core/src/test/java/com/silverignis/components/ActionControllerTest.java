@@ -157,7 +157,51 @@ class ActionControllerTest {
     void stunDecaysPerHit() {
         controller.stun(10);
         controller.stun(100);
-        for (int i = 0; i < 79; i++) controller.advance();
+        assertNeutralAfterExactly(95);
+    }
+
+    @Test
+    void decayStopsAtTheFloor() {
+        for (int i = 0; i < 12; i++) controller.stun(1);
+        controller.stun(100);
+        assertNeutralAfterExactly(50);
+    }
+
+    @Test
+    void restunCountsForTheComboButNotDecay() {
+        controller.stun(10);
+        for (int i = 0; i < 3; i++) controller.restun(10);
+        assertEquals(4, controller.comboHits());
+        controller.stun(100);
+        assertNeutralAfterExactly(95);
+        assertEquals(0, controller.comboHits());
+    }
+
+    @Test
+    void restunUsesTheScaleOfTheHitItFollows() {
+        controller.stun(10);
+        controller.stun(10);
+        controller.restun(100);
+        assertNeutralAfterExactly(95);
+    }
+
+    @Test
+    void restunKeepsTheLargerValue() {
+        controller.stun(20);
+        controller.restun(5);
+        assertNeutralAfterExactly(20);
+    }
+
+    @Test
+    void restunInterruptsTheAction() {
+        Action a = controller.begin(new FrameData(6, 12, 6));
+        controller.restun(5);
+        assertTrue(a.interrupted());
+        assertNull(controller.current());
+    }
+
+    private void assertNeutralAfterExactly(int advances) {
+        for (int i = 0; i < advances - 1; i++) controller.advance();
         assertTrue(controller.isStunned());
         controller.advance();
         assertTrue(controller.isNeutral());
