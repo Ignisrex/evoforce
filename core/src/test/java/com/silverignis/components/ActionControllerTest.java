@@ -94,4 +94,101 @@ class ActionControllerTest {
         assertTrue(Action.FREE.reached(Phase.ACTIVE));
         assertFalse(Action.FREE.interrupted());
     }
+
+    @Test
+    void stunBlocksNeutralForItsLength() {
+        controller.stun(3);
+        for (int i = 0; i < 3; i++) {
+            assertFalse(controller.isNeutral(), "tick " + i);
+            assertTrue(controller.isStunned(), "tick " + i);
+            controller.advance();
+        }
+        assertTrue(controller.isNeutral());
+        assertFalse(controller.isStunned());
+    }
+
+    @Test
+    void stunInterruptsTheAction() {
+        Action a = controller.begin(new FrameData(6, 12, 6));
+        controller.stun(5);
+        assertTrue(a.interrupted());
+        assertNull(controller.current());
+        assertFalse(controller.isNeutral());
+    }
+
+    @Test
+    void zeroStunDoesNothing() {
+        Action a = controller.begin(new FrameData(6, 12, 6));
+        controller.stun(0);
+        assertFalse(a.interrupted());
+        assertSame(a, controller.current());
+    }
+
+    @Test
+    void stunKeepsTheLargerValue() {
+        controller.stun(10);
+        controller.advance();
+        controller.advance();
+        controller.stun(2);
+        for (int i = 0; i < 7; i++) controller.advance();
+        assertTrue(controller.isStunned());
+        controller.advance();
+        assertTrue(controller.isNeutral());
+    }
+
+    @Test
+    void stunDecaysPerHit() {
+        controller.stun(10);
+        controller.stun(100);
+        for (int i = 0; i < 79; i++) controller.advance();
+        assertTrue(controller.isStunned());
+        controller.advance();
+        assertTrue(controller.isNeutral());
+    }
+
+    @Test
+    void decayResetsWhenStunEnds() {
+        controller.stun(2);
+        controller.advance();
+        controller.advance();
+        controller.stun(10);
+        for (int i = 0; i < 9; i++) controller.advance();
+        assertTrue(controller.isStunned());
+        controller.advance();
+        assertTrue(controller.isNeutral());
+    }
+
+    @Test
+    void hitstopPausesTheAction() {
+        Action a = controller.begin(new FrameData(2, 2, 2));
+        controller.advance();
+        controller.hitstop(3);
+        for (int i = 0; i < 3; i++) {
+            controller.advance();
+            assertEquals(Phase.STARTUP, a.phase(), "tick " + i);
+            assertEquals(1, a.frame(), "tick " + i);
+        }
+        controller.advance();
+        assertEquals(Phase.ACTIVE, a.phase());
+    }
+
+    @Test
+    void hitstopPausesTheStun() {
+        controller.stun(2);
+        controller.hitstop(2);
+        for (int i = 0; i < 3; i++) controller.advance();
+        assertTrue(controller.isStunned());
+        controller.advance();
+        assertTrue(controller.isNeutral());
+    }
+
+    @Test
+    void cannotChainWhileStunned() {
+        controller.stun(3);
+        for (int i = 0; i < 3; i++) {
+            assertFalse(controller.canChain(), "tick " + i);
+            controller.advance();
+        }
+        assertTrue(controller.canChain());
+    }
 }
