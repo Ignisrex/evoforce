@@ -15,11 +15,13 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 public final class AnimController {
 
     private static final float HURT_STROBE_INTERVAL = 0.05f;
+    private static final float HURT_MIN = 0.2f;
 
     private final AnimSet animSet;
 
     private AnimState current = AnimState.IDLE;
     private boolean hold = false;
+    private boolean hurtHeld = false;
     private float stateTime = 0f;
     private boolean locked = false;
 
@@ -31,6 +33,8 @@ public final class AnimController {
     public void showAction(AnimState s) { if (current != s) setState(s); }
     /** While true, a finished release clip stays on its last frame. */
     public void holdAction(boolean v) { hold = v; }
+    /** While true, HURT stays up past its minimum: the strobe lasts as long as the stun. */
+    public void holdHurt(boolean v) { hurtHeld = v; }
     //State entry api
     public void enterMove()   { setState(AnimState.MOVE); }
     public void enterHurt()   { setState(AnimState.HURT); }
@@ -59,9 +63,11 @@ public final class AnimController {
 
         if (!locked) return;
 
-        // HURT is held longer than its clip so the strobe reads; everything else
-        // runs for exactly its clip length.
-        float duration = (current == AnimState.HURT) ? 1f : animSet.get(current).duration();
+        if (current == AnimState.HURT && hurtHeld) return;
+
+        // HURT runs a fixed minimum so the strobe reads; everything else runs
+        // for exactly its clip length.
+        float duration = (current == AnimState.HURT) ? HURT_MIN : animSet.get(current).duration();
         if (stateTime < duration) return;
 
         if (current == AnimState.DEATH) {

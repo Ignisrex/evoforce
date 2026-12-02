@@ -1,6 +1,7 @@
 package com.silverignis.systems;
 
 import com.silverignis.animation.AnimController;
+import com.silverignis.animation.AnimState;
 import com.silverignis.components.*;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.entities.Enemy;
@@ -130,6 +131,8 @@ public final class Encounter {
         Action action = actions.current();
         AnimController anim = combatant.getAnimController();
         anim.holdAction(action != null);
+        anim.holdHurt(actions.isStunned());
+        if (actions.isStunned()) anim.showAction(AnimState.HURT);
         if (action != null){
             anim.showAction(action.reached(Action.Phase.ACTIVE) ? action.pose().release : action.pose().windup);
         }
