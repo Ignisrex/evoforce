@@ -183,8 +183,10 @@ The hitbox is live on **every** active frame and hits each target **once**.
 - Only the last skill in a chain pays recovery.
 - The queue is cleared on death and in `finishAll`.
 
-What happens to unfired skills when a chain is interrupted is undecided and deferred to the
-hitstun work, since nothing but death interrupts in v1.
+What happens to unfired skills when a chain is interrupted was deferred to the hitstun work.
+*Resolved in `EvoForce_Hitstun_Links_Design.md`:* they are dropped. That update also gives
+every shape frame data (no uncommitted casts, no volley) and moves the strike's return home to
+the combo anchor.
 
 ### Animation
 
