@@ -138,6 +138,10 @@ public abstract class SkillInstance implements SceneRenderable {
                     break;
             }
         }
+
+        if (landed && target.getTeam() != combatant.getTeam()) {
+            ctx.combatSystem.registerHit(combatant, target, def.getHit(), action);
+        }
     }
 
     public interface TileSink { void tile(int col, int row); }
