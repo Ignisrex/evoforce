@@ -1,6 +1,5 @@
 package com.silverignis.skills.instances;
 
-import com.silverignis.components.Action;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.skills.Skill;
@@ -21,7 +20,6 @@ public class StrikeInstance extends SkillInstance {
     private final int row;
 
     private boolean dashed = false;
-    private boolean home = false;
     private final Set<Combatant> hit = new HashSet<>();
 
     public StrikeInstance(Skill def, Combatant combatant) {
@@ -43,14 +41,13 @@ public class StrikeInstance extends SkillInstance {
     @Override
     public void update(float delta, SkillContext ctx) {
         if (action.interrupted() || !combatant.isAlive()) {
-            goHome(ctx);
             finish();
             return;
         }
 
         if(!dashed) {
             dashed = true;
-            ctx.movementSystem.forceGridTeleport(combatant, strikeFromCol, row);
+            ctx.movementSystem.dash(combatant, strikeFromCol, row);
             setPhase(Phase.WINDUP, ctx);
         }
 
@@ -59,12 +56,11 @@ public class StrikeInstance extends SkillInstance {
             case ACTIVE -> {
                 if (visualState.phase != Phase.ACTIVE) enterHit(ctx);
                 hitTargets(ctx);
-                if (action.isLastFrameOf(Action.Phase.ACTIVE)) goHome(ctx);
             }
             case RECOVERY -> {
                 if (visualState.phase != Phase.RECOVERY) setPhase(Phase.RECOVERY, ctx);
             }
-            case DONE -> { goHome(ctx); finish(); return; }
+            case DONE -> { finish(); return; }
         }
         visualState.phaseProgress = action.progress();
     }
@@ -86,12 +82,6 @@ public class StrikeInstance extends SkillInstance {
             if (hit.add(target)) applyEffectsTo(target, ctx);
         }
     }
-    private void goHome(SkillContext ctx) {
-        if (home) return;
-        home = true;
-        ctx.movementSystem.forceGridTeleport(combatant, originCol, originRow);
-    }
-
     public void coveredTiles(TileSink sink) {
         if (visualState.phase == Phase.WINDUP || visualState.phase == Phase.ACTIVE) {
             for (int i = 0; i < hitTiles; i++) sink.tile(firstTargetCol + dir * i, row);

@@ -65,6 +65,7 @@ public class CombatSystem {
 
     public void update(float delta) {
         stepChains();
+        settleCombos();
 
         // Iterate over a snapshot index so an instance that spawns another
         // mid-update doesn't get double-ticked this frame.
@@ -89,6 +90,16 @@ public class CombatSystem {
                 cast(combatant, next.skill(), next.castInfo());
             }
         }
+    }
+
+    private void settleCombos() {
+        settle(battleState.player);
+        for (Combatant enemy : battleState.enemies) settle(enemy);
+    }
+
+    private void settle(Combatant combatant) {
+         if (combatant.getActionController().current() == null)
+             ctx.movementSystem.returnHome(combatant);
     }
 
     public boolean hasPending(Combatant combatant) {

@@ -1,5 +1,6 @@
 package com.silverignis.systems;
 
+import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.silverignis.components.*;
@@ -8,6 +9,9 @@ import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.event.TriggerEvent;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Sole owner of entity position writes. Input steps go through
@@ -23,6 +27,8 @@ public final class MovementSystem {
 
     private final BattleState battleState;
     private final TriggerBus triggerBus;
+
+    private final Map<Combatant, GridPoint2> home = new HashMap<>();
 
     public MovementSystem(BattleState battleState, TriggerBus triggerBus) {
         this.battleState = battleState;
@@ -57,6 +63,16 @@ public final class MovementSystem {
         int c = MathUtils.clamp(col, 0, Battlefield.COLS - 1);
         int r = MathUtils.clamp(row, 0, Battlefield.ROWS - 1);
         combatant.getGridMovement().teleportTo(c, r);
+    }
+
+    public void dash(Combatant combatant, int col, int row) {
+        home.putIfAbsent(combatant, new GridPoint2(combatant.getCol(), combatant.getRow()));
+        forceGridTeleport(combatant, col, row);
+    }
+
+    public void returnHome(Combatant combatant) {
+        GridPoint2 h = home.remove(combatant);
+        if (h!=null) forceGridTeleport(combatant, h.x, h.y);
     }
 
     public void applyDisplacement(Combatant combatant, int tiles, Direction dir) {
