@@ -1,8 +1,6 @@
 package com.silverignis.systems;
 
-import com.silverignis.components.Caster;
-import com.silverignis.components.GridPosition;
-import com.silverignis.components.ManaPool;
+import com.silverignis.components.*;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
@@ -52,11 +50,7 @@ public class CombatSystem {
     public void spawn(Skill skill, Combatant combatant, CastInfo castInfo){
         SkillInstance inst = SkillFactory.create(skill, combatant);
         inst.setCastInfo(castInfo);
-        if (skill.getFrames() != null) {
-            inst.setAction(combatant.getActionController().begin(skill.getFrames(), skill.getPose()));
-        } else {
-            combatant.getAnimController().showAction(skill.getPose().release);
-        }
+        inst.setAction(combatant.getActionController().begin(skill.getFrames(), skill.getPose()));
         GridPosition pos = combatant.getGridPosition();
         Battlefield.PanelType panel = battleState.battlefield.getPanel(pos.getCol(), pos.getRow());
 
@@ -100,6 +94,21 @@ public class CombatSystem {
     public boolean hasPending(Combatant combatant) {
         ArrayDeque<PendingCast> queue = pending.get(combatant);
         return queue != null && !queue.isEmpty();
+    }
+
+    public void registerHit(Combatant attacker, Combatant target, HitData hit, Action attackerAction) {
+        if (!target.isAlive()) return;
+        ActionController victim = target.getActionController();
+        if (hit.hitstun() > 0) {
+            victim.stun(hit.hitstun());
+            ArrayDeque<PendingCast> queue = pending.get(target);
+            if (queue != null) queue.clear();
+        }
+        if (hit.hitstop() > 0) {
+            victim.hitstop(hit.hitstop());
+            ActionController mine = attacker.getActionController();
+            if (mine.current() == attackerAction) mine.hitstop(hit.hitstop());
+        }
     }
 
     public void tickStatuses(float delta){

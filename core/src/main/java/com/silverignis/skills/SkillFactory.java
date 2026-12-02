@@ -15,7 +15,7 @@ public final class SkillFactory {
         }
         switch (skill.getShape()) {
             case STRIKE:     return new StrikeInstance(skill, combatant);
-            case PROJECTILE: return isLob(skill)
+            case PROJECTILE: return skill.isLob()
                     ? new LobInstance(skill, combatant)
                     : new ProjectileInstance(skill, combatant);
             case BEAM:       return new BeamInstance(skill, combatant);
@@ -24,11 +24,5 @@ public final class SkillFactory {
             default:
                 throw new IllegalStateException("No SkillInstance mapping for shape: " + skill.getShape());
         }
-    }
-
-    private static boolean isLob(Skill skill) {
-        return skill.getShapeConfig() instanceof ProjectileConfig
-                && ((ProjectileConfig) skill.getShapeConfig()).getMovementType()
-                        == ProjectileConfig.MovementType.LOB;
     }
 }

@@ -6,12 +6,12 @@ public record FrameData(int startup, int active, int recovery) {
         if (active < 1 ) throw new IllegalArgumentException("active must be at least 1 frame");
     }
 
-    /** Shape defaults matching the pre-refactor timings; null means the cast commits the caster to nothing. */
     static FrameData defaultFor(Skill.Shape shape) {
-        return  switch (shape) {
+        return switch (shape) {
             case STRIKE -> new FrameData(6, 12, 6);
-            case BEAM -> new FrameData(12, 42, 0);
-            default -> null;
+            case BEAM -> new FrameData(12, 42, 10);
+            case PROJECTILE -> new FrameData(6, 1, 12);
+            case AURA, ZONE -> new FrameData(4, 1, 6);
         };
     }
 }
