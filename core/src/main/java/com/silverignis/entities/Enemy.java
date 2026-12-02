@@ -89,7 +89,7 @@ public class Enemy implements Combatant, SceneRenderable {
         // delta would drag the move tween and death fade with it.
         caster.tickDeck(delta * statusContainer.recoveryFactor() / ENEMY_TURN_SECONDS);
         gridMovement.update(delta);
-        animController.update(delta);
+        if (!actions.inHitstop()) animController.update(delta);
     }
 
     /** Shadow ellipse drawn at ground position before the sprite pass. */
@@ -107,7 +107,6 @@ public class Enemy implements Combatant, SceneRenderable {
     @Override
     public void render(RenderContext rc) {
         if (isDead()) return;
-        if (animController.isHurtHidden()) return;
         TextureRegion frame = animController.currentFrame();
         if (frame == null) return;
 
@@ -115,7 +114,13 @@ public class Enemy implements Combatant, SceneRenderable {
         float pw = rc.panelWidth() * rc.tileDepthScale(getVisualRow(rc.lag()));
         float alpha = animController.getRenderAlpha();
         rc.batch.setColor(statusFx.spriteColor(spriteTint, alpha));
-        rc.batch.draw(frame, p.x - pw * 0.5f, p.y + visualHeight, pw, pw);
+        float shake = actions.hitShake() * pw * Player.HIT_SHAKE;
+        float flash = animController.hurtFlash();
+        if (flash > 0f) {
+            rc.skillShaders.drawWhiteOut(rc.batch, frame, p.x - pw * 0.5f + shake, p.y + visualHeight, pw, pw, flash);
+        } else {
+            rc.batch.draw(frame, p.x - pw * 0.5f + shake, p.y + visualHeight, pw, pw);
+        }
         rc.batch.setColor(Color.WHITE);
     }
 

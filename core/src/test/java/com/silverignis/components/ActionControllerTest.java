@@ -12,6 +12,23 @@ class ActionControllerTest {
     private final ActionController controller = new ActionController();
 
     @Test
+    void onlyTheStunnedSideShakesDuringHitstop() {
+        controller.begin(new FrameData(6, 12, 6));
+        controller.hitstop(2);
+        assertTrue(controller.inHitstop());
+        assertEquals(0, controller.hitShake(), "attacker does not shake");
+
+        controller.stun(10);
+        int first = controller.hitShake();
+        controller.advance();
+        assertEquals(-first, controller.hitShake());
+        assertNotEquals(0, first);
+        controller.advance();
+        assertFalse(controller.inHitstop());
+        assertEquals(0, controller.hitShake());
+    }
+
+    @Test
     void everyFrameIsSeenExactlyOnce() {
         Action a = controller.begin(new FrameData(6, 12, 6));
         int startup = 0, active = 0, recovery = 0;

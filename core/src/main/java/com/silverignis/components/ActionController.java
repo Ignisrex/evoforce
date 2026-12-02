@@ -50,6 +50,17 @@ public final class ActionController {
 
     public void hitstop(int frames) { hitstopFrames = Math.max(hitstopFrames, frames); }
 
+    public boolean inHitstop() { return hitstopFrames > 0; }
+
+    /** -1, 0 or +1: the side a struck combatant leans to this frame. Only the victim shakes. */
+    public int hitShake() {
+        if (stunFrames == 0 || hitstopFrames == 0) return 0;
+        return hitstopFrames % 2 == 0 ? 1 : -1;
+    }
+
+    /** Hits taken in the current stun; 0 once it ends. */
+    public int comboHits() { return stunHits; }
+
     public boolean isStunned() { return stunFrames > 0; }
 
     public boolean isNeutral() { return current == null && stunFrames == 0;}

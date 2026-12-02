@@ -19,6 +19,9 @@ import com.silverignis.systems.combat.status.visuals.StatusFx;
 
 public class Player implements Combatant, SceneRenderable {
 
+    /** Sideways shake of a struck sprite during hitstop, as a fraction of its width. */
+    static final float HIT_SHAKE = 0.05f;
+
     private final ActionController actions;
     private final AnimController  animController;
     private final Caster          caster;
@@ -79,7 +82,7 @@ public class Player implements Combatant, SceneRenderable {
     public void update(float delta) {
         caster.update(delta);
         gridMovement.update(delta);
-        animController.update(delta);
+        if (!actions.inHitstop()) animController.update(delta);
     }
 
     /** Depth-sorts by the *visual* row so a mid-step entity sorts where it looks. */
@@ -88,7 +91,6 @@ public class Player implements Combatant, SceneRenderable {
 
     @Override
     public void render(RenderContext rc) {
-        if (animController.isHurtHidden()) return;
         TextureRegion frame = animController.currentFrame();
         if (frame == null) return;
 
@@ -96,7 +98,13 @@ public class Player implements Combatant, SceneRenderable {
         float pw = rc.panelWidth() * rc.tileDepthScale(getVisualRow(rc.lag()));
         float alpha = animController.getRenderAlpha();
         rc.batch.setColor(statusFx.spriteColor(spriteTint, alpha));
-        rc.batch.draw(frame, p.x - pw * 0.5f, p.y + visualHeight, pw, pw);
+        float shake = actions.hitShake() * pw * HIT_SHAKE;
+        float flash = animController.hurtFlash();
+        if (flash > 0f) {
+            rc.skillShaders.drawWhiteOut(rc.batch, frame, p.x - pw * 0.5f + shake, p.y + visualHeight, pw, pw, flash);
+        } else {
+            rc.batch.draw(frame, p.x - pw * 0.5f + shake, p.y + visualHeight, pw, pw);
+        }
         rc.batch.setColor(Color.WHITE);
     }
 

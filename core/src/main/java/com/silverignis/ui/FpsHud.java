@@ -23,7 +23,7 @@ public class FpsHud {
     private float sampleAccum = 0f;
     private int sampledFps = -1;
 
-    public void render(SpriteBatch batch, Viewport viewport, BitmapFont font, float delta) {
+    public void render(SpriteBatch batch, Viewport viewport, BitmapFont font, float delta, int combo) {
         sampleAccum += delta;
         if (sampledFps < 0 || sampleAccum >= SAMPLE_RATE) {
             sampleAccum = 0f;
@@ -45,6 +45,9 @@ public class FpsHud {
         Color prev = font.getColor().cpy();
         font.setColor(TEXT_COLOR);
         font.draw(batch, layout, x, y);
+        float lineHeight = layout.height * 1.6f;
+        layout.setText(font, "COMBO " + combo);
+        font.draw(batch, layout, viewport.getWorldWidth() - layout.width - MARGIN_X, y - lineHeight);
         font.setColor(prev);
 
         if (!wasDrawing) batch.end();

@@ -9,7 +9,7 @@ public record FrameData(int startup, int active, int recovery) {
     static FrameData defaultFor(Skill.Shape shape) {
         return switch (shape) {
             case STRIKE -> new FrameData(6, 12, 6);
-            case BEAM -> new FrameData(12, 42, 10);
+            case BEAM -> new FrameData(9, 42, 7);
             case PROJECTILE -> new FrameData(6, 1, 12);
             case AURA, ZONE -> new FrameData(4, 1, 6);
         };

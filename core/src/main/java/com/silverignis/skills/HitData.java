@@ -6,11 +6,11 @@ public record HitData(int hitstun, int hitstop) {
     }
 
     static HitData defaultFor(Skill.Shape shape, boolean lob) {
-        if (lob) return new HitData(20, 4);
+        if (lob) return new HitData(27, 4);
         return switch (shape) {
-            case STRIKE -> new HitData(24, 6);
-            case PROJECTILE -> new HitData(12, 3);
-            case BEAM -> new HitData(20, 4);
+            case STRIKE -> new HitData(32, 10);
+            case PROJECTILE -> new HitData(16, 3);
+            case BEAM -> new HitData(27, 4);
             case AURA, ZONE -> new HitData(0,0);
         };
     }

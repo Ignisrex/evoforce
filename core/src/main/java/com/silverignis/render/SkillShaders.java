@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.utils.Disposable;
 
@@ -28,9 +29,16 @@ public final class SkillShaders implements Disposable {
 
     private final Map<String, ShaderProgram> programs = new HashMap<>();
     private final Texture pixel;
+    private final ShaderProgram whiteOut;
 
     public SkillShaders(Texture pixel) {
         this.pixel = pixel;
+        whiteOut = new ShaderProgram(
+                Gdx.files.internal("ui/shaders/sprite_batch.vert"),
+                Gdx.files.internal("sprites/shaders/white_out.frag"));
+        if (!whiteOut.isCompiled()) {
+            throw new IllegalStateException("white_out shader failed to compile:\n" + whiteOut.getLog());
+        }
         for (String id : IDS) {
             ShaderProgram p = new ShaderProgram(
                     Gdx.files.internal("ui/shaders/sprite_batch.vert"),
@@ -69,8 +77,18 @@ public final class SkillShaders implements Disposable {
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
+    /** Draws a sprite blended toward white by {@code amount} (0..1): the hurt flash. */
+    public void drawWhiteOut(SpriteBatch batch, TextureRegion region, float x, float y, float w, float h,
+                             float amount) {
+        batch.setShader(whiteOut);
+        whiteOut.setUniformf("u_amount", amount);
+        batch.draw(region, x, y, w, h);
+        batch.setShader(null);
+    }
+
     @Override
     public void dispose() {
+        whiteOut.dispose();
         for (ShaderProgram p : programs.values()) p.dispose();
     }
 }

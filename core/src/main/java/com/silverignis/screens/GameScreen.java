@@ -126,7 +126,9 @@ public class GameScreen implements Screen {
         if (!overlayUp) {
             basicAttackHud.render(game.batch, game.viewport, playState.getPlayer());
         }
-        fpsHud.render(game.batch, game.viewport, game.font, delta);
+        int combo = 0;
+        for (var e : encounter.enemies()) combo = Math.max(combo, e.getActionController().comboHits());
+        fpsHud.render(game.batch, game.viewport, game.font, delta, combo);
         game.batch.end();
 
         // Stage manages its own begin()/end(), so it draws outside the block above.

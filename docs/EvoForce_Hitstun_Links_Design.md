@@ -1,7 +1,8 @@
 # EvoForce — Hitstun, Interrupts and Links (combat update, step 1)
 
-Status: implemented, not yet playtested. *As built:* Beam frames are 12 / 42 / 10, not the
-12 / 42 / 0 listed below. Builds on
+Status: implemented, not yet playtested. *As built:* Beam frames are 9 / 42 / 7, not the
+12 / 42 / 0 listed below; strike hitstop is 10, not 6; hitstop also freezes the pose clock and
+shakes the struck sprite. Builds on
 `EvoForce_Action_Lifecycle_Design.md` and resolves its deferred question about interrupted chains.
 Implementation is a walkthrough: one phase at a time, each phase compiles and is checked before
 the next.

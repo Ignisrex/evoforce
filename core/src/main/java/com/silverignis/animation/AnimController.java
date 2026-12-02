@@ -14,8 +14,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
  */
 public final class AnimController {
 
-    private static final float HURT_STROBE_INTERVAL = 0.05f;
-    private static final float HURT_MIN = 0.2f;
+    private static final float HURT_FLASH_TIME = 0.25f;
+    private static final float HURT_FLASH_PEAK = 0.6f;
+    private static final float HURT_MIN = 0.25f;
 
     private final AnimSet animSet;
 
@@ -89,10 +90,10 @@ public final class AnimController {
         return animSet.get(current).frame(stateTime);
     }
 
-    /** True on alternating intervals during HURT — drives the skip-draw strobe. */
-    public boolean isHurtHidden() {
-        if (current != AnimState.HURT) return false;
-        return ((int) (stateTime / HURT_STROBE_INTERVAL)) % 2 == 1;
+    /** Whiteness of the sprite, 0..1: one flash at the start of HURT that fades out. */
+    public float hurtFlash() {
+        if (current != AnimState.HURT) return 0f;
+        return Math.max(0f, HURT_FLASH_PEAK * (1f - stateTime / HURT_FLASH_TIME));
     }
 
     public float getRenderAlpha() {
