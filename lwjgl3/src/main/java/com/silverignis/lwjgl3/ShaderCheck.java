@@ -17,6 +17,7 @@ public final class ShaderCheck extends ApplicationAdapter {
         {"ui/shaders/sprite_batch.vert", "skills/shaders/wind_slash.frag"},
         {"ui/shaders/sprite_batch.vert", "skills/shaders/shield.frag"},
         {"ui/shaders/sprite_batch.vert", "skills/shaders/frost_trap.frag"},
+        {"ui/shaders/sprite_batch.vert", "skills/shaders/guard.frag"},
         {"ui/shaders/sprite_batch.vert", "sprites/shaders/white_out.frag"},
         {"panels/shaders/fire.vert", "panels/shaders/fire.frag"},
         {"panels/shaders/ice.vert", "panels/shaders/ice.frag"},

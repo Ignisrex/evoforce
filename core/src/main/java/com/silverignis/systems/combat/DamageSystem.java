@@ -89,7 +89,6 @@ public class DamageSystem {
         if (!guard.isGuarding()) return false;
 
         if (!guard.canParry()) {
-            System.out.println("[guard] block");
             bus.fire(new TriggerEvent(Trigger.ON_BLOCK, ev.target, ev));
             return true;
         }
@@ -99,7 +98,6 @@ public class DamageSystem {
         if (ev.source != null && ev.originalSkill != null && ev.originalSkill.getHit().freezesCaster()) {
             ev.source.getActionController().hitstop(ActionController.PARRY_STOP);
         }
-        System.out.println("[guard] parry");
         bus.fire(new TriggerEvent(Trigger.ON_PARRY, ev.target, ev));
         return true;
     }

@@ -25,6 +25,27 @@ public final class Vfx {
             .build();
     }
 
+    /** Motes drawn in to the guard barrier as it forms. */
+    public static EffectDef guardGather() {
+        Color blue = new Color(0.3f, 0.65f, 1f, 1f);
+        float life = 0.1f;
+        float[][] from = { {0.7f, 0.3f, 0f}, {-0.3f, 0.5f, 0.6f}, {0.3f, 0.6f, -0.6f},
+                           {0.5f, -0.2f, 0.5f}, {0.4f, 0.1f, -0.7f}, {-0.2f, 0.7f, 0f} };
+        EffectDef.Builder fx = EffectDef.effect();
+        for (float[] o : from) {
+            fx.emitter(e -> e
+                .burst(3, 0.03f)
+                .speed(0f).life(range(life * 0.8f, life * 1.2f)).size(range(0.06f, 0.12f))
+                .offset(o[0], o[1], o[2])
+                .jitter(0.12f, 0.12f, 0.12f)
+                .drift(-o[0] / life, -o[1] / life, -o[2] / life)
+                .texture(assets.star(5))
+                .sizeOverLife(Interpolation.pow2In, 0f)
+                .colorOverLife(Interpolation.linear, Color.WHITE, blue));
+        }
+        return fx.build();
+    }
+
     public static EffectDef spark(Element element) {
         Color tint = tint(element);
         return EffectDef.effect()

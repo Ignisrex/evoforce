@@ -25,7 +25,7 @@ import java.util.Map;
  */
 public final class SkillShaders implements Disposable {
 
-    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap" };
+    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap", "guard" };
 
     private final Map<String, ShaderProgram> programs = new HashMap<>();
     private final Texture pixel;
@@ -74,6 +74,22 @@ public final class SkillShaders implements Disposable {
         batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
         batch.draw(pixel, cx - w * 0.5f, cy - h * 0.5f, w, h);
         batch.setShader(null);  // flushes our quad while these uniforms apply
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    /** For effects that set their own uniforms: bind, set, {@link #quad}, then {@link #end}. */
+    public ShaderProgram begin(SpriteBatch batch, String id) {
+        ShaderProgram p = programs.get(id);
+        batch.setShader(p);
+        batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        return p;
+    }
+
+    /** Four free corners (x, y, colour, u, v each), bottom-left first, clockwise. */
+    public void quad(SpriteBatch batch, float[] vertices) { batch.draw(pixel, vertices, 0, 20); }
+
+    public void end(SpriteBatch batch) {
+        batch.setShader(null);
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
