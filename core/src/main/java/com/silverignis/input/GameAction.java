@@ -45,5 +45,8 @@ public enum GameAction {
     SKILL_SELECT_TUCK,
 
     /** Held: raise the guard. */
-    GUARD
+    GUARD,
+
+    /** Held: open the skill staging menu. The gamepad's two bumpers together. */
+    MENU_OPEN
 }
