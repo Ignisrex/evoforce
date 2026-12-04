@@ -15,11 +15,25 @@ public final class ActionController {
     private int comboHits;
     private int hitstopFrames;
 
+    public static final int PARRY_WINDOW = 12;
+    public static final int GUARD_MAX = 90;
+    public static final int GUARD_REGEN_EVERY = 2;
+    public static final int GUARD_LOCKOUT = 20;
+    public static final int GUARD_BREAK_LOCKOUT = 60;
+    public static final int PARRY_STOP = 8;
+
+    private boolean guarding;
+    private int guardMeter = GUARD_MAX;
+    private int guardLockout;
+    private int guardRegen;
+    private int parryAge;
+
     public Action begin(FrameData frames) {
         return begin(frames, ActionPose.ATTACK);
     }
 
     public Action begin(FrameData frames, ActionPose pose) {
+        dropGuard();
         if (current != null) current.end(false);
         current = new Action(frames, pose);
         return current;
@@ -28,6 +42,15 @@ public final class ActionController {
 
     public void advance() {
         if (hitstopFrames > 0) { hitstopFrames--; return; }
+        if (guarding) {
+            parryAge++;
+            if (--guardMeter == 0) endGuard(GUARD_BREAK_LOCKOUT);
+            return;
+        }
+        //handle guard lockout when abused and guardRegen when not guarding
+        if (guardLockout > 0) guardLockout--;
+        else if (guardMeter < GUARD_MAX && ++guardRegen >= GUARD_REGEN_EVERY) { guardRegen = 0; guardMeter++; }
+
         if (current != null) {
             current.step();
             if (current.phase() == Action.Phase.DONE) current = null;
@@ -44,6 +67,7 @@ public final class ActionController {
 
     public void stun(int frames) {
         if (frames <= 0) return;
+        dropGuard();
         interrupt();
         stunFrames = Math.max(stunFrames, Math.round(frames * decay(stunHits)));
         stunHits++;
@@ -53,6 +77,7 @@ public final class ActionController {
     /** A further hit of a multi-hit skill: stuns at the scale of the hit it follows and does not step decay. */
     public void restun(int frames) {
         if (frames <= 0) return;
+        dropGuard();
         interrupt();
         stunFrames = Math.max(stunFrames, Math.round(frames * decay(Math.max(stunHits - 1, 0))));
         comboHits++;
@@ -63,6 +88,31 @@ public final class ActionController {
     public void hitstop(int frames) { hitstopFrames = Math.max(hitstopFrames, frames); }
 
     public boolean inHitstop() { return hitstopFrames > 0; }
+
+    public boolean raiseGuard() {
+        if (!isNeutral() || guardLockout > 0 || guardMeter == 0) return false;
+        guarding = true;
+        parryAge = 0;
+        return true;
+    }
+
+    public void dropGuard() { endGuard(GUARD_LOCKOUT); }
+
+    private void endGuard(int lockout) {
+        if (!guarding) return;
+        guarding = false;
+        guardLockout = lockout;
+    }
+
+    public boolean isGuarding() { return guarding; }
+
+    public boolean canParry() { return guarding && parryAge < PARRY_WINDOW; }
+
+    public void parried() { parryAge = 0; }
+
+    public float guardRatio() { return guardMeter / (float) GUARD_MAX; }
+
+    public boolean guardLocked() { return guardLockout > 0; }
 
     /** -1, 0 or +1: the side a struck combatant leans to this frame. Only the victim shakes. */
     public int hitShake() {
@@ -75,9 +125,9 @@ public final class ActionController {
 
     public boolean isStunned() { return stunFrames > 0; }
 
-    public boolean isNeutral() { return current == null && stunFrames == 0;}
+    public boolean isNeutral() { return current == null && stunFrames == 0 && !guarding;}
 
-    public boolean canChain() { return stunFrames == 0 && (current == null || current.reached(Action.Phase.RECOVERY)); }
+    public boolean canChain() { return !guarding && stunFrames == 0 && (current == null || current.reached(Action.Phase.RECOVERY)); }
 
     public Action current() { return current; }
 }

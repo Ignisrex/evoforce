@@ -244,6 +244,162 @@ class ActionControllerTest {
     }
 
     @Test
+    void guardNeedsANeutralController() {
+        controller.begin(new FrameData(2, 2, 2));
+        assertFalse(controller.raiseGuard(), "committed");
+        controller.interrupt();
+        controller.stun(3);
+        assertFalse(controller.raiseGuard(), "stunned");
+        for (int i = 0; i < 3; i++) controller.advance();
+        assertTrue(controller.raiseGuard());
+    }
+
+    @Test
+    void guardingIsNotNeutral() {
+        controller.raiseGuard();
+        assertTrue(controller.isGuarding());
+        assertFalse(controller.isNeutral());
+        assertFalse(controller.canChain());
+        controller.dropGuard();
+        assertFalse(controller.isGuarding());
+        assertTrue(controller.isNeutral());
+    }
+
+    @Test
+    void fullMeterHoldsForExactlyGuardMax() {
+        controller.raiseGuard();
+        assertGuardDropsAfterExactly(ActionController.GUARD_MAX);
+        assertEquals(0f, controller.guardRatio());
+    }
+
+    @Test
+    void partMeterGivesAShorterHold() {
+        controller.raiseGuard();
+        for (int i = 0; i < 60; i++) controller.advance();
+        controller.dropGuard();
+        for (int i = 0; i < ActionController.GUARD_LOCKOUT; i++) controller.advance();
+        assertTrue(controller.raiseGuard());
+        assertGuardDropsAfterExactly(ActionController.GUARD_MAX - 60);
+    }
+
+    @Test
+    void cannotReRaiseDuringTheLockout() {
+        controller.raiseGuard();
+        controller.dropGuard();
+        for (int i = 0; i < ActionController.GUARD_LOCKOUT; i++) {
+            assertTrue(controller.guardLocked(), "tick " + i);
+            assertFalse(controller.raiseGuard(), "tick " + i);
+            controller.advance();
+        }
+        assertFalse(controller.guardLocked());
+        assertTrue(controller.raiseGuard());
+    }
+
+    @Test
+    void droppingWithoutAGuardStartsNoLockout() {
+        controller.dropGuard();
+        assertFalse(controller.guardLocked());
+        assertTrue(controller.raiseGuard());
+    }
+
+    @Test
+    void meterRefillsOnlyAfterTheLockout() {
+        controller.raiseGuard();
+        for (int i = 0; i < 30; i++) controller.advance();
+        controller.dropGuard();
+        float drained = (ActionController.GUARD_MAX - 30) / (float) ActionController.GUARD_MAX;
+        for (int i = 0; i < ActionController.GUARD_LOCKOUT; i++) controller.advance();
+        assertEquals(drained, controller.guardRatio());
+        for (int i = 0; i < ActionController.GUARD_REGEN_EVERY; i++) controller.advance();
+        assertEquals((ActionController.GUARD_MAX - 29) / (float) ActionController.GUARD_MAX, controller.guardRatio());
+    }
+
+    @Test
+    void meterRefillsDuringAnAction() {
+        controller.raiseGuard();
+        for (int i = 0; i < 30; i++) controller.advance();
+        controller.dropGuard();
+        controller.begin(new FrameData(40, 40, 40));
+        for (int i = 0; i < ActionController.GUARD_LOCKOUT + 30 * ActionController.GUARD_REGEN_EVERY; i++) controller.advance();
+        assertEquals(1f, controller.guardRatio());
+    }
+
+    @Test
+    void emptyingTheMeterUsesTheLongerLockout() {
+        controller.raiseGuard();
+        for (int i = 0; i < ActionController.GUARD_MAX; i++) controller.advance();
+        for (int i = 0; i < ActionController.GUARD_BREAK_LOCKOUT; i++) {
+            assertTrue(controller.guardLocked(), "tick " + i);
+            controller.advance();
+        }
+        assertFalse(controller.guardLocked());
+        assertFalse(controller.raiseGuard(), "meter still empty");
+        for (int i = 0; i < ActionController.GUARD_REGEN_EVERY; i++) controller.advance();
+        assertTrue(controller.raiseGuard());
+    }
+
+    @Test
+    void parryWindowIsExact() {
+        controller.raiseGuard();
+        for (int i = 0; i < ActionController.PARRY_WINDOW; i++) {
+            assertTrue(controller.canParry(), "tick " + i);
+            controller.advance();
+        }
+        assertFalse(controller.canParry());
+        assertTrue(controller.isGuarding());
+    }
+
+    @Test
+    void aParryRestartsTheWindow() {
+        controller.raiseGuard();
+        for (int i = 0; i < ActionController.PARRY_WINDOW - 1; i++) controller.advance();
+        controller.parried();
+        for (int i = 0; i < ActionController.PARRY_WINDOW; i++) {
+            assertTrue(controller.canParry(), "tick " + i);
+            controller.advance();
+        }
+        assertFalse(controller.canParry());
+    }
+
+    @Test
+    void noParryWithoutAGuard() {
+        assertFalse(controller.canParry());
+    }
+
+    @Test
+    void hitstopPausesTheGuard() {
+        controller.raiseGuard();
+        controller.hitstop(5);
+        for (int i = 0; i < 5; i++) controller.advance();
+        assertEquals(1f, controller.guardRatio());
+        for (int i = 0; i < ActionController.PARRY_WINDOW; i++) {
+            assertTrue(controller.canParry(), "tick " + i);
+            controller.advance();
+        }
+        assertFalse(controller.canParry());
+    }
+
+    @Test
+    void stunAndBeginDropTheGuard() {
+        controller.raiseGuard();
+        controller.stun(3);
+        assertFalse(controller.isGuarding());
+        assertTrue(controller.guardLocked());
+
+        ActionController other = new ActionController();
+        other.raiseGuard();
+        other.begin(new FrameData(1, 1, 1));
+        assertFalse(other.isGuarding());
+    }
+
+    private void assertGuardDropsAfterExactly(int advances) {
+        for (int i = 0; i < advances - 1; i++) controller.advance();
+        assertTrue(controller.isGuarding());
+        controller.advance();
+        assertFalse(controller.isGuarding());
+    }
+
+    @Test
     void cannotChainWhileStunned() {
         controller.stun(3);
         for (int i = 0; i < 3; i++) {
