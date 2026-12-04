@@ -1,5 +1,6 @@
 package com.silverignis.systems.combat;
 
+import com.silverignis.components.ActionController;
 import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.systems.combat.event.HealEvent;
 import com.silverignis.systems.combat.event.TriggerEvent;
@@ -30,6 +31,8 @@ public class DamageSystem {
         int defense = ev.target.getStats().getDefense();
         ev.amount = share(applyDefense(ev.amount, defense), ev.part, ev.parts);
         if (ev.amount <= 0) return false;
+
+        if (ev.sourceTag == DamageEvent.Source.SKILL && guarded(ev)) return false;
 
         // 2. Pre-damage hook. Shields/parries can zero ev.amount here.
         bus.fire(new TriggerEvent(Trigger.ON_DAMAGE_TAKEN_PRE, ev.target, ev));
@@ -79,5 +82,25 @@ public class DamageSystem {
     private static int applyDefense(int rawDamage, int defense){
         if (defense <= 0) return rawDamage;
         return Math.max(1, (rawDamage * 100) / (100 + defense));
+    }
+
+    private boolean guarded(DamageEvent ev) {
+        ActionController guard = ev.target.getActionController();
+        if (!guard.isGuarding()) return false;
+
+        if (!guard.canParry()) {
+            System.out.println("[guard] block");
+            bus.fire(new TriggerEvent(Trigger.ON_BLOCK, ev.target, ev));
+            return true;
+        }
+
+        guard.parried();
+        guard.hitstop(ActionController.PARRY_STOP);
+        if (ev.source != null && ev.originalSkill != null && ev.originalSkill.getHit().freezesCaster()) {
+            ev.source.getActionController().hitstop(ActionController.PARRY_STOP);
+        }
+        System.out.println("[guard] parry");
+        bus.fire(new TriggerEvent(Trigger.ON_PARRY, ev.target, ev));
+        return true;
     }
 }

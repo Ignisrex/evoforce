@@ -20,6 +20,7 @@ public class KeyboardInputSource extends InputAdapter {
         bindings.put(Keys.D, GameAction.MOVE_RIGHT);
 
         bindings.put(Keys.J, GameAction.ATTACK_BASIC);
+        bindings.put(Keys.SHIFT_LEFT, GameAction.GUARD);
 
         bindings.put(Keys.Q, GameAction.TRIGGER_LEFT);
         bindings.put(Keys.E, GameAction.TRIGGER_RIGHT);

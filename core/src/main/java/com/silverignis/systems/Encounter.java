@@ -126,7 +126,7 @@ public final class Encounter {
 
     private static void advanceAction(Combatant combatant) {
         ActionController actions = combatant.getActionController();
-        if(!combatant.isAlive()) actions.interrupt();
+        if(!combatant.isAlive()) { actions.interrupt(); actions.dropGuard(); }
 
         Action action = actions.current();
         AnimController anim = combatant.getAnimController();
@@ -155,6 +155,12 @@ public final class Encounter {
 
     public boolean tryMove(Combatant combatant, Direction dir) {
         return movementSystem.tryGridStep(combatant, dir);
+    }
+
+    public void guard(Combatant combatant, boolean raise) {
+        ActionController actions = combatant.getActionController();
+        if (!raise) actions.dropGuard();
+        else if (combatant.canStartAttack()) actions.raiseGuard();
     }
 
     public boolean tryCast(Combatant combatant, Skill skill) {

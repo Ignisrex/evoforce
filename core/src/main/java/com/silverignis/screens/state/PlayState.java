@@ -114,12 +114,15 @@ public class PlayState implements GameScreenState {
                 case MOVE_RIGHT -> encounter.tryMove(player, Direction.RIGHT);
 
                 case ATTACK_BASIC -> encounter.tryCast(player, player.getBasicAttack());
+                case GUARD -> encounter.guard(player, true);
+
                 case SKILL_X -> tryFireSlot(SlotKey.X, loadHeld);
                 case SKILL_Y -> tryFireSlot(SlotKey.Y, loadHeld);
                 case SKILL_B -> tryFireSlot(SlotKey.B, loadHeld);
                 default -> {}
             }
         }
+        if (!frame.isHeld(GameAction.GUARD)) encounter.guard(player, false);
         handleReleaseSkills(frame);
     }
 

@@ -13,9 +13,11 @@ import com.silverignis.systems.combat.TriggerListener;
  *   - ON_TICK → the owner of the status or aura that ticked
  *   - ON_MOVE → the combatant that completed a voluntary step
  *   - ON_SKILL_RESOLVED → the caster
+ *   - ON_BLOCK / ON_PARRY → the defender whose guard stopped the hit
  *
  * {@code payload} is the contextual event:
- *   - DamageEvent for ON_HIT_LAND, ON_DAMAGE_TAKEN_PRE, ON_DAMAGE_TAKEN, ON_DEATH, ON_KILL
+ *   - DamageEvent for ON_HIT_LAND, ON_DAMAGE_TAKEN_PRE, ON_DAMAGE_TAKEN, ON_DEATH, ON_KILL,
+ *     ON_BLOCK, ON_PARRY (for the last two the amount is what the hit would have dealt)
  *   - HealEvent for ON_HEAL
  *   - null for ON_TICK, ON_MOVE
  *   - the resolved Skill for ON_SKILL_RESOLVED

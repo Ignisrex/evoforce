@@ -42,5 +42,8 @@ public enum GameAction {
     SKILL_SELECT_UNDO,
 
     /** In the staging menu, tuck/untuck the overlay to view the frozen field. */
-    SKILL_SELECT_TUCK
+    SKILL_SELECT_TUCK,
+
+    /** Held: raise the guard. */
+    GUARD
 }
