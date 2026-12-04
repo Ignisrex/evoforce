@@ -149,10 +149,13 @@ public abstract class SkillInstance implements SceneRenderable {
         }
 
         if (landed && target.getTeam() != combatant.getTeam()) {
-            ctx.combatSystem.registerHit(combatant, target, def.getHit(), action, repeat);
+            ctx.combatSystem.registerHit(combatant, target, hitFor(part, parts), action, repeat);
         }
         return landed;
     }
+
+    /** Hit data for one part of a split hit; shapes may vary it by part. */
+    protected HitData hitFor(int part, int parts) { return def.getHit(); }
 
     public interface TileSink { void tile(int col, int row); }
 

@@ -2,6 +2,7 @@ package com.silverignis.skills.instances;
 
 import com.silverignis.components.Action;
 import com.silverignis.entities.Battlefield;
+import com.silverignis.skills.HitData;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
@@ -15,6 +16,7 @@ public class BeamInstance extends SkillInstance {
 
     private static final int FADE_FRAMES = 15;
     private static final int TICK_FRAMES = 7;
+    private static final float LAST_TICK_STUN = 1.5f;
 
     private int fadeFrame = 0;
     private final int ticks;
@@ -65,6 +67,13 @@ public class BeamInstance extends SkillInstance {
     }
 
     protected void onFire(SkillContext ctx) { }
+
+    @Override
+    protected HitData hitFor(int part, int parts) {
+        HitData hit = def.getHit();
+        if (part < parts - 1) return hit;
+        return new HitData((int) (hit.hitstun() * LAST_TICK_STUN), hit.hitstop(), hit.freezesCaster());
+    }
 
     private void hitTargets(int tick, SkillContext ctx) {
         for (Combatant target : ctx.battleState.opposingOnRow(combatant, row)) {
