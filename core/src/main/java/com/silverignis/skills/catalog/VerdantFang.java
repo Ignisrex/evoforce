@@ -47,8 +47,9 @@ public final class VerdantFang extends StrikeInstance {
     }
 
     @Override
-    protected void applyEffectsTo(Combatant target, SkillContext ctx) {
-        super.applyEffectsTo(target, ctx);
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
+        if (!super.applyEffectsTo(target, ctx)) return false;
         if (cultivated) ctx.damageSystem.heal(new HealEvent(combatant, HEAL_PER_HIT));
+        return true;
     }
 }

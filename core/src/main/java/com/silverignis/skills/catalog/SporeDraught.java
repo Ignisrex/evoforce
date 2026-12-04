@@ -29,11 +29,12 @@ public final class SporeDraught extends AuraInstance {
     private SporeDraught(Skill def, Combatant caster) { super(def, caster); }
 
     @Override
-    protected void applyEffectsTo(Combatant target, SkillContext ctx) {
-        super.applyEffectsTo(target, ctx);
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
+        if (!super.applyEffectsTo(target, ctx)) return false;
         target.getStatusContainer().apply(
             new MetabolizeStatus(METABOLIZE_STACKS,
                 target.getTeam() == Team.PLAYER ? ctx.mana : null),
             ctx.triggerBus);
+        return true;
     }
 }

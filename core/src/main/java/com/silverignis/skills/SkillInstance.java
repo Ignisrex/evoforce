@@ -103,8 +103,8 @@ public abstract class SkillInstance implements SceneRenderable {
     /** Removable: gameplay done AND the visual has nothing left to show. */
     public final boolean isFinished() { return resolved && visual.isDone(); }
 
-    protected void applyEffectsTo(Combatant target, SkillContext ctx) {
-        applyEffectsTo(target, ctx, 0, 1, false);
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
+        return applyEffectsTo(target, ctx, 0, 1, false);
     }
 
     /** One part of a hit split into {@code parts}. A repeat part rolls no statuses and

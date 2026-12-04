@@ -49,8 +49,8 @@ public final class VoltLance extends ProjectileInstance {
     }
 
     @Override
-    protected void applyEffectsTo(Combatant target, SkillContext ctx) {
-        super.applyEffectsTo(target, ctx);
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
+        if (!super.applyEffectsTo(target, ctx)) return false;
         if (overcharged) {
             target.getStatusContainer().apply(
                 StatusFactory.create(StatusType.STUN, STUN_SECONDS, 0), ctx.triggerBus);
@@ -58,5 +58,6 @@ public final class VoltLance extends ProjectileInstance {
                 Battlefield.PanelType.LIGHTNING);
             fireImpact(Battlefield.floorX(target.getCol()), 0.35f, Battlefield.floorZ(target.getRow()), ctx);
         }
+        return true;
     }
 }

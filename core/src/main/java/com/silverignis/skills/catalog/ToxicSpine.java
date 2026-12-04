@@ -37,13 +37,14 @@ public final class ToxicSpine extends ProjectileInstance {
     private ToxicSpine(Skill def, Combatant caster) { super(def, caster); }
 
     @Override
-    protected void applyEffectsTo(Combatant target, SkillContext ctx) {
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
         // Read the stacks the target arrived with, before this hit's own stack lands.
         boolean virulent = Keywords.virulence(target, VIRULENCE_X);
-        super.applyEffectsTo(target, ctx);
+        if (!super.applyEffectsTo(target, ctx)) return false;
         if (virulent) {
             ctx.damageSystem.apply(new DamageEvent(combatant, target, BURST_DMG, DamageEvent.Source.SKILL, def));
             fireImpact(Battlefield.floorX(target.getCol()), 0.35f, Battlefield.floorZ(target.getRow()), ctx);
         }
+        return true;
     }
 }

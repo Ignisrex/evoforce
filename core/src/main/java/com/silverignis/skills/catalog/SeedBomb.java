@@ -35,10 +35,11 @@ public final class SeedBomb extends LobInstance {
     // Sap rides only the direct landing hit — the landing cloud replays the
     // data effects and can't carry the injected caster reference.
     @Override
-    protected void applyEffectsTo(Combatant target, SkillContext ctx) {
-        super.applyEffectsTo(target, ctx);
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
+        if (!super.applyEffectsTo(target, ctx)) return false;
         target.getStatusContainer().apply(
             new SapStatus(combatant, target.getTeam() == Team.PLAYER ? ctx.mana : null),
             ctx.triggerBus);
+        return true;
     }
 }

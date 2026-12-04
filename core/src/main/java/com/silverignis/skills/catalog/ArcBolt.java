@@ -36,11 +36,12 @@ public final class ArcBolt extends ProjectileInstance {
     private ArcBolt(Skill def, Combatant caster) { super(def, caster); }
 
     @Override
-    protected void applyEffectsTo(Combatant target, SkillContext ctx) {
-        super.applyEffectsTo(target, ctx);
+    protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
+        if (!super.applyEffectsTo(target, ctx)) return false;
         if (Keywords.surge(castInfo, SURGE_POSITION)) {
             ctx.damageSystem.apply(new DamageEvent(combatant, target, SURGE_DMG, DamageEvent.Source.SKILL, def));
             fireImpact(Battlefield.floorX(target.getCol()), 0.35f, Battlefield.floorZ(target.getRow()), ctx);
         }
+        return true;
     }
 }
