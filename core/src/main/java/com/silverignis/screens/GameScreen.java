@@ -39,6 +39,7 @@ public class GameScreen implements Screen {
     private final RoundedRectShader hudShader;
     private final Stage hudStage;
     private final ManaBarHud manaBarHud;
+    private final GuardBarHud guardBarHud;
     private final SlotsHud slotsHud;
     private final LoadedHud loadedHud;
     private final LifeBarHud lifeBarHud;
@@ -64,6 +65,7 @@ public class GameScreen implements Screen {
         Texture pixel = game.generated.pixel();
         this.hudShader      = new RoundedRectShader(pixel);
         this.manaBarHud     = new ManaBarHud(hudShader);
+        this.guardBarHud    = new GuardBarHud(hudShader);
         this.slotsHud       = new SlotsHud(hudShader, game.viewport);
         this.loadedHud      = new LoadedHud(hudShader, game.viewport);
         this.lifeBarHud     = new LifeBarHud(hudShader);
@@ -82,6 +84,8 @@ public class GameScreen implements Screen {
         bars.add(lifeBarHud).size(LifeBarHud.BAR_WIDTH, LifeBarHud.BAR_HEIGHT).row();
         bars.add(manaBarHud).size(LifeBarHud.BAR_WIDTH, ManaBarHud.BAR_HEIGHT)
             .padTop(ManaBarHud.GAP_BELOW_LIFE).row();
+        bars.add(guardBarHud).size(GuardBarHud.BAR_WIDTH, GuardBarHud.BAR_HEIGHT)
+            .padTop(GuardBarHud.GAP_BELOW_MANA).row();
         bars.add(statusHud).size(LifeBarHud.BAR_WIDTH, StatusHud.BAR_HEIGHT)
             .padTop(StatusHud.GAP_BELOW_MANA);
         hudStage.addActor(bars);
@@ -137,6 +141,7 @@ public class GameScreen implements Screen {
             loadedHud.refresh(playState.getPlayer().getCaster(), game.input.isHeld(GameAction.TRIGGER_RIGHT));
             lifeBarHud.refresh(playState.getPlayer());
             manaBarHud.refresh(encounter.mana());
+            guardBarHud.refresh(playState.getPlayer().getActionController());
             statusHud.refresh(playState.getPlayer());
             hudStage.act(delta);
             hudStage.draw();
