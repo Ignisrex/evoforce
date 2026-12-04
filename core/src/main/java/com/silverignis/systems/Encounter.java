@@ -164,7 +164,7 @@ public final class Encounter {
         return movementSystem.tryGridStep(combatant, dir);
     }
 
-    /** Returns whether the guard went up. The controller decides when: free, or in recovery. */
+    /** Returns whether the guard went up. */
     public boolean raiseGuard(Combatant combatant, boolean parry) {
         return combatant.isAlive() && !combatant.getStatusContainer().blocksAttack()
             && combatant.getActionController().raiseGuard(parry);

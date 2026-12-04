@@ -255,17 +255,13 @@ class ActionControllerTest {
     }
 
     @Test
-    void guardCancelsRecoveryButNothingEarlier() {
+    void guardCannotCancelAnAction() {
         Action a = controller.begin(new FrameData(2, 2, 4));
-        for (int i = 0; i < 4; i++) {
-            assertFalse(controller.raiseGuard(), "tick " + i);
+        while (controller.current() != null) {
+            assertFalse(controller.raiseGuard(), a.phase().toString());
             controller.advance();
         }
-        assertEquals(Phase.RECOVERY, a.phase());
         assertTrue(controller.raiseGuard());
-        assertEquals(Phase.DONE, a.phase());
-        assertFalse(a.interrupted());
-        assertNull(controller.current());
     }
 
     @Test

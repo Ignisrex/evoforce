@@ -92,14 +92,9 @@ public final class ActionController {
 
     public boolean raiseGuard() { return raiseGuard(true); }
 
-    /** Raising cancels the recovery of the current action. Without {@code parry} the guard opens no parry window. */
+    /** Without {@code parry} the guard opens no parry window. */
     public boolean raiseGuard(boolean parry) {
-        if (guarding || stunFrames > 0 || guardLockout > 0 || guardMeter == 0) return false;
-        if (current != null) {
-            if (!current.reached(Action.Phase.RECOVERY)) return false;
-            current.end(false);
-            current = null;
-        }
+        if (!isNeutral() || guardLockout > 0 || guardMeter == 0) return false;
         guarding = true;
         parryAge = parry ? 0 : PARRY_WINDOW;
         return true;

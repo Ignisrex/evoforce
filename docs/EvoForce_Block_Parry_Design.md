@@ -5,7 +5,7 @@ Follows `EvoForce_Hitstun_Links_Design.md` and `EvoForce_Continuous_Beams_Design
 
 ## Rules
 
-- **Block** is held on LB / Left Shift. While the guard is up, skill hits deal no damage, do not
+- **Block** is held on LT / Left Shift. While the guard is up, skill hits deal no damage, do not
   stun and apply no statuses. Status and panel damage ignore it.
 - **Block is a commitment.** No moving, attacking or casting while guarding.
 - **Parry** is a block that catches a hit within the parry window after a fresh press. It negates
@@ -36,8 +36,8 @@ parry should be a read on a human; action games against AI sit near 12 frames (2
 - **Hold to raise.** Holding block raises the guard on the first tick the player is able.
 - **Parry needs a recent press.** Only a press within `GUARD_BUFFER` ticks opens a parry window.
   Holding through a stun brings up a plain block.
-- **Guard cancels recovery.** The guard can be raised during the recovery frames of the player's
-  own action, never during startup, active frames or a stun.
+- **No cancel into guard.** The guard cannot be raised during the player's own action, recovery
+  included. It was tried and removed; holding block through the action raises it as the action ends.
 
 ## Where it lives
 
