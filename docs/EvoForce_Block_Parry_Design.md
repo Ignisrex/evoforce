@@ -1,0 +1,69 @@
+# EvoForce — Block and Parry (combat update, step 3): as built
+
+Follows `EvoForce_Hitstun_Links_Design.md` and `EvoForce_Continuous_Beams_Design.md`.
+`EvoForce_Block_Parry_Plan.md` was the plan; where the two differ, this file and `SPEC.md` are right.
+
+## Rules
+
+- **Block** is held on LB / Left Shift. While the guard is up, skill hits deal no damage, do not
+  stun and apply no statuses. Status and panel damage ignore it.
+- **Block is a commitment.** No moving, attacking or casting while guarding.
+- **Parry** is a block that catches a hit within the parry window after a fresh press. It negates
+  the hit, freezes the parrier briefly (and a striking attacker), and fires `ON_PARRY`.
+  A parry restarts the window, so one parry covers every tick of a beam while block is held.
+- **The guard is a meter.** It drains while block is held and refills while it is not. At zero
+  the guard drops and stays down until the button is released.
+- **Any combatant can guard.** The mechanism is on `ActionController` and the block is decided in
+  `DamageSystem` by target. Only the player has input for it; no enemy AI raises a guard yet.
+
+## Numbers (`ActionController`, 60 frames per second)
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `PARRY_WINDOW` | 12 | Frames after a raise (or the last parry) in which a hit is parried |
+| `GUARD_MAX` | 180 | Meter size; drains 1 per frame, so 3 s of hold |
+| `GUARD_REGEN` | 3 | Meter refilled per frame while down; empty to full in 1 s |
+| `GUARD_LOCKOUT` | 0 (was 10) | Frames after a drop with no re-raise and no refill. Off for playtesting |
+| `GUARD_BREAK_LOCKOUT` | 0 (was 40) | The same after the meter empties. Off for playtesting |
+| `PARRY_STOP` | 8 | Hitstop frames on a parry |
+| `GUARD_BUFFER` (`PlayState`) | 8 | Ticks after a press in which the guard it raises can parry |
+
+The parry window was chosen against other games: fighting games use 2 to 10 frames because a
+parry should be a read on a human; action games against AI sit near 12 frames (200 ms).
+
+## Leniency
+
+- **Hold to raise.** Holding block raises the guard on the first tick the player is able.
+- **Parry needs a recent press.** Only a press within `GUARD_BUFFER` ticks opens a parry window.
+  Holding through a stun brings up a plain block.
+- **Guard cancels recovery.** The guard can be raised during the recovery frames of the player's
+  own action, never during startup, active frames or a stun.
+
+## Where it lives
+
+| Concern | Place |
+|---|---|
+| Meter, parry window, raise and drop | `components/ActionController` |
+| Negating the hit, `ON_BLOCK` / `ON_PARRY`, parry hitstop | `systems/combat/DamageSystem.guarded` |
+| Skill extras skipped on a hit that did not land | `SkillInstance.applyEffectsTo` returns boolean |
+| Raise and drop doors, trigger subscription for visuals | `systems/Encounter` |
+| Player input, press buffer, hold rules | `screens/state/PlayState.holdGuard` |
+| Barrier drawing, block ripple, parry flash | `entities/GuardFx` + `skills/shaders/guard.frag` |
+| Gather motes | `particles/Vfx.guardGather` |
+| Guard bar | `ui/GuardBarHud` |
+
+The controller stores nothing visual. `GuardFx` learns about hits from the two triggers and
+keeps its own render-side timers.
+
+## Open after playtesting
+
+- Whether the lockouts come back, and at what length. Without them, tapping block gives a fresh
+  parry window on every press.
+- Whether holding block needs a stronger cost now that the meter is 3 s up and 1 s to refill.
+- Barrier size, pixel scale, ripple and flash strength, which were tuned without seeing them in play.
+
+## Deferred
+
+Parry rewards and traits that react to `ON_PARRY`, enemy AI that guards, blocked hits costing
+meter, blockstun, chip damage, directional blocking, a late-parry grace window, shield colour
+variants, sound.
