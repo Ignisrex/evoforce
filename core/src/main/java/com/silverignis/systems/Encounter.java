@@ -15,7 +15,9 @@ import com.silverignis.skills.slots.SlotKey;
 import com.silverignis.systems.ai.EnemyAi;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.DamageSystem;
+import com.silverignis.systems.combat.Trigger;
 import com.silverignis.systems.combat.TriggerBus;
+import com.silverignis.systems.combat.TriggerListener;
 import com.silverignis.traits.TraitsContainer;
 import com.silverignis.util.PanelGenerator;
 
@@ -97,6 +99,11 @@ public final class Encounter {
      *  Wrapping the whole API in delegates would be ceremony. */
     public CombatSystem combat() { return combatSystem; }
 
+    /** Listening is open to presentation; publishing stays inside the encounter. */
+    public void listen(Trigger trigger, Combatant subject, TriggerListener listener) {
+        triggerBus.subscribe(trigger, subject, listener);
+    }
+
     // ── per-tick ──────────────────────────────────────────────────────────
 
     /** Order is the legacy PlayState ordering and is load-bearing. Always called
@@ -157,11 +164,13 @@ public final class Encounter {
         return movementSystem.tryGridStep(combatant, dir);
     }
 
-    public void guard(Combatant combatant, boolean raise) {
-        ActionController actions = combatant.getActionController();
-        if (!raise) actions.dropGuard();
-        else if (combatant.canStartAttack()) actions.raiseGuard();
+    /** Returns whether the guard went up. The controller decides when: free, or in recovery. */
+    public boolean raiseGuard(Combatant combatant, boolean parry) {
+        return combatant.isAlive() && !combatant.getStatusContainer().blocksAttack()
+            && combatant.getActionController().raiseGuard(parry);
     }
+
+    public void dropGuard(Combatant combatant) { combatant.getActionController().dropGuard(); }
 
     public boolean tryCast(Combatant combatant, Skill skill) {
         return combatSystem.tryCast(combatant, skill);

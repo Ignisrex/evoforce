@@ -16,16 +16,17 @@ public final class ActionController {
     private int hitstopFrames;
 
     public static final int PARRY_WINDOW = 12;
-    public static final int GUARD_MAX = 90;
-    public static final int GUARD_REGEN_EVERY = 2;
-    public static final int GUARD_LOCKOUT = 20;
-    public static final int GUARD_BREAK_LOCKOUT = 60;
+    public static final int GUARD_MAX = 180;
+    /** Meter refilled per frame while the guard is down; it drains 1 per frame while up. */
+    public static final int GUARD_REGEN = 3;
+    // Lockouts are switched off for playtesting; they were 10 and 40 frames.
+    public static final int GUARD_LOCKOUT = 0;
+    public static final int GUARD_BREAK_LOCKOUT = 0;
     public static final int PARRY_STOP = 8;
 
     private boolean guarding;
     private int guardMeter = GUARD_MAX;
     private int guardLockout;
-    private int guardRegen;
     private int parryAge;
 
     public Action begin(FrameData frames) {
@@ -49,7 +50,7 @@ public final class ActionController {
         }
         //handle guard lockout when abused and guardRegen when not guarding
         if (guardLockout > 0) guardLockout--;
-        else if (guardMeter < GUARD_MAX && ++guardRegen >= GUARD_REGEN_EVERY) { guardRegen = 0; guardMeter++; }
+        else guardMeter = Math.min(GUARD_MAX, guardMeter + GUARD_REGEN);
 
         if (current != null) {
             current.step();
@@ -89,10 +90,18 @@ public final class ActionController {
 
     public boolean inHitstop() { return hitstopFrames > 0; }
 
-    public boolean raiseGuard() {
-        if (!isNeutral() || guardLockout > 0 || guardMeter == 0) return false;
+    public boolean raiseGuard() { return raiseGuard(true); }
+
+    /** Raising cancels the recovery of the current action. Without {@code parry} the guard opens no parry window. */
+    public boolean raiseGuard(boolean parry) {
+        if (guarding || stunFrames > 0 || guardLockout > 0 || guardMeter == 0) return false;
+        if (current != null) {
+            if (!current.reached(Action.Phase.RECOVERY)) return false;
+            current.end(false);
+            current = null;
+        }
         guarding = true;
-        parryAge = 0;
+        parryAge = parry ? 0 : PARRY_WINDOW;
         return true;
     }
 

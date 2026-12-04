@@ -11,11 +11,14 @@ import com.crashinvaders.vfx.VfxManager;
 import com.silverignis.components.Direction;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.entities.Enemy;
+import com.silverignis.entities.GuardFx;
 import com.silverignis.entities.Player;
 import com.silverignis.environment.BattlefieldDecor;
 import com.silverignis.input.InputEvent;
 import com.silverignis.input.InputFrame;
+import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
+import com.silverignis.particles.Vfx;
 import com.silverignis.input.GameAction;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.SceneRenderable;
@@ -31,7 +34,10 @@ import com.silverignis.skills.slots.SlotKey;
 import com.silverignis.environment.GameEnvironment;
 import com.silverignis.environment.PanelSurfaces;
 import com.silverignis.systems.Encounter;
+import com.silverignis.systems.combat.Combatant;
+import com.silverignis.systems.combat.Trigger;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class PlayState implements GameScreenState {
@@ -48,12 +54,19 @@ public class PlayState implements GameScreenState {
 
     private boolean transitionScheduled = false;
 
+    /** Ticks after a press in which the guard it raises can still parry. */
+    private static final int GUARD_BUFFER = 8;
+    private int guardBuffer;
+    private boolean wasGuarding;
+    private boolean guardSpent;
+
     private final WorldRenderer worldRenderer;
     private final ParticleEngine particles;
     private final RenderContext renderContext;
     private final SceneRenderable playerShadow;
     private final SceneRenderable[] enemyShadows;
     private final SceneRenderable[] enemyHpLabels;
+    private final List<GuardFx> guardFx = new ArrayList<>();
     private final BattlefieldDecor battlefieldDecor;
     private final PanelSurfaces panelSurfaces;
 
@@ -82,7 +95,17 @@ public class PlayState implements GameScreenState {
             enemyHpLabels[i] = enemies.get(i).hpLabelView();
         }
 
+        addGuardFx(player);
+        for (Enemy e : enemies) addGuardFx(e);
+
         vfxManager = screen.game.vfxManager;
+    }
+
+    private void addGuardFx(Combatant combatant) {
+        GuardFx fx = new GuardFx(combatant);
+        encounter.listen(Trigger.ON_BLOCK, combatant, ev -> fx.blocked());
+        encounter.listen(Trigger.ON_PARRY, combatant, ev -> fx.parried());
+        guardFx.add(fx);
     }
 
     public Player      getPlayer()  { return player; }
@@ -114,7 +137,7 @@ public class PlayState implements GameScreenState {
                 case MOVE_RIGHT -> encounter.tryMove(player, Direction.RIGHT);
 
                 case ATTACK_BASIC -> encounter.tryCast(player, player.getBasicAttack());
-                case GUARD -> encounter.guard(player, true);
+                case GUARD -> guardBuffer = GUARD_BUFFER;
 
                 case SKILL_X -> tryFireSlot(SlotKey.X, loadHeld);
                 case SKILL_Y -> tryFireSlot(SlotKey.Y, loadHeld);
@@ -122,7 +145,7 @@ public class PlayState implements GameScreenState {
                 default -> {}
             }
         }
-        if (!frame.isHeld(GameAction.GUARD)) encounter.guard(player, false);
+        holdGuard(frame.isHeld(GameAction.GUARD));
         handleReleaseSkills(frame);
     }
 
@@ -140,6 +163,9 @@ public class PlayState implements GameScreenState {
         particles.update(delta);
         player.statusFx().update(delta, particles);
         for (Enemy e : enemies) e.statusFx().update(delta, particles);
+        for (GuardFx fx : guardFx) {
+            if (fx.update(delta)) Vfx.guardGather().play(particles, fx.anchor(), Channel.COMBAT);
+        }
         environment.update(delta);
     }
 
@@ -209,6 +235,7 @@ public class PlayState implements GameScreenState {
             worldRenderer.submit(e);
             worldRenderer.submit(enemyHpLabels[i]);
         }
+        for (GuardFx fx : guardFx) worldRenderer.submit(fx);
         encounter.combat().submitRenderables(worldRenderer);
         worldRenderer.submit(particles.emitters());
         worldRenderer.flush(renderContext);
@@ -217,6 +244,25 @@ public class PlayState implements GameScreenState {
     public void dispose() {
         BattlefieldDecor.clear(environment);
         panelSurfaces.dispose();
+    }
+
+    /**
+     * Holding block raises the guard as soon as the player is able. Only a press made within
+     * the last {@link #GUARD_BUFFER} ticks opens a parry window, and a guard held until the
+     * meter ran out stays down until the button is released.
+     */
+    private void holdGuard(boolean held) {
+        boolean guarding = player.getActionController().isGuarding();
+        if (!held) {
+            guardBuffer = 0;
+            guardSpent = false;
+            encounter.dropGuard(player);
+        } else {
+            if (wasGuarding && !guarding && player.canStartAttack()) guardSpent = true;
+            if (!guardSpent && encounter.raiseGuard(player, guardBuffer > 0)) guardBuffer = 0;
+            else if (guardBuffer > 0) guardBuffer--;
+        }
+        wasGuarding = player.getActionController().isGuarding();
     }
 
     private void handleReleaseSkills(InputFrame frame){

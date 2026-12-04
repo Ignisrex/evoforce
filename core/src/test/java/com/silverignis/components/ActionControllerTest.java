@@ -255,6 +255,27 @@ class ActionControllerTest {
     }
 
     @Test
+    void guardCancelsRecoveryButNothingEarlier() {
+        Action a = controller.begin(new FrameData(2, 2, 4));
+        for (int i = 0; i < 4; i++) {
+            assertFalse(controller.raiseGuard(), "tick " + i);
+            controller.advance();
+        }
+        assertEquals(Phase.RECOVERY, a.phase());
+        assertTrue(controller.raiseGuard());
+        assertEquals(Phase.DONE, a.phase());
+        assertFalse(a.interrupted());
+        assertNull(controller.current());
+    }
+
+    @Test
+    void aGuardRaisedWithoutParryOpensNoWindow() {
+        assertTrue(controller.raiseGuard(false));
+        assertTrue(controller.isGuarding());
+        assertFalse(controller.canParry());
+    }
+
+    @Test
     void guardingIsNotNeutral() {
         controller.raiseGuard();
         assertTrue(controller.isGuarding());
@@ -310,8 +331,8 @@ class ActionControllerTest {
         float drained = (ActionController.GUARD_MAX - 30) / (float) ActionController.GUARD_MAX;
         for (int i = 0; i < ActionController.GUARD_LOCKOUT; i++) controller.advance();
         assertEquals(drained, controller.guardRatio());
-        for (int i = 0; i < ActionController.GUARD_REGEN_EVERY; i++) controller.advance();
-        assertEquals((ActionController.GUARD_MAX - 29) / (float) ActionController.GUARD_MAX, controller.guardRatio());
+        controller.advance();
+        assertEquals((ActionController.GUARD_MAX - 30 + ActionController.GUARD_REGEN) / (float) ActionController.GUARD_MAX, controller.guardRatio());
     }
 
     @Test
@@ -320,7 +341,7 @@ class ActionControllerTest {
         for (int i = 0; i < 30; i++) controller.advance();
         controller.dropGuard();
         controller.begin(new FrameData(40, 40, 40));
-        for (int i = 0; i < ActionController.GUARD_LOCKOUT + 30 * ActionController.GUARD_REGEN_EVERY; i++) controller.advance();
+        for (int i = 0; i < ActionController.GUARD_LOCKOUT + 30; i++) controller.advance();
         assertEquals(1f, controller.guardRatio());
     }
 
@@ -334,7 +355,7 @@ class ActionControllerTest {
         }
         assertFalse(controller.guardLocked());
         assertFalse(controller.raiseGuard(), "meter still empty");
-        for (int i = 0; i < ActionController.GUARD_REGEN_EVERY; i++) controller.advance();
+        controller.advance();
         assertTrue(controller.raiseGuard());
     }
 
@@ -384,7 +405,7 @@ class ActionControllerTest {
         controller.raiseGuard();
         controller.stun(3);
         assertFalse(controller.isGuarding());
-        assertTrue(controller.guardLocked());
+        assertEquals(ActionController.GUARD_LOCKOUT > 0, controller.guardLocked());
 
         ActionController other = new ActionController();
         other.raiseGuard();
