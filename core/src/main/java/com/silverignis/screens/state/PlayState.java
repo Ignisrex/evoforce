@@ -54,9 +54,10 @@ public class PlayState implements GameScreenState {
 
     private boolean transitionScheduled = false;
 
-    /** Ticks after a press in which the guard it raises can still parry. */
-    private static final int GUARD_BUFFER = 8;
-    private int guardBuffer;
+    /** Ticks a refused press is retried for. A guard press can parry for the same span. */
+    private static final int INPUT_BUFFER = 6;
+    private GameAction buffered;
+    private int bufferTicks;
     private boolean wasGuarding;
     private boolean guardSpent;
 
@@ -115,12 +116,14 @@ public class PlayState implements GameScreenState {
     public void onEnter() {}
 
     @Override
-    public void onExit() {}
+    public void onExit() { buffered = null; }
 
 
     @Override
     public void input(InputFrame frame) {
         boolean loadHeld = frame.heldBefore().contains(GameAction.TRIGGER_RIGHT);
+
+        if (buffered != null && (perform(buffered, loadHeld) || --bufferTicks <= 0)) buffered = null;
 
         for(InputEvent inputEvent : frame.events()) {
             boolean pressed = inputEvent.type() == InputEvent.Type.PRESSED;
@@ -130,23 +133,42 @@ public class PlayState implements GameScreenState {
             }
             if (!pressed) continue;
 
-            switch (inputEvent.action()) {
-                case MOVE_UP -> encounter.tryMove(player, Direction.UP);
-                case MOVE_DOWN -> encounter.tryMove(player, Direction.DOWN);
-                case MOVE_LEFT  -> encounter.tryMove(player, Direction.LEFT);
-                case MOVE_RIGHT -> encounter.tryMove(player, Direction.RIGHT);
-
-                case ATTACK_BASIC -> encounter.tryCast(player, player.getBasicAttack());
-                case GUARD -> guardBuffer = GUARD_BUFFER;
-
-                case SKILL_X -> tryFireSlot(SlotKey.X, loadHeld);
-                case SKILL_Y -> tryFireSlot(SlotKey.Y, loadHeld);
-                case SKILL_B -> tryFireSlot(SlotKey.B, loadHeld);
-                default -> {}
+            if (perform(inputEvent.action(), loadHeld)) {
+                buffered = null;
+            } else {
+                buffered = inputEvent.action();
+                bufferTicks = INPUT_BUFFER;
             }
         }
         holdGuard(frame.isHeld(GameAction.GUARD));
         handleReleaseSkills(frame);
+    }
+
+    /** Whether the press is spent. A refused one is buffered and retried; the latest press wins. */
+    private boolean perform(GameAction action, boolean loadHeld) {
+        // A released burst owns the caster until its queue empties.
+        if (encounter.combat().hasPending(player)) return false;
+        return switch (action) {
+            case MOVE_UP    -> step(Direction.UP);
+            case MOVE_DOWN  -> step(Direction.DOWN);
+            case MOVE_LEFT  -> step(Direction.LEFT);
+            case MOVE_RIGHT -> step(Direction.RIGHT);
+
+            case ATTACK_BASIC -> encounter.tryCast(player, player.getBasicAttack());
+            case GUARD -> false; // stays buffered: holdGuard reads it as a fresh press
+
+            case SKILL_X -> tryFireSlot(SlotKey.X, loadHeld);
+            case SKILL_Y -> tryFireSlot(SlotKey.Y, loadHeld);
+            case SKILL_B -> tryFireSlot(SlotKey.B, loadHeld);
+            default -> true;
+        };
+    }
+
+    /** Buffered only while the player is committed; a step that is blocked or eaten by a status is spent. */
+    private boolean step(Direction dir) {
+        if (!player.canMove()) return false;
+        encounter.tryMove(player, dir);
+        return true;
     }
 
     public void fixedUpdate(InputFrame frame, float delta) {
@@ -247,20 +269,20 @@ public class PlayState implements GameScreenState {
     }
 
     /**
-     * Holding block raises the guard as soon as the player is able. Only a press made within
-     * the last {@link #GUARD_BUFFER} ticks opens a parry window, and a guard held until the
+     * Holding block raises the guard as soon as the player is able. Only a press still in the
+     * input buffer opens a parry window, and a guard held until the
      * meter ran out stays down until the button is released.
      */
     private void holdGuard(boolean held) {
         boolean guarding = player.getActionController().isGuarding();
+        boolean fresh = buffered == GameAction.GUARD;
         if (!held) {
-            guardBuffer = 0;
+            if (fresh) buffered = null;
             guardSpent = false;
             encounter.dropGuard(player);
         } else {
             if (wasGuarding && !guarding && player.canStartAttack()) guardSpent = true;
-            if (!guardSpent && encounter.raiseGuard(player, guardBuffer > 0)) guardBuffer = 0;
-            else if (guardBuffer > 0) guardBuffer--;
+            if (!guardSpent && encounter.raiseGuard(player, fresh) && fresh) buffered = null;
         }
         wasGuarding = player.getActionController().isGuarding();
     }
@@ -271,14 +293,15 @@ public class PlayState implements GameScreenState {
         }
     }
 
-    private void tryFireSlot(SlotKey key, boolean loadHeld){
+    /** False only when the gate refused; an empty slot spends the press. */
+    private boolean tryFireSlot(SlotKey key, boolean loadHeld){
         // Checked *before* popping: a refused cast must not eat the staged card.
         // Cooldown is deliberately not re-checked — the card was filtered against
         // cooldowns when it was staged, which is why this uses cast, not tryCast.
-        if (!player.canStartCast()) return;
+        if (!player.canStartCast()) return false;
 
         ButtonSlot slot = player.getSlots().get(key);
-        if (slot.isEmpty()) return;
+        if (slot.isEmpty()) return true;
 
         Skill skill = slot.pop();
 
@@ -287,6 +310,7 @@ public class PlayState implements GameScreenState {
         } else {
             encounter.cast(player, skill);
         }
+        return true;
     }
 
     private void handleSkillSelectOpen(InputFrame frame) {
