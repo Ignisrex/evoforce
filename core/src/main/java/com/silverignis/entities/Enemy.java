@@ -115,11 +115,14 @@ public class Enemy implements Combatant, SceneRenderable {
         float alpha = animController.getRenderAlpha();
         rc.batch.setColor(statusFx.spriteColor(spriteTint, alpha));
         float shake = actions.hitShake() * pw * Player.HIT_SHAKE;
+        float size = pw * animController.frameScale();
+        float x = p.x - size * 0.5f + shake;
+        float y = p.y + visualHeight - (size - pw) * 0.5f;
         float flash = animController.hurtFlash();
         if (flash > 0f) {
-            rc.skillShaders.drawWhiteOut(rc.batch, frame, p.x - pw * 0.5f + shake, p.y + visualHeight, pw, pw, flash);
+            rc.skillShaders.drawWhiteOut(rc.batch, frame, x, y, size, size, flash);
         } else {
-            rc.batch.draw(frame, p.x - pw * 0.5f + shake, p.y + visualHeight, pw, pw);
+            rc.batch.draw(frame, x, y, size, size);
         }
         rc.batch.setColor(Color.WHITE);
     }

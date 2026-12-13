@@ -87,6 +87,12 @@ public final class AnimController {
 
     //render reads
     public AnimState getState() { return current; }
+    /** Size of the current frame relative to an idle frame. Action strips use a larger cell with
+     *  the idle box centred in it, so drawing at this scale keeps the body the same size. */
+    public float frameScale() {
+        return (float) currentFrame().getRegionWidth() / animSet.get(AnimState.IDLE).frame(0f).getRegionWidth();
+    }
+
     public TextureRegion currentFrame() {
         return animSet.get(current).frame(stateTime);
     }

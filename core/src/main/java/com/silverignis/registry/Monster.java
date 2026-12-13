@@ -9,7 +9,15 @@ import static com.silverignis.animation.AnimState.*;
 
 public enum Monster {
 
-    BEASTKIN       ("beastkin",        AnimSheet.of(row(IDLE, 7, 7f, true))),
+    BEASTKIN       ("beastkin",        AnimSheet.of(
+        row(IDLE, 7, 7f, true),
+        row(MOVE, 3, 24f, false),
+        row(ATTACK_WINDUP, 3, 20f, true),
+        row(ATTACK_RELEASE, 2, 10f, false),
+        row(CAST_WINDUP, 3, 20f, true),
+        row(CAST_RELEASE, 1, 5f, false),
+        row(HURT, 2, 16f, false),
+        row(DEATH, 8, 10f, false))),
     UNDEAD_BEASTKIN("undead_beastkin", AnimSheet.of(row(IDLE, 7, 7f, true))),
     ECLIPSE_BEAST  ("eclipse_beast",   AnimSheet.of(row(IDLE, 7, 7f, true))),
     SKELETON       ("skeleton",        AnimSheet.of(row(IDLE, 7, 7f, true))),
