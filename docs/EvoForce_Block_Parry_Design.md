@@ -26,7 +26,7 @@ Follows `EvoForce_Hitstun_Links_Design.md` and `EvoForce_Continuous_Beams_Design
 | `GUARD_LOCKOUT` | 0 (was 10) | Frames after a drop with no re-raise and no refill. Off for playtesting |
 | `GUARD_BREAK_LOCKOUT` | 0 (was 40) | The same after the meter empties. Off for playtesting |
 | `PARRY_STOP` | 8 | Hitstop frames on a parry |
-| `GUARD_BUFFER` (`PlayState`) | 8 | Ticks after a press in which the guard it raises can parry |
+| `INPUT_BUFFER` (`PlayState`) | 6 | Ticks a press stays buffered; a buffered guard press can parry (was a guard-only 8) |
 
 The parry window was chosen against other games: fighting games use 2 to 10 frames because a
 parry should be a read on a human; action games against AI sit near 12 frames (200 ms).
@@ -34,7 +34,7 @@ parry should be a read on a human; action games against AI sit near 12 frames (2
 ## Leniency
 
 - **Hold to raise.** Holding block raises the guard on the first tick the player is able.
-- **Parry needs a recent press.** Only a press within `GUARD_BUFFER` ticks opens a parry window.
+- **Parry needs a recent press.** Only a guard press still in the shared input buffer opens a parry window.
   Holding through a stun brings up a plain block.
 - **No cancel into guard.** The guard cannot be raised during the player's own action, recovery
   included. It was tried and removed; holding block through the action raises it as the action ends.
