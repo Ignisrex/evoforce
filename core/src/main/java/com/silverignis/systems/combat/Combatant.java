@@ -31,10 +31,12 @@ public interface Combatant {
     // you cast, a silence that still lets you swing). MovementSystem owns the
     // movement gate; these two are the other halves.
 
-    /** Alive and not driven by a skill. Necessary for any action, sufficient for none. */
-    default boolean canAct() { return isAlive() && getActionController().isNeutral(); }
+    /** Alive and either free or past the active frames of its action: recovery can be cancelled. */
+    default boolean canAct() { return isAlive() && getActionController().canChain(); }
 
-    default boolean canMove() { return canAct() && !getStatusContainer().blocksMovement(); }
+    default boolean canMove() {
+        return isAlive() && getActionController().canStep() && !getStatusContainer().blocksMovement();
+    }
 
     /** Cooldown-free gates, so a caller can check before consuming a staged card. */
     default boolean canStartAttack() { return canAct() && !getStatusContainer().blocksAttack(); }

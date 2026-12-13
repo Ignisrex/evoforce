@@ -9,6 +9,7 @@ public final class ActionController {
 
     private static final float DECAY_STEP = 0.05f;
     private static final float DECAY_FLOOR = 0.5f;
+    public static final FrameData STEP = new FrameData(0, 4, 3);
 
     private int stunFrames;
     private int stunHits;
@@ -132,6 +133,8 @@ public final class ActionController {
     public boolean isNeutral() { return current == null && stunFrames == 0 && !guarding;}
 
     public boolean canChain() { return !guarding && stunFrames == 0 && (current == null || current.reached(Action.Phase.RECOVERY)); }
+
+    public boolean canStep() { return canChain() && (current == null || current.pose() != ActionPose.MOVE);}
 
     public Action current() { return current; }
 }

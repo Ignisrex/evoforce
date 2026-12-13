@@ -39,7 +39,6 @@ public final class AnimController {
     /** Jump to the last frame of the current clip: a frozen striker shows the connect pose. */
     public void skipToEnd() { stateTime = Math.max(stateTime, animSet.get(current).duration()); }
     //State entry api
-    public void enterMove()   { setState(AnimState.MOVE); }
     public void enterHurt()   { setState(AnimState.HURT); }
     public void enterDeath()  { setState(AnimState.DEATH); }
 

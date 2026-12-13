@@ -17,7 +17,7 @@ package com.silverignis.components;
 public class GridMovement {
 
     /** Tile-to-tile glide time for a voluntary step. */
-    public static final float STEP_DURATION = 0.15f;
+    public static final float STEP_DURATION = 7f / 60f;
 
     private static final float SETTLED = STEP_DURATION * 2f;
 
@@ -70,6 +70,12 @@ public class GridMovement {
     public float visualRow() { return visualRow(0f); }
 
     /** Where the body read {@code secondsAgo} before the last tick — for drawing between ticks. */
-    public float visualCol(float secondsAgo) { return prevCol + (position.getCol() - prevCol) * progressAt(secondsAgo); }
-    public float visualRow(float secondsAgo) { return prevRow + (position.getRow() - prevRow) * progressAt(secondsAgo); }
+    public float visualCol(float secondsAgo) { return prevCol + (position.getCol() - prevCol) * eased(secondsAgo); }
+    public float visualRow(float secondsAgo) { return prevRow + (position.getRow() - prevRow) * eased(secondsAgo); }
+
+    /** Ease-out for the drawn glide only; i-frames read the linear {@link #stepProgress}. */
+    private float eased(float secondsAgo) {
+        float rest = 1f - progressAt(secondsAgo);
+        return 1f - rest * rest * rest;
+    }
 }

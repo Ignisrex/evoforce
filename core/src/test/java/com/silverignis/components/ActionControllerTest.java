@@ -1,5 +1,6 @@
 package com.silverignis.components;
 
+import com.silverignis.animation.ActionPose;
 import com.silverignis.components.Action.Phase;
 import com.silverignis.skills.FrameData;
 import org.junit.jupiter.api.Test;
@@ -424,5 +425,25 @@ class ActionControllerTest {
             controller.advance();
         }
         assertTrue(controller.canChain());
+    }
+
+    @Test
+    void recoveryCanBeCancelledButAStepCannotCancelAStep() {
+        controller.begin(new FrameData(1, 1, 2));
+        assertFalse(controller.canChain(), "startup");
+        assertFalse(controller.canStep(), "startup");
+        controller.advance();
+        assertFalse(controller.canChain(), "active");
+        controller.advance();
+        assertTrue(controller.canChain(), "cast recovery links");
+        assertTrue(controller.canStep(), "cast recovery steps");
+
+        controller.begin(ActionController.STEP, ActionPose.MOVE);
+        assertFalse(controller.canChain(), "step active");
+        for (int i = 0; i < 4; i++) controller.advance();
+        assertTrue(controller.canChain(), "step recovery links");
+        assertFalse(controller.canStep(), "step recovery does not step");
+        for (int i = 0; i < 3; i++) controller.advance();
+        assertTrue(controller.canStep(), "free again");
     }
 }

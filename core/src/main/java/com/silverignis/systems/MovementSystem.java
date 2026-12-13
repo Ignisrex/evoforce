@@ -3,6 +3,7 @@ package com.silverignis.systems;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
+import com.silverignis.animation.ActionPose;
 import com.silverignis.components.*;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.systems.combat.Combatant;
@@ -45,16 +46,19 @@ public final class MovementSystem {
 
         int fromCol = pos.getCol();
         int fromRow = pos.getRow();
+        // Only a skill moves a combatant outside its own tiles, and a step cannot be taken from there.
+        if (!inOwnTiles(combatant)) return false;
+
         int newCol = MathUtils.clamp(fromCol + dir.dCol, bounds.minCol, bounds.maxCol);
         int newRow = MathUtils.clamp(fromRow + dir.dRow, bounds.minRow, bounds.maxRow);
         if (newCol == fromCol && newRow == fromRow) return false;
 
         if (battleState.tilesOccupied(newCol, newRow)) return false;
 
-        // One call updates tile and tween together; the pose is a separate,
-        // refusable concern that can no longer affect where the body is.
         gridMovement.stepTo(newCol, newRow);
-        combatant.getAnimController().enterMove();
+        combatant.getActionController().begin(ActionController.STEP, ActionPose.MOVE);
+        // Stepping away ends the combo anchor: the new tile is where the combatant now lives.
+        home.remove(combatant);
         triggerBus.fire(new TriggerEvent(Trigger.ON_MOVE, combatant, null));
         return true;
     }
@@ -75,11 +79,20 @@ public final class MovementSystem {
         if (h!=null) forceGridTeleport(combatant, h.x, h.y);
     }
 
+    /** A pull or push stops at the edge of the victim's own tiles, and leaves a dashed-out combatant alone. */
     public void applyDisplacement(Combatant combatant, int tiles, Direction dir) {
+        if (!inOwnTiles(combatant)) return;
+        GridBounds bounds = combatant.getGridMovement().getBounds();
         GridPosition pos = combatant.getGridMovement().getPosition();
-        int newRow = pos.getRow() + (dir.dRow * tiles);
-        int newCol = pos.getCol() + (dir.dCol * tiles);
-        forceGridTeleport(combatant, newCol, newRow);
+        int newCol = MathUtils.clamp(pos.getCol() + dir.dCol * tiles, bounds.minCol, bounds.maxCol);
+        int newRow = MathUtils.clamp(pos.getRow() + dir.dRow * tiles, bounds.minRow, bounds.maxRow);
+        combatant.getGridMovement().teleportTo(newCol, newRow);
+    }
+
+    private static boolean inOwnTiles(Combatant combatant) {
+        GridBounds bounds = combatant.getGridMovement().getBounds();
+        int col = combatant.getCol(), row = combatant.getRow();
+        return col >= bounds.minCol && col <= bounds.maxCol && row >= bounds.minRow && row <= bounds.maxRow;
     }
 
     /** Free (non-grid) movement — the overworld avatar. Static because it touches
