@@ -55,6 +55,7 @@ public final class SkillVisuals {
         Map.entry("heal", HealVisual::new),
         Map.entry("regen", RegenVisual::new),
         Map.entry("spore_draught", SporeDraughtVisual::new),
+        Map.entry("overgrowth", OvergrowthVisual::new),
         Map.entry("power_up", PowerUpVisual::new),
         Map.entry("magic_up", MagicUpVisual::new)
     );

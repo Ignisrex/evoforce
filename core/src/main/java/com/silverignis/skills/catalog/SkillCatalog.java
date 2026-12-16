@@ -36,6 +36,7 @@ public final class SkillCatalog {
         lib.add(VoidCollapse.define());
         lib.add(MiasmaBeam.define());
         lib.add(SeedBomb.define());
+        lib.add(Overgrowth.define());
         return lib;
     }
 

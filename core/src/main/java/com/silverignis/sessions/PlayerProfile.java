@@ -23,7 +23,7 @@ public class PlayerProfile {
 
         caster.setBasicAttack(library.get("wind_slash"));
         // TEMP session 6 testing: void_collapse + miasma_beam + seed_bomb in the starting deck
-        for (String id : List.of("wind_strike", "fire_blast", "heal", "ice_beam", "shield", "electro_ball", "void_collapse", "miasma_beam", "seed_bomb", "flame_torrent")) {
+        for (String id : List.of("wind_strike", "fire_blast", "heal", "ice_beam", "shield", "electro_ball", "void_collapse", "miasma_beam", "seed_bomb", "flame_torrent", "overgrowth")) {
             caster.getDeck().add(library.get(id));
         }
 
