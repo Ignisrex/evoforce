@@ -1,7 +1,7 @@
 // Wind slash: long straight white wind lines trailing behind the crescent,
-// spanning its full height — per the concept sketch: varied start points near
+// spanning its full height - per the concept sketch: varied start points near
 // the slash's back, long tails streaming behind it.
-// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied) — pure added light,
+// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied) - pure added light,
 // alpha stays 0 so nothing behind the quad is darkened.
 
 #ifdef GL_ES
@@ -22,7 +22,7 @@ uniform vec3  u_tint;         // skill tint; white = plain white lines
 const float LINE_COUNT = 3.0;    // lanes, evenly spaced
 const float SPREAD     = 0.65;   // vertical reach of the lanes, fraction of the crescent's height
 const float JITTER_Y   = 0.10;   // small random offset off a lane's even spacing
-const float HALF_WIDTH = 0.007;  // line half-thickness, fraction of sprite half-height — a pixel
+const float HALF_WIDTH = 0.007;  // line half-thickness, fraction of sprite half-height - a pixel
 const float EDGE_SOFT  = 0.009;  // line edge softness
 const float DASH_LEN   = 0.28;   // longest a line can be
 const float LEN_VARY   = 0.55;   // per-lane length variation: 1-LEN_VARY .. 1 of DASH_LEN
@@ -76,6 +76,6 @@ void main() {
 
     vec3 light = WIND_COLOR * min(lines, 1.0) * inside * BOOST * u_tint;
 
-    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel — keeps the sampler live
+    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel - keeps the sampler live
     gl_FragColor = vec4(light, 0.0) * texel;         // alpha 0: adds light, occludes nothing
 }

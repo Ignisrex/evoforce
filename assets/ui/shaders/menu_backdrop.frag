@@ -1,8 +1,8 @@
-﻿// Menu backdrop: the painted mainmenu_background.png with its living regions
-// animated in place â€” water, dust, frost, wind and clouds are found in the
+// Menu backdrop: the painted mainmenu_background.png with its living regions
+// animated in place - water, dust, frost, wind and clouds are found in the
 // painting by colour keys gated to hand-placed boxes; the lightning is drawn
 // from scratch, so the base painting ships without it.
-// Blend: none â€” this is an opaque background pass.
+// Blend: none - this is an opaque background pass.
 
 #ifdef GL_ES
 precision mediump float;
@@ -28,7 +28,7 @@ const vec4  SUNSET_BOX     = vec4(0.00, 0.00, 0.44, 0.60); // the pink/lavender 
 const vec4  MIST_BOX       = vec4(0.00, 0.50, 0.50, 1.00); // the lavender mist under the shelves
 const vec4  STORM_CLOUDS   = vec4(0.68, 0.00, 1.00, 0.32); // the dark purple bank
 const float CLOUD_SAT_MAX  = 0.26;   // saturation above this = not cloud
-const float CLOUD_LUM_MIN  = 0.66;   // luminance below this = not (pale) cloud â€” the grey cliff faces sit just under it
+const float CLOUD_LUM_MIN  = 0.66;   // luminance below this = not (pale) cloud - the grey cliff faces sit just under it
 const float BOIL_SCALE     = 3.5;    // billow cells across the frame; lower = broader swells
 const float BOIL_SPEED     = 0.035;  // how fast the billows drift
 const float BOIL_AMP       = 0.006;  // how far the cloud paint is kneaded, in uv
@@ -246,7 +246,7 @@ const float MOTE_SIZE      = 0.0012; // radius, in aspect-corrected units
 const float MOTE_TWINKLE   = 6.0;    // glints per second
 const vec3  MOTE_TINT      = vec3(0.95, 0.99, 1.00);
 // The heavy fall: dense fog pouring over the shelf's lower lip and thinning below.
-// The lip is read from the painting â€” fog sits wherever ice is a little way above.
+// The lip is read from the painting - fog sits wherever ice is a little way above.
 const vec4  LEDGE_BOX      = vec4(0.605, 0.34, 0.745, 0.48); // x0,y0,x1,y1 the fall may occupy
 const float FOG_DROP       = 0.045;  // how far below an ice edge the fog reaches, in uv
 const float FOG_SCALE      = 48.0;   // billow size; higher = smaller billows
@@ -472,7 +472,7 @@ float dustDepth(float y) {
 }
 
 // Where the haze may hang: on the sand itself, and a short stream into the open
-// sky past the plateau's right edge â€” never over the green cliffs beyond.
+// sky past the plateau's right edge - never over the green cliffs beyond.
 float hazeRegion(vec3 c, vec2 uv) {
     float onSand = sandKey(c) * softBox(uv, PLATEAU_BOX, 0.02);   // the flat top only, not the peak faces
     vec4  tailBox = vec4(PLATEAU_BOX.z - 0.03, PLATEAU_BOX.y, PLATEAU_BOX.z + HAZE_REACH, PLATEAU_BOX.w - 0.02);
@@ -553,7 +553,7 @@ float mote(vec2 q, float i, float t) {
     return dot * glint * alive;
 }
 
-// 1 just under an ice edge, fading to 0 FOG_DROP below it â€” follows the shelf's
+// 1 just under an ice edge, fading to 0 FOG_DROP below it - follows the shelf's
 // real silhouette by looking for ice a little way up.
 float underLip(vec3 here, vec2 uv) {
     // Sampled through the painting's mipmaps so the edge test is soft, not banded.
@@ -771,7 +771,7 @@ float laneY(float r, float x, float x0) {
 }
 
 // How much of this pixel is foliage the wind can pass behind: green on top and
-// clearly above blue, inside the band â€” cliffs, path and pools stay out.
+// clearly above blue, inside the band - cliffs, path and pools stay out.
 float canopy(vec3 c, vec2 uv) {
     return smoothstep(CANOPY_KEY_LO, CANOPY_KEY_HI, c.g - max(c.r, c.b))
          * smoothstep(0.02, 0.08, c.g - c.b)

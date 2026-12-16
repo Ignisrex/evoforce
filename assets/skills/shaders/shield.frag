@@ -1,8 +1,8 @@
-// Shield: a translucent blue dome held in front of the caster — a sphere
+// Shield: a translucent blue dome held in front of the caster - a sphere
 // centered on the body, sliced off at the feet, with an elliptical base where
 // it meets the floor. Solid at the leading edge, fading to nothing toward the
 // back, with a hairline rim where the surface turns edge-on.
-// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied) — rgb adds the blue
+// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied) - rgb adds the blue
 // glow, alpha tints what's behind it just enough to read as a surface.
 
 #ifdef GL_ES
@@ -25,14 +25,14 @@ const float EDGE_SOFT   = 0.03;   // softness of the dome's outer edge
 // feet land at -0.5. Move this if that math changes.
 const float GROUND_Y    = -0.50;
 const float GROUND_SOFT = 0.02;   // softness of the cut at the feet
-const float BASE_SQUASH = 0.28;   // ground ellipse height/width — the floor seen from the camera's angle
+const float BASE_SQUASH = 0.28;   // ground ellipse height/width - the floor seen from the camera's angle
 const float BASE_WIDTH  = 0.012;  // base rim half-thickness
 const float BASE_LEVEL  = 0.9;    // base rim brightness
 const float BACK_FADE   = 0.75;   // where along the sphere (back=-1 .. front=+1) alpha starts; lower = more of the back shows
 const float FRONT_FULL  = 0.80;   // where it reaches full strength
 const float FILL_LEVEL  = 0.35;   // body translucency: how much blue the surface adds at the front
 const float OCCLUSION   = 0.30;   // how much the surface dims/tints the sprite behind it
-const float RIM_WIDTH   = 0.012;  // bright rim half-thickness at the leading edge — hairline
+const float RIM_WIDTH   = 0.012;  // bright rim half-thickness at the leading edge - hairline
 const float RIM_LEVEL   = 1.0;    // rim brightness; >1 blooms
 const float SHINE_LEVEL = 0.25;   // soft highlight near the rim, sphere shading
 const float PULSE_RATE  = 2.2;    // gentle breathing, cycles per second
@@ -50,7 +50,7 @@ void main() {
     float grad  = smoothstep(-BACK_FADE, FRONT_FULL, along);
     float pulse = 1.0 - PULSE_DEPTH * 0.5 * (1.0 - cos(u_time * PULSE_RATE * 6.28318));
 
-    // The base: where the sphere meets the floor — an ellipse as wide as the
+    // The base: where the sphere meets the floor - an ellipse as wide as the
     // sphere's cross-section at foot height, squashed by the camera angle.
     // Only its front arc shows; the back arc is behind the caster.
     float halfW  = sqrt(max(RADIUS * RADIUS - GROUND_Y * GROUND_Y, 1e-4));
@@ -61,7 +61,7 @@ void main() {
     float base   = (1.0 - smoothstep(0.0, BASE_WIDTH, abs(bd))) * front;
     float bgrad  = smoothstep(-BACK_FADE, FRONT_FULL, p.x / halfW);
 
-    // The dome: the sphere down to the base's front arc — above the ground
+    // The dome: the sphere down to the base's front arc - above the ground
     // line, or below it but still inside the ellipse (the dome's lower lip).
     float r     = length(p);
     float dome  = 1.0 - smoothstep(RADIUS - EDGE_SOFT, RADIUS + EDGE_SOFT, r);
@@ -76,6 +76,6 @@ void main() {
                  + RIM_COLOR  * base * BASE_LEVEL * bgrad) * u_tint;
     float occ   = OCCLUSION * body;
 
-    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel — keeps the sampler live
+    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel - keeps the sampler live
     gl_FragColor = vec4(light * u_alpha, occ * u_alpha) * texel;
 }

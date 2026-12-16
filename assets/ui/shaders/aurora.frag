@@ -1,8 +1,8 @@
 // Aurora night sky for the reward screen: deep space gradient, a starfield,
-// slow nebula haze, and two aurora beams — teal and violet — that weave
+// slow nebula haze, and two aurora beams - teal and violet - that weave
 // across the same band of sky. Each is a sharp-cored band around a
 // domain-warped spine, its fringe leaning toward the other beam's colour,
-// with soft vertical folds drifting along it. Smooth gradients only — no
+// with soft vertical folds drifting along it. Smooth gradients only - no
 // quantised bands. Everything is procedural (hash + value noise); the only
 // texture is the 1x1 pixel the SpriteBatch wants. Colours are uniforms so the
 // palette can be tuned per screen without touching GLSL.
@@ -55,8 +55,8 @@ float fbm(vec2 p) {
 // One ribbon in its own colour. p is aspect-corrected sky space; the ribbon's
 // frame is domain-warped by slow fbm so it bends and swells instead of
 // following a pure sine. Section is a super-gaussian in signed distance d
-// (−1 below the spine .. +1 above): a bright plateau with a firm, smooth
-// edge and a faint halo — reads as a solid ribbon, never bands. The fringe
+// (-1 below the spine .. +1 above): a bright plateau with a firm, smooth
+// edge and a faint halo - reads as a solid ribbon, never bands. The fringe
 // leans toward the other beam's colour so the two knit where they cross.
 vec3 ribbon(vec2 p, float baseY, float phase, float speed, float thickness,
             vec3 colour, vec3 other) {

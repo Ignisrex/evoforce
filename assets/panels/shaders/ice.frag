@@ -6,7 +6,7 @@ varying vec2 v_uv;
 uniform float u_time;
 uniform vec4 u_tile;            // per-tile seed for twinkle placement
 uniform vec3 u_side;            // team color under the phenomenon
-uniform sampler2D u_star;       // effect star sprite — the twinkle itself
+uniform sampler2D u_star;       // effect star sprite - the twinkle itself
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -24,13 +24,13 @@ float fbm(vec2 p) {
 void main() {
     vec2 p = v_uv * vec2(2.6, 1.5);
 
-    // frosted, milky sheet — high-key so it reads as ice, not water
+    // frosted, milky sheet - high-key so it reads as ice, not water
     float n = fbm(p * 2.2);
     vec3 frost = vec3(0.80, 0.88, 0.94);
     vec3 shade = mix(vec3(0.58, 0.72, 0.84), u_side, 0.30);
     vec3 col = mix(shade, frost, n);
 
-    // crack lines, slightly darker glacial blue (static — ice doesn't move)
+    // crack lines, slightly darker glacial blue (static - ice doesn't move)
     float c = abs(vnoise(p * 3.2 + 11.0) - 0.5) * 2.0;
     col = mix(vec3(0.40, 0.58, 0.75), col, smoothstep(0.0, 0.08, c));
 

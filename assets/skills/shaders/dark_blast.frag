@@ -1,6 +1,6 @@
 // Dark blast: a void-black orb that swallows what's behind it, wrapped in a
 // torn violet rim with shadow tendrils spiralling in toward the core.
-// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied alpha) — the core
+// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied alpha) - the core
 // darkens the scene through alpha, the rim and tendrils add violet light.
 
 #ifdef GL_ES
@@ -31,7 +31,7 @@ const float HAZE_REACH     = 0.75;  // how far the soft violet halo carries
 const float HAZE_LEVEL     = 0.30;  // halo brightness at the rim
 const float SPAWN_TIME     = 0.12;  // seconds to swell in from nothing
 const float OCCLUSION      = 0.90;  // how completely the core blots out the scene
-const vec3  CORE_COLOR     = vec3(0.02, 0.00, 0.05);  // near-black — void, not a render hole
+const vec3  CORE_COLOR     = vec3(0.02, 0.00, 0.05);  // near-black - void, not a render hole
 const vec3  RIM_COLOR      = vec3(0.60, 0.25, 1.00);
 const vec3  TENDRIL_COLOR  = vec3(0.35, 0.12, 0.60);
 
@@ -94,7 +94,7 @@ void main() {
     float core = 1.0 - smoothstep(CORE_RADIUS - CORE_SOFT, CORE_RADIUS + CORE_SOFT, r);
 
     // Violet rim hugging the core's edge, torn by the spiralling noise and
-    // guttering fast — a barely-contained ring, not a steady lamp.
+    // guttering fast - a barely-contained ring, not a steady lamp.
     float rim = 1.0 - smoothstep(0.0, RIM_WIDTH, abs(r - CORE_RADIUS) - RIM_RAGGED * (n - 0.5));
     float rimPulse = 1.0 - FLICKER_DEPTH * valueNoise(vec2(u_time * FLICKER_RATE, 1.3));
 
@@ -103,7 +103,7 @@ void main() {
     float fade    = 1.0 - smoothstep(CORE_RADIUS, TENDRIL_REACH, r);
     float tendril = smoothstep(TENDRIL_THRESH, TENDRIL_THRESH + 0.2, n) * outside * fade;
 
-    // Soft violet halo leaking past the rim — bloom food.
+    // Soft violet halo leaking past the rim - bloom food.
     float haze = HAZE_LEVEL * (1.0 - smoothstep(CORE_RADIUS, HAZE_REACH, r)) * outside;
 
     vec3  light = (RIM_COLOR * (rim * RIM_BOOST * rimPulse + haze)
@@ -111,6 +111,6 @@ void main() {
     float occ   = min(OCCLUSION * core + 0.25 * tendril, 1.0);  // tendrils shade a little too
     vec3  rgb   = CORE_COLOR * core + light;
 
-    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel — keeps the sampler live
+    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel - keeps the sampler live
     gl_FragColor = vec4(rgb * grown, occ * grown) * texel;
 }

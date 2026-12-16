@@ -1,9 +1,9 @@
-// Celestial veil: a deep night sky — starfield and drifting nebula haze —
+// Celestial veil: a deep night sky - starfield and drifting nebula haze -
 // with aurora curtains hanging from above, their folds sliding downward, and a
 // broad radiance behind the middle of the screen so the reward cards sit in
 // light. Fully procedural; the sampler is a 1x1 white pixel only because there
 // is nothing here worth authoring as art.
-// Blend: none — this is an opaque background pass.
+// Blend: none - this is an opaque background pass.
 
 #ifdef GL_ES
 precision mediump float;
@@ -134,7 +134,7 @@ float heightFade(float y) {
     return ignite * thin;
 }
 
-// Vertical striations sliding down the sheet — the "curtain" read.
+// Vertical striations sliding down the sheet - the "curtain" read.
 float foldPattern(vec2 p, float time) {
     float n = fbm(vec2(p.x * FOLD_SCALE, p.y * 0.8 - time * FOLD_SPEED));
     return 0.45 + 0.55 * smoothstep(0.25, 0.75, n);

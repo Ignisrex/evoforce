@@ -1,8 +1,8 @@
-// Frost Trap: a sheet of ice frozen onto the floor tile — pixel-quantized so it
+// Frost Trap: a sheet of ice frozen onto the floor tile - pixel-quantized so it
 // sits with the PixelLab sprites rather than reading as a smooth decal. A
 // ragged-edged slab in a few flat ice tones, veined with dark cracks, with a
 // slow highlight sweep so it looks glassy rather than painted on.
-// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied) — rgb is the lit ice,
+// Blend: GL_ONE, GL_ONE_MINUS_SRC_ALPHA (premultiplied) - rgb is the lit ice,
 // alpha is how much of the floor the slab covers.
 
 #ifdef GL_ES
@@ -76,7 +76,7 @@ void main() {
     float sheen = step(1.0 - SHEEN_WIDTH, sweep) * (1.0 - crack);
     tone += TONE3 * sheen * SHEEN_LEVEL;
 
-    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel — keeps the sampler live
+    vec4 texel = texture2D(u_texture, v_texCoords);  // white pixel - keeps the sampler live
     float a = COVER * u_alpha;
     gl_FragColor = vec4(tone * u_tint * a, a) * texel;
 }

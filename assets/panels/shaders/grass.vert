@@ -21,7 +21,7 @@ void main() {
     vec3 p = a_position;
     vec2 wxz = vec2(p.x + u_tileCenter.x, p.z + u_tileCenter.y);
 
-    // shared gust field scrolling across the world — neighboring blades sway together,
+    // shared gust field scrolling across the world - neighboring blades sway together,
     // with a small per-blade flutter on top
     float gust = vnoise(wxz * 0.8 - vec2(u_time * 0.55, u_time * 0.20)) * 2.0 - 1.0;
 

@@ -26,7 +26,7 @@ void main() {
     float profile = pow(1.0 - v, 0.55);
     float shape = 1.0 - smoothstep(profile * 0.7, profile, abs(u));
 
-    // upward-scrolling erosion — licks form and pinch off at the top
+    // upward-scrolling erosion - licks form and pinch off at the top
     float n = fbm(vec2(u * 2.2 + v_fx.x, v * 3.0 - u_time * 2.6 + v_fx.x * 4.0));
     float fire = shape * (1.0 - v * 0.85) * (0.5 + 0.8 * n);
 
