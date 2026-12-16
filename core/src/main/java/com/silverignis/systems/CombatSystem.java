@@ -147,7 +147,7 @@ public class CombatSystem {
         float t = panelStand.getOrDefault(combatant, 0f) + delta;
         if (t >= panel.tickInterval) {
             t -= panel.tickInterval;
-            if (panel.hpPerTick > 0) {
+            if (panel.hpPerTick < 0) {
                 ctx.damageSystem.apply(new DamageEvent(null, combatant, -panel.hpPerTick, DamageEvent.Source.PANEL, null));
             } else {
                 ctx.damageSystem.heal(new HealEvent(combatant, panel.hpPerTick));
