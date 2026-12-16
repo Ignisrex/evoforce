@@ -1,0 +1,75 @@
+lan for how to code projextiles and attacks
+
+What if the actually game play loop is around skill fusion?
+- projectiles can also be combined if they are from the same owner.
+- projectiles that are reflected change owners.
+- projectiles from the different owners can absorb some of the damage as well.
+
+
+todo list:
+clean up charge system
+do selection and ability mappings
+
+flesh out skills
+develop fusion mechanic
+
+implement basic health and combat system
+
+
+
+___________ Skill Fusion System _______________
+- Skills can be combined at two points:
+	- while holding LB the next skill will be combined in the order pressed.
+	- when two skills collide in real time.
+		- incentivize this way without making the other way obsolete
+
+Skill
+ - Effect
+ - Shape-> (Projectile, Beam, Strike, Aura, Zone(Traps, Debuff area, Buff area))
+ - Element
+
+ Combined Behavior
+ - Projectiles grow in size.
+ - Beams Leave temp effects on tiles.
+ - Strikes apply element
+ - Aura increases duration
+ - Zone increase range
+	^(this may need to be nerfed to it have it have chance of affecting tiles in within the 			increased range)
+
+Skills would be executed to gather causing new effects to be added the chain
+for example lets say you have a skill called Toxic Bomb and Fire Strike
+
+Toxic Ball -> p - x, throws projectile over one tile onto the next in front of the player and if it hits an enemy poisons them.
+
+Fire Strike -> p - x, player quickly moves to the tile in front then slashes the tile in front of him at that moment. once the motions is done the player moves back to the original tile.
+
+Then they skill should be Toxic Explosion
+But i want this to occur through a system not through set skill made for this specific permutation.
+
+Possible System:
+What if we have rules for if a skill is being combined generate a skill with the components of the skills being combined
+
+skill -> skill -> combo skill
+		^
+	at this point we would do s check like
+	if ( skill.isCollided() || skill.isBeingCombined()){
+		skill.addToChain(
+		New Skill(Skill, Skill);
+		)
+	}
+
+	//in skill combination constructor
+	if(isProjectile(skill || skill)){
+		//make projectile bigger
+	}
+
+
+	applyElmentInteractions(skill1, skill1){
+		if(fire in elements(skill1, skill1) & poison in elements(skill1, skill2)){
+			// some unique effect is added here like in this case we create
+			addExplosion() // which is basically jsut adding a projectile
+			//poison effect is also added this projectile
+			//burn effect is also added to the hit box of these projectiles
+
+		}
+	}
