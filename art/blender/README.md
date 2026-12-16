@@ -12,6 +12,32 @@ Use [the art direction](../../artReferences/ART_DIRECTION.md) and review the com
 
 Keep iterations in the same files and use Git for history. Keep temporary captures in `lwjgl3/build/arena-preview/` and update the review baseline when a new pass is approved.
 
+## Nature panel study
+
+Open [NaturePanel.blend](libraries/NaturePanel.blend) and press F12 for the fixed layout. Collection 01 contains the four reusable models, each placed once. The rear creeper, curled tendril, leaf fan and Moonveil orchid have local roots for placement. Collection 02 supplies the perforated moss and four grass groups. Collection 04 holds the placement empties. Move an `Anchor_<name>` empty to adjust a placement, keeping its single mesh child in local space. The fixed layout uses all nine anchors including the optional orchid. Collection 03 contains the camera and a relative link to the clean-bevel slab. Keep that slab out of vegetation exports.
+
+Spread moss and grass across the top, including the standing area. Leave irregular patches of the slab visible between vines and at the edges so the ownership color shows through. Keep growth crossing the center and leave the hidden underside bare. Sprite depth is a separate runtime concern.
+
+The study uses open, two-sided foliage and a shared `Albedo` color per vertex. Interpolate from dark roots to brighter tips. Keep narrow veins and folds, and avoid assigning a single flat color to each polygon strip. Run `blender --background --factory-startup --python-exit-code 1 -P tools/export_nature_panel.py` from the repository root. The exporter writes the nine anchor and mesh pairs to `assets/models/panels/nature_panel.glb`. It reimports the result to verify transforms, topology counts, UV layers and wind weights before replacing the runtime asset.
+
+Keep the two UV maps in order. In Blender, `Blade` uses U across the leaf or petal (0.5 at the vein) and V from root to tip. glTF flips V so the shader reads 0 at the tip. `Style` stores a constant U per face with 0 for moss, 1 for grass, 2 for stems and vines, 3 for leaves, 4 for petals and 5 for pollen. Leave V at 1. These are shader inputs, so overlapping UVs are intentional. The game adds the ink and cel bands. Review them in battle.
+
+The Blender study shows all pieces. In battle, `NatureLayout` varies the four grass groups, foliage transforms and secondary tendril around their authored anchors. Moss keeps its openings. The orchid is eligible on one row per column, staggered by two rows between adjacent columns. Only eligible Nature tiles bloom. Reflections move the orchid root while the petals remain camera-facing. The shader uses the spare Style V component for violet, coral or aqua petal color. Vertex alpha drives wind.
+
+For a reproducible review, add `-Devoforce.natureSeed=42` to the desktop game's JVM options. Without the override each battle gets a new cosmetic seed. Compare the opening columns, cast Flame Torrent across them, and check that reverting a cell to Nature restores its composition. Inspect the full board for readable boundaries and HP text.
+
+### Shared Nature edges
+
+Java builds one tapered moss strip with a vine along its center for each connected pair. The tile with the lower column or row owns the link. Each end snaps to a nearby vertex on the reflected moss mesh. Keep moss vertices near all four sides when revising the model, and preserve the moss and creeper style IDs used to sample the two colors. The renderer reserves negative Style V for wind-free connectors.
+
+The starting board has six links within the two teams and three across the center. One seeded center row stays clear, and the other crossings are 18% narrower. Tune the placement and territory rules in `NatureLayout`, and the strip profile in `NatureBridge`. Review the center line after changing a row to Fire and after restoring it to Nature.
+
+### Nature motion
+
+Author vine V from root to tip so the traveling light follows the stem. Java assigns lengthwise UVs to the generated connectors. Keep the ground at slab height so growth emerges through the surface. The shader handles motion and lighting, while the existing combat particle system supplies drifting pollen and fading motes.
+
+Review the opening board at full height, then convert a row to Nature and back to Normal. Watch for growth starting from the slab, linked vines following the newer tile and the old links disappearing on loss. Check a direct change to Fire separately. The replacement terrain must be visible immediately.
+
 ## Crystal Cave composition baseline
 
 Use the [empty cave](review/facet-cave.png), [plain grid](review/facet-panels.png), [back-row guard at 720p](review/cohesion-guard-720.png) and [attack at 1080p](review/cohesion-attack-1080.png) to compare future layouts. These captures show one of each prop at the default 4× MSAA setting.
