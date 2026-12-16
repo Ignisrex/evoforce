@@ -15,10 +15,15 @@ public class ShaderPanelSurface extends PanelSurface {
         this.shader = load(shaderName);
     }
 
-    static ShaderProgram load(String name) {
-        ShaderProgram p = new ShaderProgram(
-            Gdx.files.internal("panels/shaders/" + name + ".vert"),
-            Gdx.files.internal("panels/shaders/" + name + ".frag"));
+    public static ShaderProgram load(String name) {
+        String path = "panels/shaders/" + name;
+        String fragment = Gdx.files.internal(path + ".frag").readString("UTF-8");
+        String vertex = Gdx.files.internal(path + ".vert").readString("UTF-8");
+        if (name.equals("nature")) {
+            fragment = fragment.replace("// @foliage", ComicShader.functions(true));
+            vertex = "#define CELL_COUNT " + (Battlefield.COLS * Battlefield.ROWS) + "\n" + vertex;
+        }
+        ShaderProgram p = new ShaderProgram(vertex, fragment);
         if (!p.isCompiled()) throw new IllegalStateException("panel shader " + name + ": " + p.getLog());
         return p;
     }

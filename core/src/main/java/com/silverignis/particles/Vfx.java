@@ -16,6 +16,30 @@ public final class Vfx {
     private static GameAssets assets;
     public static void init(GameAssets a) { assets = a; }
 
+    public static EffectDef naturePollen() {
+        return EffectDef.effect()
+            .emitter(e -> e.continuous(.72f)
+                .jitter(.47f, .025f, .39f)
+                .speed(range(.17f, .31f)).spread(32f).drift(.055f, 0f, 0f)
+                .life(range(.9f, 1.45f)).size(range(.055f, .095f)).fadeIn(.26f)
+                .texture(assets.star(4)).sizeOverLife(Interpolation.pow2In, .28f)
+                .colorOverLife(Interpolation.linear, new Color(1f, .91f, .38f, .84f),
+                    new Color(.56f, 1f, .52f, .15f)))
+            .build();
+    }
+
+    public static EffectDef natureWilt() {
+        return EffectDef.effect()
+            .emitter(e -> e.burst(5, .065f)
+                .jitter(.46f, .04f, .38f)
+                .speed(range(.32f, .70f)).spread(65f).accel(0f, -2.6f, 0f)
+                .life(range(.19f, .34f)).size(range(.07f, .12f))
+                .texture(assets.star(4)).sizeOverLife(Interpolation.linear, 0f)
+                .colorOverLife(Interpolation.linear, new Color(.78f, 1f, .26f, .85f),
+                    new Color(.83f, .35f, .08f, 0f)))
+            .build();
+    }
+
     public static EffectDef ambientEmbers() {
         return EffectDef.effect()
             .emitter(e -> e

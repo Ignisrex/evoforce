@@ -2,6 +2,7 @@ package com.silverignis.lwjgl3;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.silverignis.environment.ShaderPanelSurface;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
@@ -26,7 +27,6 @@ public final class ShaderCheck extends ApplicationAdapter {
         {"panels/shaders/dark.vert", "panels/shaders/dark.frag"},
         {"panels/shaders/poison.vert", "panels/shaders/poison.frag"},
         {"panels/shaders/nature.vert", "panels/shaders/nature.frag"},
-        {"panels/shaders/grass.vert", "panels/shaders/grass.frag"},
         {"panels/shaders/arc.vert", "panels/shaders/arc.frag"},
         {"panels/shaders/flame.vert", "panels/shaders/flame.frag"},
     };
@@ -35,8 +35,9 @@ public final class ShaderCheck extends ApplicationAdapter {
     public void create() {
         int bad = 0;
         for (String[] pair : PAIRS) {
-            ShaderProgram p = new ShaderProgram(
-                Gdx.files.internal(pair[0]), Gdx.files.internal(pair[1]));
+            ShaderProgram p = pair[1].startsWith("panels/shaders/")
+                ? ShaderPanelSurface.load(Gdx.files.internal(pair[1]).nameWithoutExtension())
+                : new ShaderProgram(Gdx.files.internal(pair[0]), Gdx.files.internal(pair[1]));
             if (p.isCompiled()) {
                 System.out.println("OK   " + pair[1] + (p.getLog().trim().isEmpty() ? "" : "  log: " + p.getLog().trim()));
             } else {
