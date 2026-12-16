@@ -171,6 +171,9 @@ tools/textures_raw/
 
 ## Local scratch space
 .scratch/
+*.blend[0-9]*
+*.blend@
+__pycache__/
 
 ## Generated at build:
 /assets/version.txt

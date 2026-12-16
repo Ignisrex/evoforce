@@ -3,9 +3,10 @@ package com.silverignis.screens.state;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.crashinvaders.vfx.VfxManager;
 import com.silverignis.components.Direction;
@@ -50,6 +51,7 @@ public class PlayState implements GameScreenState {
     private final List<Enemy> enemies;
 
     private final GameEnvironment environment;
+    private FrameBuffer battleFrame;
     private final VfxManager vfxManager;
 
     private boolean transitionScheduled = false;
@@ -82,7 +84,7 @@ public class PlayState implements GameScreenState {
         this.worldRenderer = screen.game.worldRenderer;
         this.particles = screen.game.particles;
         this.environment = screen.game.environment;
-        environment.rebuild(MathUtils.random.nextLong());
+        environment.loadCrystalCave();
         this.battlefieldDecor = new BattlefieldDecor(environment, battlefield);
         this.panelSurfaces = new PanelSurfaces(battlefield, screen.game.assets, screen.game.particles);
 
@@ -217,16 +219,25 @@ public class PlayState implements GameScreenState {
 
     @Override
     public void render(SpriteBatch batch) {
-        ScreenUtils.clear(Color.BLACK);
-
+        int width = Gdx.graphics.getWidth();
+        int height = Gdx.graphics.getHeight();
+        if (width <= 0 || height <= 0) return;
+        // VfxManager's input buffer has no depth attachment. Resolve the complete
+        // battle into a depth-backed frame before handing its color to bloom.
+        if (battleFrame == null || battleFrame.getWidth() != width || battleFrame.getHeight() != height) {
+            if (battleFrame != null) battleFrame.dispose();
+            battleFrame = new FrameBuffer(Pixmap.Format.RGBA8888, width, height, true);
+        }
         vfxManager.cleanUpBuffers();
-        vfxManager.beginInputCapture();
-
-        ScreenUtils.clear(Color.BLACK);
+        battleFrame.begin();
+        screen.game.rendering.beginScene(width, height);
+        Gdx.gl.glDepthMask(true);
+        ScreenUtils.clear(Color.BLACK, true);
 
         // ── 3D cave pass ──────────────────────────────────────────────────
-        environment.render(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        environment.render(width, height);
         panelSurfaces.render(environment.camera());
+        screen.game.rendering.resolveScene(battleFrame.getFramebufferHandle());
         // Clear depth so 2D sprites always draw on top regardless of 3D depth
         Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
 
@@ -237,7 +248,8 @@ public class PlayState implements GameScreenState {
         renderWorld();
         batch.end();
 
-        vfxManager.endInputCapture();
+        battleFrame.end();
+        vfxManager.useAsInput(battleFrame.getColorBufferTexture());
         vfxManager.applyEffects();
         vfxManager.renderToScreen();
     }
@@ -264,6 +276,7 @@ public class PlayState implements GameScreenState {
     }
 
     public void dispose() {
+        if (battleFrame != null) battleFrame.dispose();
         BattlefieldDecor.clear(environment);
         panelSurfaces.dispose();
     }

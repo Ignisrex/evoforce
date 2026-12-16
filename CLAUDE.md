@@ -46,7 +46,7 @@ This is a Gradle multi-project build (`core`, `lwjgl3`) using the Gradle wrapper
 
 Art is generated offline by Python/Pillow scripts under `tools/` (some hit the PixelLab API). Outputs live under `assets/{panels,sprites,attacks,effects,skills}/`. The scripts are run manually — they are not part of the Gradle build. The `generateAssetList` task is what wires `assets/` into the runtime classpath via `assets.txt`. `GameAssets.queueLoad` also reads that manifest to preload every `skills/sprites/*.png` and `skills/animations/*.png` — skill visuals never load on demand; drop new art in those folders and it is resident at startup.
 
-**Battle arena (authored 3D):** one Blender scene per biome (`art/blender/environments/<biome>/…blend`, scene `CRYSTAL_CAVE_ARENA`), exported by `tools/export_arena.py` to libGDX G3DJ under `assets/models/environments/<biome>/arena.g3dj` (no gdx-gltf). Blender materials are IDs only: colour lives in `CaveTheme.palette` keyed by material name, applied by `GameEnvironment.rebuildArena` (the floor slot reuses the tiled `cave_floor.png`); lighting is the stock `DefaultShader`. Coordinates: blender (x,y,z) → game (x,z,−y); the 8×4 grid footprint must stay flat and empty (see SPEC *Arena pipeline*).
+**Battle arena (authored 3D)** follows the [Blender workflow](art/blender/README.md). `tools/export_crystal_study.py` exports the linked scene and prop library to GLBs. `CrystalCave.layout()` places the props in libGDX. Blender (x, y, z) maps to game (x, z, -y). Keep the 8 by 4 grid footprint flat and clear. See the arena pipeline in SPEC.md.
 
 ## Blender / Astra workflow
 

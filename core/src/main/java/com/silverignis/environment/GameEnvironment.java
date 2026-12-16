@@ -58,6 +58,7 @@ public class GameEnvironment implements Disposable {
     private final PointLight[] crystalLights = new PointLight[3];
     private static final float LIGHT_BASE_INTENSITY = 10f;
     private float time;
+    private CrystalCave arena;
     private long currentSeed = Long.MIN_VALUE;
 
     private final SceneCamera sceneCamera;
@@ -88,40 +89,25 @@ public class GameEnvironment implements Disposable {
 
     /** Procedural cave (overworld). */
     public void rebuild(long seed) {
-        if (seed == currentSeed) return;
+        if (arena == null && seed == currentSeed) return;
+        if (arena != null) {
+            arena.dispose();
+            arena = null;
+        }
         currentSeed = seed;
         clearGeometry();
         buildGeometry(new RandomXS128(seed));
         placeLights();
     }
 
-    private static final long ARENA_SEED = Long.MAX_VALUE;   // sentinel: never a real seed
-    private static final String[] ARENA_LIGHT_NODES = {"LIGHT_crystal_hero", "LIGHT_crystal_L", "LIGHT_crystal_R"};
-
-    /** Authored battle arena: the g3dj model (owned by GameAssets) coloured from the theme
-     *  palette by material name. Crystal slots pulse like the procedural crystals; the three
-     *  crystal lights sit on the model's LIGHT_* anchor nodes. */
-    public void rebuildArena(Model arena) {
-        currentSeed = ARENA_SEED;
+    /** Keep the current scene intact if a preview reload fails. */
+    public void loadCrystalCave() {
+        CrystalCave next = new CrystalCave();
         clearGeometry();
-        ModelInstance inst = new ModelInstance(arena);
-        for (Material m : inst.materials) {
-            CaveTheme.Slot slot = theme.palette.get(m.id);
-            if (slot == null) continue;
-            m.clear();
-            m.set(slot.texture() != null ? TextureAttribute.createDiffuse(slot.texture()) : ColorAttribute.createDiffuse(slot.diffuse()),
-                  ColorAttribute.createEmissive(slot.emissive()));
-            if (m.id.startsWith("MAT_crystal")) {
-                crystalEmissives.add((ColorAttribute) m.get(ColorAttribute.Emissive));
-                crystalEmissiveBases.add(new Color(slot.emissive()));
-                crystalPhases.add(crystalPhases.size * 1.7f);
-            }
-        }
-        instances.add(inst);
-        for (int i = 0; i < crystalLights.length; i++) {
-            crystalPositions.add(inst.getNode(ARENA_LIGHT_NODES[i]).translation);
-        }
-        placeLights();
+        if (arena != null) arena.dispose();
+        arena = next;
+        // The panel pass retains its own point lights, independent of arena shading.
+        for (PointLight light : crystalLights) light.intensity = 0;
     }
 
     private void clearGeometry() {
@@ -480,6 +466,10 @@ public class GameEnvironment implements Disposable {
 
     /** Living-cave motion: crystals and their light pools breathe on one slow wave. */
     public void update(float delta) {
+        if (arena != null) {
+            arena.update(delta);
+            return;
+        }
         time += delta;
         for (int i = 0; i < crystalLights.length; i++) {
             float phase = i * 2 < crystalPhases.size ? crystalPhases.get(i * 2) : i * 2.1f;
@@ -509,7 +499,9 @@ public class GameEnvironment implements Disposable {
     }
 
     private void drawScene(PerspectiveCamera cam) {
+        if (arena != null) arena.render(cam);
         modelBatch.begin(cam);
+        if (arena != null) arena.drawContacts(modelBatch);
         for (ModelInstance inst : instances) modelBatch.render(inst, environment);
         for (ModelInstance inst : decorInstances) modelBatch.render(inst, environment);
         modelBatch.end();
@@ -552,6 +544,7 @@ public class GameEnvironment implements Disposable {
 
     @Override
     public void dispose() {
+        if (arena != null) arena.dispose();
         modelBatch.dispose();
         for (Model m : models) m.dispose();
         for (Model m : decorModels) m.dispose();

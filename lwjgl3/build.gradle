@@ -58,6 +58,18 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
+tasks.register('arenaPreview', JavaExec) {
+  group = 'verification'
+  description = 'Preview Crystal Cave. Use -ParenaCapture for two offscreen reference frames.'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'com.silverignis.lwjgl3.ArenaPreview'
+  workingDir = rootProject.file('assets')
+  systemProperty 'arena.capture', project.hasProperty('arenaCapture')
+  systemProperty 'arena.output', layout.buildDirectory.dir('arena-preview').get().asFile.absolutePath
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+}
+
 tasks.register('shaderPreview', JavaExec) {
   group = 'verification'
   description = 'Draws one skill shader quad animated, for eyeballing. -Pshader=<id>'

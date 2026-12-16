@@ -25,6 +25,7 @@ import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.registry.MonsterRegistry;
 import com.silverignis.render.RenderContext;
+import com.silverignis.render.RenderTools;
 import com.silverignis.render.SkillShaders;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.screens.MainMenuScreen;
@@ -33,6 +34,15 @@ import com.silverignis.skills.visuals.SkillVisuals;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends Game {
+    public final RenderTools rendering;
+
+    public Main() {
+        this(new RenderTools() {});
+    }
+
+    public Main(RenderTools rendering) {
+        this.rendering = rendering;
+    }
 
 
     public SpriteBatch batch;
@@ -78,9 +88,9 @@ public class Main extends Game {
         this.vfxManager = new VfxManager(Pixmap.Format.RGBA8888, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         this.bloomEffect = new BloomEffect();
         bloomEffect.setBaseIntensity(1.0f);
-        bloomEffect.setBloomIntensity(1.4f);
+        bloomEffect.setBloomIntensity(0.58f);
         bloomEffect.setBloomSaturation(0.85f);
-        bloomEffect.setThreshold(0.18f);
+        bloomEffect.setThreshold(0.64f);
         vfxManager.addEffect(bloomEffect);
 
         font.setUseIntegerPositions(false);
@@ -100,7 +110,9 @@ public class Main extends Game {
     }
 
     public void render(){
+        rendering.beginFrame();
         super.render();
+        rendering.endFrame();
     }
 
     @Override
@@ -111,6 +123,7 @@ public class Main extends Game {
     }
 
     public void dispose(){
+        rendering.dispose();
         if(session != null) session.dispose();
         batch.dispose();
         font.dispose();
