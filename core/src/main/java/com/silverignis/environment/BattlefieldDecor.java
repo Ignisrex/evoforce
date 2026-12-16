@@ -1,38 +1,36 @@
 package com.silverignis.environment;
 
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g3d.Material;
-import com.badlogic.gdx.graphics.g3d.ModelInstance;
-import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Camera;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.g3d.model.MeshPart;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.utils.Disposable;
 import com.silverignis.entities.Battlefield;
+import net.mgsx.gltf.loaders.glb.GLBLoader;
+import net.mgsx.gltf.scene3d.scene.SceneAsset;
 
-/** Side-colored slabs + skill-coverage glow. Elemental identity is drawn by PanelSurfaces on top. */
-public class BattlefieldDecor {
-
-    private static final Color GLOW_COLOR = new Color(0.14f, 0.12f, 0.05f, 1f);
+/** One shared panel mesh. Elemental surfaces draw over its flat center. */
+public final class BattlefieldDecor implements Disposable {
     private static final float DECAY_PER_SEC = 4f;
 
-    private final ModelInstance[][] panels = new ModelInstance[Battlefield.COLS][Battlefield.ROWS];
+    private final Battlefield battlefield;
+    private final SceneAsset asset;
+    private final MeshPart panel;
+    private final ShaderProgram shader;
     private final float[][] glow = new float[Battlefield.COLS][Battlefield.ROWS];
 
-    public BattlefieldDecor(GameEnvironment env, Battlefield battlefield){
-        Material blue = new Material(
-            ColorAttribute.createDiffuse(0.18f, 0.22f, 0.50f, 1f),
-            ColorAttribute.createSpecular(0.30f, 0.55f, 1.00f, 1f),
-            ColorAttribute.createEmissive(0f, 0f, 0f, 1f));
-        Material red = new Material(
-            ColorAttribute.createDiffuse(0.50f, 0.16f, 0.18f, 1f),
-            ColorAttribute.createSpecular(1.00f, 0.25f, 0.30f, 1f),
-            ColorAttribute.createEmissive(0f, 0f, 0f, 1f));
-
-        float gap = 0.04f, panelH = 0.03f, panelY = panelH * 0.5f;
-        float w = battlefield.panelFloorWidth() - gap;
-        float d = battlefield.panelFloorDepth() - gap;
-        for (int col = 0; col < Battlefield.COLS; col++) {
-            for (int row = 0; row < Battlefield.ROWS; row++) {
-                Material mat = battlefield.isPlayerSide(col) ? blue : red;
-                panels[col][row] = env.addDecor(mat, w, panelH, d, battlefield.floorX(col), panelY, battlefield.floorZ(row));
-            }
+    public BattlefieldDecor(Battlefield battlefield) {
+        this.battlefield = battlefield;
+        asset = new GLBLoader().load(Gdx.files.internal("models/panels/battle_panel.glb"));
+        try {
+            var parts = asset.scene.model.meshParts;
+            if (parts.size != 1) throw new IllegalArgumentException("Expected one battle panel mesh part");
+            panel = parts.first();
+            shader = ShaderPanelSurface.load("base");
+        } catch (RuntimeException failure) {
+            asset.dispose();
+            throw failure;
         }
     }
 
@@ -42,18 +40,35 @@ public class BattlefieldDecor {
     }
 
     public void update(float delta) {
-        for (int c = 0; c < Battlefield.COLS; c++) {
-            for (int r = 0; r < Battlefield.ROWS; r++) {
-                float g = glow[c][r];
-                ColorAttribute em = (ColorAttribute)
-                    panels[c][r].materials.get(0).get(ColorAttribute.Emissive);
-                em.color.set(GLOW_COLOR.r * g, GLOW_COLOR.g * g, GLOW_COLOR.b * g, 1f);
-                glow[c][r] = Math.max(0f, g - DECAY_PER_SEC * delta);
+        float decay = DECAY_PER_SEC * delta;
+        for (float[] column : glow) {
+            for (int r = 0; r < column.length; r++) {
+                column[r] = Math.max(0f, column[r] - decay);
             }
         }
     }
 
-    public static void clear(GameEnvironment env) {
-        env.clearDecor();
+    public void render(Camera camera) {
+        Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
+        Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
+        Gdx.gl.glDepthMask(true);
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+        Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+        shader.bind();
+        shader.setUniformMatrix("u_projTrans", camera.combined);
+        panel.mesh.bind(shader);
+        for (int c = 0; c < Battlefield.COLS; c++) {
+            float side = battlefield.isPlayerSide(c) ? 0f : 1f;
+            for (int r = 0; r < Battlefield.ROWS; r++) {
+                shader.setUniformf("u_cell", Battlefield.floorX(c), Battlefield.floorZ(r), side, glow[c][r]);
+                panel.render(shader, false);
+            }
+        }
+        panel.mesh.unbind(shader);
+    }
+
+    @Override public void dispose() {
+        shader.dispose();
+        asset.dispose();
     }
 }

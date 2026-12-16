@@ -36,8 +36,6 @@ public class GameEnvironment implements Disposable {
 
     private final Array<Model>         models    = new Array<>();
     private final Array<ModelInstance> instances = new Array<>();
-    private final Array<Model> decorModels = new Array<>();
-    private final Array<ModelInstance> decorInstances = new Array<>();
 
     private static final float FLOOR_AMP  = 0.35f;
     private static final float FLOOR_FREQ = 0.35f;
@@ -503,7 +501,6 @@ public class GameEnvironment implements Disposable {
         modelBatch.begin(cam);
         if (arena != null) arena.drawContacts(modelBatch);
         for (ModelInstance inst : instances) modelBatch.render(inst, environment);
-        for (ModelInstance inst : decorInstances) modelBatch.render(inst, environment);
         modelBatch.end();
     }
 
@@ -527,26 +524,10 @@ public class GameEnvironment implements Disposable {
         return sceneCamera.unprojectHeight(viewportY, worldX, worldZ);
     }
 
-    public ModelInstance addDecor(Material mat, float w, float h, float d, float x, float y, float z) {
-        Model m = modelBuilder.createBox(w, h, d, mat, Usage.Position | Usage.Normal);
-        decorModels.add(m);
-        ModelInstance inst = new ModelInstance(m);
-        inst.transform.setToTranslation(x, y, z);
-        decorInstances.add(inst);
-        return inst;
-    }
-
-    public void clearDecor() {
-        for (Model m : decorModels) m.dispose();
-        decorModels.clear();
-        decorInstances.clear();
-    }
-
     @Override
     public void dispose() {
         if (arena != null) arena.dispose();
         modelBatch.dispose();
         for (Model m : models) m.dispose();
-        for (Model m : decorModels) m.dispose();
     }
 }

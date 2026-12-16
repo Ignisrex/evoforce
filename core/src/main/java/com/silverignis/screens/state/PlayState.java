@@ -85,7 +85,7 @@ public class PlayState implements GameScreenState {
         this.particles = screen.game.particles;
         this.environment = screen.game.environment;
         environment.loadCrystalCave();
-        this.battlefieldDecor = new BattlefieldDecor(environment, battlefield);
+        this.battlefieldDecor = new BattlefieldDecor(battlefield);
         this.panelSurfaces = new PanelSurfaces(battlefield, screen.game.assets, screen.game.particles);
 
         Texture shadowTex = screen.game.generated.shadow();
@@ -181,8 +181,8 @@ public class PlayState implements GameScreenState {
 
     @Override
     public void update(float delta) {
-        encounter.collectCoveredTiles(battlefieldDecor::glow);
         battlefieldDecor.update(delta);
+        encounter.collectCoveredTiles(battlefieldDecor::glow);
 
         particles.update(delta);
         player.statusFx().update(delta, particles);
@@ -236,6 +236,7 @@ public class PlayState implements GameScreenState {
 
         // ── 3D cave pass ──────────────────────────────────────────────────
         environment.render(width, height);
+        battlefieldDecor.render(environment.camera());
         panelSurfaces.render(environment.camera());
         screen.game.rendering.resolveScene(battleFrame.getFramebufferHandle());
         // Clear depth so 2D sprites always draw on top regardless of 3D depth
@@ -277,7 +278,7 @@ public class PlayState implements GameScreenState {
 
     public void dispose() {
         if (battleFrame != null) battleFrame.dispose();
-        BattlefieldDecor.clear(environment);
+        battlefieldDecor.dispose();
         panelSurfaces.dispose();
     }
 

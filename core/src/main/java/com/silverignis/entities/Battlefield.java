@@ -5,7 +5,7 @@ import com.silverignis.skills.elements.Element;
 /**
  * A {@value #COLS} x {@value #ROWS} grid of panels. Left half belongs to
  * the player, right half to the enemy. Pure geometry + panel-state container;
- * the visible floor is drawn by {@code GameEnvironment}'s 3D panel meshes.
+ * {@code BattlefieldDecor} draws the base panels using the shared battle camera.
  */
 public class Battlefield {
 

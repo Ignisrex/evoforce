@@ -32,6 +32,7 @@ public final class ArenaPreview extends ApplicationAdapter {
     private Texture wall;
     private Texture floor;
     private boolean panels;
+    private BattlefieldDecor decor;
     private FrameBuffer resolved;
 
     private ArenaPreview() {
@@ -56,7 +57,8 @@ public final class ArenaPreview extends ApplicationAdapter {
         floor = new Texture("cave_floor.png");
         environment = new GameEnvironment(viewport, CaveTheme.cave(wall, floor, null));
         environment.loadCrystalCave();
-        if (!capture) togglePanels();
+        decor = new BattlefieldDecor(battlefield);
+        panels = !capture;
     }
 
     @Override
@@ -64,12 +66,6 @@ public final class ArenaPreview extends ApplicationAdapter {
         if (width == 0 || height == 0) return;
         viewport.update(width, height, true);
         environment.resize(width, height);
-    }
-
-    private void togglePanels() {
-        if (panels) BattlefieldDecor.clear(environment);
-        else new BattlefieldDecor(environment, battlefield);
-        panels = !panels;
     }
 
     @Override
@@ -86,18 +82,25 @@ public final class ArenaPreview extends ApplicationAdapter {
             // Exercise reloading and returning from the shared overworld environment.
             environment.rebuild(CaveTheme.OVERWORLD_SEED);
             environment.loadCrystalCave();
-            togglePanels();
+            panels = true;
             environment.loadCrystalCave();
             draw();
             save("panels");
+            decor.glow(0, 0);
+            decor.glow(Battlefield.COLS - 1, Battlefield.ROWS - 1);
+            draw();
+            save("panel-glow");
             Gdx.app.exit();
             return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) togglePanels();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) panels = !panels;
         if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
             try {
                 environment.loadCrystalCave();
+                BattlefieldDecor replacement = new BattlefieldDecor(battlefield);
+                decor.dispose();
+                decor = replacement;
             } catch (RuntimeException failure) {
                 Gdx.app.error("Arena", "Reload failed, keeping last scene", failure);
             }
@@ -126,6 +129,7 @@ public final class ArenaPreview extends ApplicationAdapter {
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         environment.render(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        if (panels) decor.render(environment.camera());
         if (resolved != null) {
             rendering.resolveScene(resolved.getFramebufferHandle());
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
@@ -154,6 +158,7 @@ public final class ArenaPreview extends ApplicationAdapter {
     public void dispose() {
         rendering.dispose();
         if (resolved != null) resolved.dispose();
+        decor.dispose();
         environment.dispose();
         wall.dispose();
         floor.dispose();

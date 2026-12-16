@@ -3,6 +3,7 @@
 Use [the art direction](../../artReferences/ART_DIRECTION.md) and review the composition through the locked gameplay camera.
 
 - Start a new environment from `templates/Battlefield.blend`. Leave its camera and layout guides intact.
+- Edit `BattlePanel` in [the panel library](libraries/BattlePanel.blend). The red preview shares the blue source mesh. F12 shows both color attributes selected by Object Pass Index (0 blue, 1 red). Use only the source object for future export. Keep the bottom-center origin, 1.335 × 1.210 footprint and 0.030 standing height. The preview shader is Blender-only.
 - Continue cave edits in `environments/CrystalStudy.blend`. Use F12 to see the illustrated materials. The solid viewport shows simplified colors. Toggle collection 03 to inspect the panel and flat area guides.
 - Edit Prism, Prism fan, Ember cap, Basalt, Sedge and Dawn bloom in `libraries/CaveProps.blend`. Edit shared geometry in Edit Mode. Preserve mesh names when rebuilding linked props. Save and reopen the environment to reload links.
 - Keep relative library links. During first-pass review use one placement per design, including one pool. The fan may reuse Prism internally. Keep the cave shell and shoreline in the environment. After approval use linked duplicates or collection instances for repeated placements.
@@ -20,6 +21,15 @@ The first-pass review retained the current materials and lighting. The darker cr
 In a temporary preview harness, all 32 plain panel interiors stayed unchanged across 193 samples of the 24-second loop at each resolution. Samples were 0.125 seconds apart, with a 0.06 world-unit inset from each tile boundary to exclude the gaps and edges. Both full frames matched their starting RGB values at the end of the loop. Separate scripted battle runs exercised movement, attacks and guard over 250 frames at each resolution. The FPS readouts in those captures reflect the test harness.
 
 ## Export and preview
+
+For the clean-bevel panel, run the following from the repository root. Only the blue source object is exported. Its two corner color sets drive both sides at runtime. The exporter checks the dimensions and triangle count after reimport.
+
+```powershell
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' -b --factory-startup --python-exit-code 1 -P tools/export_battle_panel.py
+.\gradlew.bat lwjgl3:arenaPreview -ParenaCapture
+```
+
+Compare `panels.png` and `panel-glow.png` in the preview directory. Only the nearest left and farthest right cells should brighten. Interactive reload (**R**) replaces the panel asset as well as the cave.
 
 Save the library and scene. From the repository root with Blender 5.3 and Java 25 installed, run the following PowerShell commands.
 
