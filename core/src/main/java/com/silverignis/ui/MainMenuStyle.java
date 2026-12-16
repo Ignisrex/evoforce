@@ -9,6 +9,9 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.silverignis.assets.GeneratedAssets;
+import com.silverignis.ui.components.BezelDrawable;
+import com.silverignis.ui.components.RoundedRectShader;
+import com.silverignis.ui.theme.UiTheme;
 
 /** Main menu widgets: translucent plates over the painting, cyan bezel + glow when focused. */
 public final class MainMenuStyle implements Disposable {

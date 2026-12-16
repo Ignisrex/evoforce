@@ -1,0 +1,198 @@
+# Evoforce battle UI
+
+## Phase 1 as built
+
+GameScreen controls visibility. BattleHud owns the gameplay stage, shader and shared
+card font. It refreshes from the player and encounter, advances visual actions using
+render delta, then draws outside the battle VFX pass. The FPS and combo readout
+stays separate. Tucking the staging overlay reveals the HUD over the frozen field.
+
+SlotsHud keeps three stacks with the existing raised middle slot. Each stack keeps
+its front card and reuses deeper cards. ButtonSlot caches an immutable snapshot
+until its contents change. LoadedHud keeps the vertical queue beside the attacks.
+Released cards animate in their own group, leaving the next queue independent.
+SkillCard layers the bezel, artwork and prompt. BasicAttackHud retains its own
+frame and cooldown veil. Staging uses the prompt component while retaining its
+existing card layout and refresh behavior.
+
+InputPrompts defaults to keyboard and follows new presses. Switching devices while
+holding the same logical action updates prompts without generating a second press.
+Keyboard labels come from KeyboardInputSource. Controller labels use Xbox conventions.
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Skill slots | 1 / 2 / 3 | X / Y / B |
+| Basic attack | J | A |
+| Hold to load | E | RB |
+| Execute burst | R | RT |
+| Open staging | Q | LB |
+| View field | Tab | RB |
+| Guard | Left Shift | LT |
+| Confirm / cancel / undo | Enter / Escape / Backspace | A / Back / LB |
+
+## Regression checks
+
+1. Open staging, assign several cards to one slot, tuck and restore the overlay.
+2. Verify that the first staged card is visible on top and that replacing a card
+   without changing the stack size updates the icon.
+3. Hold load, queue two skills, switch devices without changing the queue, then
+   release the modifier. Verify the queue persists and press R or RT to execute. Check the origin prompts, fly-out and subsequent load independently.
+4. Check basic attack cooldown, resize, leave battle and enter another encounter.
+5. Run core:test and lwjgl3:compileJava with the Java 25 wrapper.
+
+## Roadmap
+
+### Phase 2 as built. Reactive cards
+
+CardEffect uses immutable Keywords.Overheat and Keywords.Surge parameters shared
+with combat. ManaPool.canSpend and Surge.matches are the read-only checks.
+BattleHud owns one shared card effect shader. Persistent CardEffectFrame actors
+track onset and fade, and reset when the underlying skill changes.
+Keep resource spending in the simulation. Show subtle rising fire for Overheat
+and short electrical arcs for Surge between artwork and prompts. Keep effects
+local to actionable cards. Use a brief transition into readiness, then quiet motion.
+Keep a distinct static edge treatment so a still frame conveys readiness.
+
+Flame Torrent costs 2 MP to stage. Overheat checks for an additional 3 MP when
+the instance starts. Current mana can indicate readiness for a direct cast.
+Avoid guaranteeing future mana for every queued card. Arc Bolt qualifies for
+Surge when loaded third. Show the opportunity while loading with two cards
+queued and preserve the position cue on the qualifying loaded card.
+
+### Phase 3 as built. Resources
+
+The upper-left panel groups HP, mana and guard over a dark backing. Current HP
+updates immediately. An orange damage trail drains after a short hold and clears
+on healing. Critical health starts at 25%. The mana row shows charging, the
+current staging button when available, full charge, burst blocking or the field
+view indicator. Violet debt counts down until mana can refill.
+
+Guard uses eight segments with a low warning, block and parry feedback, and a
+brief break indicator independent of the actual guard lockout. The compact status
+tray prioritizes debuffs and wraps at seven per row. Stacks above one show their
+total. Cast-blocking statuses and released bursts dim filled slots, while steps
+and recovery leave them steady. The vertical burst column stays beside the attacks.
+Ordinary enemies retain their existing world labels. Revisit a dedicated boss
+display when designing bosses.
+
+### Phase 4 as built. Staging rules and navigation
+
+Each visit edits a draft after Bargain returns expire. View Field shows committed
+cards without reactive frames. Assign only from hand or detail. Undo refunds the
+original price and Chill, returns the card to the end of the hand and leaves
+other picks at their original prices. Stack focus removes its tail.
+
+The hand and detail price share the exact assignment preview. Prepaid cards show
+mint 0 MP. Cyan prices include Chill discounts. Free picks can follow borrowing.
+Paid picks must permit the full new shortfall. Violet projected debt is separate
+from remaining mana. A failed assignment shakes the hand card without changing
+the draft. Leaving defaults to Keep Editing. Confirming either exit spends the bar
+and advances the turn once. Only commit spends Chill and creates debt.
+
+### Phase 5. Staging presentation
+
+Phase 5A (as built) keeps separate Scene2D layers for operator, details,
+glossary, stacks, field hint, hand and dialogs. Successful draft edits invalidate
+the draft panels. Focus movement reuses hand and stack actors. Card wrappers
+animate independently of layout. The existing proportions remain for this step.
+
+Use the concept mockup for hierarchy only. Keep the existing visual language.
+Phase 5B (as built) adds the Beastkin portrait and trait entry, a centered
+segmented mana bar and current effects. Cyan represents mana retained after the
+highlighted pick and blue represents the cost. Projected debt is violet.
+The status summary prioritizes Chill, then harmful effects, then buffs. When
+more than four are active, the fourth position reports overflow. Full inspection
+is available from Active Effects. Existing combat and staging bindings remain unchanged.
+
+Phase 5C (as built) centers up to six non-overlapping cards. The navigator
+drives a clipped horizontal row with hidden counts on either side. The art
+window displays the same skill icon used in combat. Hand and detail stats use direct damage or healing
+when available. Cooldown appears once in the detail panel.
+
+Phase 5D (as built) keeps skill descriptions visible while browsing. Focus
+the detail pane to inspect keyword values and status definitions. Direct effects
+show their chance, duration or stack count as applicable. The player can still
+assign from detail. No additional cost breakdown is shown.
+
+Phase 5E (as built) expands one card per stack. Other entries retain their
+names in execution order. Up and down inspect cards. Left and right switch
+stacks and clamp depth. Down past the last card returns to the hand. Esc or
+View closes a modal first, otherwise returns from inspection to the hand.
+Only the hand opens leave confirmation. Undo names and removes the final
+card of the focused stack, even when inspecting an earlier card.
+
+Phase 5F (as built) opens a five-row scrolling inspector from either header
+panel. The player can compare effects and traits against the visible hand.
+Up from a stack's first entry reaches Active Effects. Left and right switch
+header panels. Confirm opens or closes the list. Back closes the list first.
+The effects inspector distinguishes reserved Chill from available stacks,
+shows remaining time or stack count, and includes effects beyond the summary.
+
+Phase 5G (as built) consolidates contextual prompts into a device-aware
+footer. Stack undo identifies the actual tail, and View Field shows a single
+return prompt. Review summarizes the loadout, Chill and debt. Discard & Leave
+preserves the old loadout and defaults to Keep Editing. Both dialogs explain
+the turn and mana cost. Hand cards are slightly shorter to clear the footer.
+
+Phase 5H (as built) animates assignment and undo between the displayed
+drafts. The hand closes gaps without changing card order. Rapid undo redirects
+the transfer from its current position. Offscreen returns travel to the edge
+count. The cursor uses a short ease-out for nearby changes, a local fade for
+panel changes and a steady outline at rest. Mana text follows the draft
+immediately while the bar eases to the new balance.
+
+Phase 5I (as built) centralizes staging geometry in StagingLayout. The darker
+field and quieter panel edges leave gold focus and the shared Execution Stacks
+panel visible. Portrait cards show numeric cost in a quarter circle at the upper left. Green
+means discounted or free, red means unaffordable and violet means borrowing.
+Frost indicates Chill. Violet strands indicate borrowing. The header switches
+to a proportional violet debt bar after assignment. Confirm opens review.
+Stack inspection animates over 110 ms and arrivals settle over 75 ms.
+Detailed cost breakdowns remain deferred.
+
+### Skill card faces (as built)
+
+Hand and expanded stack cards use the combat icon from Skill.getIcon().
+The staging shader draws the elemental diamond, clipped frame, divider
+and conditional cost corner. Scene2D fits the icon inside the card while
+preserving its proportions. The [illustration study](Card-Art-Review.md)
+records ideas for future custom art. Labels still use the live draft. The small combat slots retain their icons
+and use a faint neutral top edge. Overheat concentrates color in moving
+flames along the sides and bottom. Surge retains the blue electrical arc.
+
+### Phase 6. Target preview (as built)
+
+StagingTargetPreview occupies the glossary lane during hand and stack
+browsing. The cyan diamond always starts in column three, second row from
+the top. This example omits opponents and conditional effects. Details
+reserves the column for glossary terms, even when there are none. Empty
+selections, inspectors and confirmation dialogs hide the miniature.
+
+SkillTargeting resolves the base pattern from the definition and origin.
+Filled panels indicate beam or strike coverage. Arrows mark projectile paths,
+the cyan chevron shows a dash, and the dotted arc shows a lob landing.
+Zones have a diamond and pull zones add inward arrows along cardinal rays.
+Self effects mark only the caster. Motion runs on presentation time.
+
+Future work includes battlefield projection and browsing the hand in View
+Field. No field controls changed in this phase.
+
+### Phase 7. Persistent burst queue (as built)
+
+E or RB modifies each slot press, including buffered presses. Loading during
+recovery leaves the current action intact. Release preserves the queue.
+R or RT commits the sequence. Ordinary casts still work while cards are
+reserved. Staging commit and cancellation preserve reservations. Draws omit
+loaded skills before sampling and the queue has independent storage with no
+capacity limit. Cooldowns begin on cast.
+
+### Phase 8. Advanced Skills (deferred)
+
+Track burst recipes and the card transformation animation in the
+[combat to-do list](EvoForce_Combat_Todo.md#decisions-you-deferred).
+
+## Deferred audio
+
+Revisit navigation, selection, assignment, undo, invalid input, confirmation,
+cancellation, stage readiness, full mana, conditional readiness and activation,
+loading, burst release, guard impact, break and parry. Keep frequent cues short.

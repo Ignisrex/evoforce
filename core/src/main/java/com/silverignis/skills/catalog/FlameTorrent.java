@@ -12,7 +12,7 @@ import com.silverignis.systems.combat.StatusType;
 
 public final class FlameTorrent extends BeamInstance {
 
-    private static final int OVERHEAT_COST = 3;
+    private static final Keywords.Overheat OVERHEAT = new Keywords.Overheat(3);
 
     private boolean checked;
     private boolean overheated;
@@ -25,7 +25,8 @@ public final class FlameTorrent extends BeamInstance {
         return Skill.builder()
             .id("flame_torrent")
             .displayName("Flame Torrent")
-            .description("Unleash a roaring stream of fire across the row.\nOverheat 3: the scorched panels ignite.")
+            .description("Unleash a roaring stream of fire across the row.\nOverheat " + OVERHEAT.cost() + ": the scorched panels ignite.")
+            .condition(OVERHEAT)
             .icon(SkillCatalog.icon("skills/flame_torrent.png"))
             .shape(Skill.Shape.BEAM)
             .element(Element.FIRE)
@@ -42,7 +43,7 @@ public final class FlameTorrent extends BeamInstance {
     public void update(float delta, SkillContext ctx) {
         if (!checked) {
             checked = true;
-            overheated = Keywords.overheat(ctx, combatant, OVERHEAT_COST);
+            overheated = Keywords.overheat(ctx, combatant, OVERHEAT);
         }
         super.update(delta, ctx);
     }

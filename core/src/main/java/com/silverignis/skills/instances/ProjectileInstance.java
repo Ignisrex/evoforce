@@ -11,6 +11,7 @@ import com.silverignis.skills.ProjectileConfig;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
+import com.silverignis.skills.SkillTargeting;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.systems.combat.Combatant;
 
@@ -22,7 +23,6 @@ import com.silverignis.systems.combat.Combatant;
  *  projectile *is* stays independent of how it is drawn. */
 public class ProjectileInstance extends SkillInstance {
 
-    private static final float DEFAULT_SPEED = 8f;
 
     /** Skill JSON carries speed in world units/sec against the legacy 1.25-wide
      *  panel. Converting once here keeps those authored values meaningful. */
@@ -44,17 +44,12 @@ public class ProjectileInstance extends SkillInstance {
         super(def, combatant);
         this.dir = visualState.dir;
 
-        ProjectileConfig config = def.getShapeConfig() instanceof ProjectileConfig
-                ? (ProjectileConfig) def.getShapeConfig()
-                : ProjectileConfig.straight(DEFAULT_SPEED);
+        ProjectileConfig config = SkillTargeting.projectile(def.getShapeConfig());
+        var lane = SkillTargeting.lane(config, originCol, originRow, dir);
         this.colsPerSecond = config.getSpeed() / LEGACY_PANEL_WIDTH;
-        // A wide projectile keeps its whole span on the grid: cast from the
-        // last row it covers upward from there instead.
-        this.rowSpan = config.getRowSpan();
-        this.row = Math.min(originRow, Battlefield.ROWS - rowSpan);
-
-        // Spawns one tile ahead of the caster so it clears their own sprite.
-        this.colPos = originCol + dir;
+        this.rowSpan = lane.rowSpan();
+        this.row = lane.firstRow();
+        this.colPos = lane.firstCol();
         writeBodyPos();
     }
 

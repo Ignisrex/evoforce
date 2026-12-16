@@ -5,7 +5,7 @@ import com.silverignis.skills.visuals.Phase;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
-import com.silverignis.skills.StrikeConfig;
+import com.silverignis.skills.SkillTargeting;
 import com.silverignis.systems.combat.Combatant;
 
 import java.util.HashSet;
@@ -26,14 +26,11 @@ public class StrikeInstance extends SkillInstance {
         super(def, combatant);
         this.dir = visualState.dir;
 
-        StrikeConfig cfg = def.getShapeConfig() instanceof StrikeConfig
-            ? (StrikeConfig) def.getShapeConfig()
-            : new StrikeConfig(1, 1);
-
-        this.strikeFromCol  = originCol + dir * cfg.getDashTiles();
-        this.firstTargetCol = strikeFromCol + dir;
-        this.hitTiles       = cfg.getHitTiles();
-        this.row            = originRow;
+        var strike = SkillTargeting.strike(def.getShapeConfig(), originCol, originRow, dir);
+        this.strikeFromCol = strike.dashCol();
+        this.firstTargetCol = strike.firstHitCol();
+        this.hitTiles = strike.hitTiles();
+        this.row = strike.row();
     }
 
     @Override protected boolean launchOnActive() { return false; }

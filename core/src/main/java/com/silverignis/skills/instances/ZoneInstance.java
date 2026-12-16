@@ -6,6 +6,7 @@ import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
+import com.silverignis.skills.SkillTargeting;
 import com.silverignis.skills.ZoneConfig;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.systems.combat.Combatant;
@@ -29,7 +30,7 @@ public class ZoneInstance extends SkillInstance {
 
     public ZoneInstance(Skill def, Combatant combatant) {
         this(def, combatant,
-             combatant.getCol() + (combatant.getTeam() == Team.PLAYER ? 1 : -1),
+             SkillTargeting.zoneColumn(combatant.getCol(), combatant.getTeam() == Team.PLAYER ? 1 : -1),
              combatant.getRow());
     }
 

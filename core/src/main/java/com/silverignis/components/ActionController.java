@@ -28,6 +28,7 @@ public final class ActionController {
     private boolean guarding;
     private int guardMeter = GUARD_MAX;
     private int guardLockout;
+    private int guardBreaks;
     private int parryAge;
 
     public Action begin(FrameData frames) {
@@ -46,7 +47,10 @@ public final class ActionController {
         if (hitstopFrames > 0) { hitstopFrames--; return; }
         if (guarding) {
             parryAge++;
-            if (--guardMeter == 0) endGuard(GUARD_BREAK_LOCKOUT);
+            if (--guardMeter == 0) {
+                guardBreaks++;
+                endGuard(GUARD_BREAK_LOCKOUT);
+            }
             return;
         }
         //handle guard lockout when abused and guardRegen when not guarding
@@ -116,6 +120,9 @@ public final class ActionController {
     public void parried() { parryAge = 0; }
 
     public float guardRatio() { return guardMeter / (float) GUARD_MAX; }
+
+    /** Monotonic so observers also see a break between render frames. */
+    public int guardBreaks() { return guardBreaks; }
 
     public boolean guardLocked() { return guardLockout > 0; }
 

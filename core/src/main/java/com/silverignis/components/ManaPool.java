@@ -41,9 +41,11 @@ public final class ManaPool {
 
     public boolean canOpenMenu() { return current >= stats.getMax() / 2f; }
 
+    public boolean canSpend(int cost) { return current >= cost; }
+
     /** Spend exactly {@code cost} if the bar holds it. */
     public boolean trySpend(int cost) {
-        if (current < cost) return false;
+        if (!canSpend(cost)) return false;
         current -= cost;
         return true;
     }

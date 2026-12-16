@@ -13,14 +13,15 @@ import com.silverignis.systems.combat.event.DamageEvent;
 
 public final class ArcBolt extends ProjectileInstance {
 
-    private static final int SURGE_POSITION = 3;
+    private static final Keywords.Surge SURGE = new Keywords.Surge(3);
     private static final int SURGE_DMG = 15;
 
     public static Skill define() {
         return Skill.builder()
             .id("arc_bolt")
             .displayName("Arc Bolt")
-            .description("Loose a snapping bolt of lightning.\nSurge 3: the bolt calls down a second strike.")
+            .description("Loose a snapping bolt of lightning.\nSurge " + SURGE.position() + ": the bolt calls down a second strike.")
+            .condition(SURGE)
             .icon(SkillCatalog.icon("skills/arc_bolt.png"))
             .shape(Skill.Shape.PROJECTILE)
             .element(Element.LIGHTNING)
@@ -38,7 +39,7 @@ public final class ArcBolt extends ProjectileInstance {
     @Override
     protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
         if (!super.applyEffectsTo(target, ctx)) return false;
-        if (Keywords.surge(castInfo, SURGE_POSITION)) {
+        if (Keywords.surge(castInfo, SURGE)) {
             ctx.damageSystem.apply(new DamageEvent(combatant, target, SURGE_DMG, DamageEvent.Source.SKILL, def));
             fireImpact(Battlefield.floorX(target.getCol()), 0.35f, Battlefield.floorZ(target.getRow()), ctx);
         }

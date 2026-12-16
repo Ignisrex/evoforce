@@ -5,6 +5,7 @@ import com.silverignis.animation.ActionPose;
 import com.silverignis.skills.effects.Effect;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.visuals.SkillVisuals;
+import com.silverignis.skills.keywords.Keywords.Condition;
 import com.silverignis.systems.combat.Combatant;
 
 import java.util.ArrayList;
@@ -43,6 +44,7 @@ public final class Skill {
     private final float magicScale;
     private final int manaCost;
     private final int debt;
+    private final Condition condition;
     private final FrameData frames;
     private final HitData hit;
 
@@ -63,6 +65,7 @@ public final class Skill {
         this.magicScale = b.magicScale;
         this.manaCost = b.manaCost;
         this.debt = b.debt;
+        this.condition = b.condition;
         this.frames = b.frames != null ? b.frames : FrameData.defaultFor(shape);
         HitData base = HitData.defaultFor(shape, isLob());
         this.hit = b.hit != null ? new HitData(b.hit[0], b.hit[1], base.freezesCaster()) : base;
@@ -70,6 +73,9 @@ public final class Skill {
     }
 
     public static Builder builder() { return new Builder(); }
+
+    /** Optional cast bonus. The instance owns the actual effect. */
+    public Condition getCondition() { return condition; }
 
     public String       getId()          { return id; }
     public String       getDisplayName() { return displayName; }
@@ -114,6 +120,7 @@ public final class Skill {
         private float magicScale = 0f;
         private int manaCost = 1;
         private int debt = 0;
+        private Condition condition;
         private FrameData frames;
         private int[] hit;
         private BiFunction<Skill, Combatant, SkillInstance> instanceFactory;
@@ -131,6 +138,7 @@ public final class Skill {
         public Builder powerScale(float v)                          { this.powerScale = v; return this; }
         public Builder magicScale(float v)                          { this.magicScale = v; return this; }
         public Builder manaCost(int v)                              { this.manaCost = v; return this; }
+        public Builder condition(Condition v) { this.condition = v; return this; }
         public Builder debt(int v)                                  { this.debt = v; return this; }
         public Builder frames(int startup, int active, int recovery) { this.frames = new FrameData(startup, active, recovery); return this;}
         public Builder hit(int hitstun, int hitstop) { this.hit = new int[] {hitstun, hitstop}; return this; }

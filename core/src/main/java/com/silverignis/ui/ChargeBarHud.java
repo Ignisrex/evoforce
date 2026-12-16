@@ -3,6 +3,10 @@ package com.silverignis.ui;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.silverignis.skills.ChargeMeter;
+import com.silverignis.ui.battle.LifeBarHud;
+import com.silverignis.ui.components.Bezel;
+import com.silverignis.ui.components.RoundedRectShader;
+import com.silverignis.ui.theme.UiTheme;
 
 /**
  * The staging-menu charge meter, tucked directly under the {@link LifeBarHud}

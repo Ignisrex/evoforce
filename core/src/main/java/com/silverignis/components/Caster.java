@@ -86,6 +86,13 @@ public class Caster {
         return Collections.unmodifiableList(loadedSkills);
     }
 
+    public boolean isLoaded(Skill skill) {
+        for (LoadedSkill entry : loadedSkills) if (entry.skill() == skill) return true;
+        return false;
+    }
+
+    public int loadedCount() { return loadedSkills.size(); }
+
     public List<LoadedSkill> releaseLoadedSkills() {
         List<LoadedSkill> drained = new ArrayList<>(this.loadedSkills);
         this.loadedSkills.clear();

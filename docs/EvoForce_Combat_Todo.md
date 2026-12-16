@@ -35,6 +35,9 @@ its lockouts are switched off and its numbers are untested in play.
    hit once does not guarantee being hit again.
 5. **Whether holding block needs a stronger cost.** A held block negates everything. You said
    the meter running out should be deterrent enough, and that you may revisit it.
+6. **Advanced Skills (deferred).** When a burst queue matches a recipe, animate the
+   matching cards collapsing into one Advanced Skill card in the queue. Before building
+   this, decide how order, overlapping recipes, card consumption and cooldowns work.
 
 ## Mechanics still to build
 

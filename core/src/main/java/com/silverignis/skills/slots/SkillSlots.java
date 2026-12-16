@@ -5,9 +5,8 @@ import com.silverignis.skills.Skill;
 import java.util.EnumMap;
 
 /**
- * The full X/Y/B trio of {@link ButtonSlot}s. Owned by the {@code GameScreen}
- * for the duration of a battle. Slots persist across stagings: opening the
- * menu lets the player top up but doesn't wipe what's already loaded.
+ * The X/Y/B queues and their shared capacity. The caster owns the committed
+ * loadout and each staging visit edits a separate draft.
  */
 public class SkillSlots {
     public static final int BASE_CAPACITY = 6;

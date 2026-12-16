@@ -1,0 +1,71 @@
+package com.silverignis.ui.staging;
+
+import com.silverignis.systems.combat.Status;
+import com.silverignis.systems.combat.StatusContainer;
+import com.silverignis.systems.combat.StatusType;
+import com.silverignis.systems.combat.status.*;
+import com.silverignis.ui.components.StatusReadout;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Read once at menu entry. Only the draft reservation can change while the battle is paused. */
+public record StatusDetails(StatusType type, int stacks, float remaining, String description) {
+    public static List<StatusDetails> capture(StatusContainer statuses) {
+        List<StatusDetails> entries = new ArrayList<>();
+        if (statuses.has(StatusType.CHILL)) entries.add(from(statuses.get(StatusType.CHILL)));
+        for (boolean beneficial : new boolean[]{false, true}) {
+            for (StatusType type : StatusType.values()) {
+                if (type != StatusType.CHILL && type.isBeneficial() == beneficial && statuses.has(type)) {
+                    entries.add(from(statuses.get(type)));
+                }
+            }
+        }
+        return List.copyOf(entries);
+    }
+
+    public String name() {
+        if (type == StatusType.FREEZE && stacks == 0) return "FROZEN";
+        return type.name().replace('_', ' ');
+    }
+
+    public String summary(int reserved) {
+        if (type == StatusType.CHILL && reserved >= stacks) return "RESERVED";
+        if (stacks > 0) return "x" + (type == StatusType.CHILL ? stacks - reserved : stacks);
+        return StatusReadout.time(remaining);
+    }
+
+    public String reading(int reserved) {
+        if (type == StatusType.CHILL) return (stacks - reserved) + " AVAILABLE   /   " + reserved + " RESERVED";
+        if (type == StatusType.POISON || type == StatusType.METABOLIZE)
+            return stacks + (stacks == 1 ? " STACK" : " STACKS");
+        String time = StatusReadout.time(remaining) + " LEFT";
+        return stacks > 0 ? "x" + stacks + "   /   " + time : time;
+    }
+
+    static StatusDetails from(Status status) {
+        String text = switch (status.getType()) {
+            case CHILL -> "Each stack saves 1 MP when staging an ice skill. Undo releases reserved stacks. Only committing spends them.";
+            case BURN -> "Take 5 damage every half second. Healing is halved.";
+            case STUN -> "You cannot move, attack or cast skills until the stun ends.";
+            case FREEZE -> status.stacks() == 0
+                ? "You cannot move, attack or cast skills until you thaw."
+                : "At 3 stacks you freeze for 3 seconds and cannot move, attack or cast skills.";
+            case GRAVITY -> "Your next movement attempt fails and clears this effect.";
+            case CONDUCTIVE -> "The next lightning skill that hits you deals " + ConductiveStatus.BONUS_DMG + " extra damage and electrifies your tile.";
+            case COMBUSTION -> "At " + CombustionStatus.DETONATE_THRESHOLD + " stacks you take "
+                + CombustionStatus.EXPLOSION_DMG + " damage and your tile catches fire.";
+            case POISON -> "Each second you take 3 damage per stack, then lose one stack.";
+            case VENOM -> "Take " + VenomStatus.DMG_PER_CAST + " damage each time one of your skills resolves.";
+            case FROSTBITE -> "Take " + FrostbiteStatus.DMG_PER_MOVE + " damage each time you move.";
+            case MIASMA -> "Your mana regenerates at " + Math.round(MiasmaStatus.RECOVERY_FACTOR * 100) + "% of its normal rate.";
+            case SAP -> "Each second the caster recovers " + SapStatus.HEAL_PER_TICK + " HP and you lose 1 MP if available.";
+            case METABOLIZE -> "Each second one stack restores " + MetabolizeStatus.MANA_PER_TICK + " MP. Stacks are consumed even at full mana.";
+            case REGEN -> "Recover " + ((RegenStatus) status).healPerTick() + " HP every half second.";
+            case SHIELD -> "Block the next hit. Damage from status effects and tiles bypasses the shield.";
+            case POWER_UP -> "Your physical power is tripled. Skills that scale with power benefit.";
+            case MAGIC_UP -> "Your magic is tripled. Skills that scale with magic benefit.";
+        };
+        return new StatusDetails(status.getType(), status.stacks(), status.getRemaining(), text);
+    }
+}

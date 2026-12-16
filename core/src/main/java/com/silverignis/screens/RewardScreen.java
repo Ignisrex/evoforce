@@ -22,7 +22,7 @@ import com.silverignis.rewards.RewardOption;
 import com.silverignis.sessions.GameSession;
 import com.silverignis.ui.CelestialVeil;
 import com.silverignis.ui.RewardCardStyle;
-import com.silverignis.ui.TraceBorder;
+import com.silverignis.ui.components.TraceBorder;
 import com.silverignis.ui.UiUtil;
 import com.silverignis.ui.WorldTextLabel;
 import com.silverignis.glossary.Glossary;

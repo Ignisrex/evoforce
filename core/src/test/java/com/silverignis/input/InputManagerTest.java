@@ -68,10 +68,10 @@ class InputManagerTest {
     @Test
     void arrivalOrderIsPreserved() {
         input.set(KEYBOARD, SKILL_Y, true);
-        input.set(GAMEPAD, TRIGGER_RIGHT, true);
+        input.set(GAMEPAD, LOAD_MODIFIER, true);
         input.set(KEYBOARD, SKILL_X, true);
 
-        assertEquals(List.of(pressed(SKILL_Y), pressed(TRIGGER_RIGHT), pressed(SKILL_X)),
+        assertEquals(List.of(pressed(SKILL_Y), pressed(LOAD_MODIFIER), pressed(SKILL_X)),
                      input.nextFrame(0).events());
     }
 

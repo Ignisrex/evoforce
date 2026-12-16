@@ -23,19 +23,21 @@ public enum GameAction {
 
     ATTACK_BASIC,
 
-    /** Held together: open the skill staging menu. */
-    TRIGGER_LEFT,
-    TRIGGER_RIGHT,
+    /** Hold while pressing a slot to reserve the skill in the burst queue. */
+    LOAD_MODIFIER,
+
+    /** A press commits the loaded sequence to execution. */
+    EXECUTE_BURST,
 
     /** Slot buttons. Meaning depends on current GameScreenState. */
     SKILL_X,
     SKILL_Y,
     SKILL_B,
 
-    /** Close the staging menu and commit the loaded slots (spends the staged mana cost). */
+    /** Confirm the selected menu action. Locking in a draft drains the whole bar. */
     SKILL_SELECT_CONFIRM,
 
-    /** Close the staging menu without committing (slots revert, all mana forfeited). */
+    /** Close a modal or request confirmation before leaving staging without committing. */
     SKILL_SELECT_CANCEL,
 
     /** In the staging menu, pull the last-added skill out of the hovered slot. */
@@ -47,6 +49,6 @@ public enum GameAction {
     /** Held: raise the guard. */
     GUARD,
 
-    /** Held: open the skill staging menu. The gamepad's two bumpers together. */
+    /** Held: open the skill staging menu. LB on gamepad, Q on keyboard. */
     MENU_OPEN
 }

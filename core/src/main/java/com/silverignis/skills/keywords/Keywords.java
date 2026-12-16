@@ -17,10 +17,29 @@ public final class Keywords {
 
     private Keywords() {}
 
+    /** Immutable parameters shared by cast resolution and read-only previews. */
+    public sealed interface Condition permits Overheat, Surge {}
+
+    public record Overheat(int cost) implements Condition {
+        public Overheat {
+            if (cost <= 0) throw new IllegalArgumentException("Overheat cost must be positive");
+        }
+    }
+
+    public record Surge(int position) implements Condition {
+        public Surge {
+            if (position <= 0) throw new IllegalArgumentException("Surge position must be positive");
+        }
+
+        public boolean matches(int sequenceIndex) {
+            return sequenceIndex == position - 1;
+        }
+    }
+
     /** Overheat X: at cast, auto-spend X mana if the caster has it. Player-only —
      *  the pool is the player's. */
-    public static boolean overheat(SkillContext ctx, Combatant caster, int cost){
-        return caster.getTeam() == Team.PLAYER && ctx.mana.trySpend(cost);
+    public static boolean overheat(SkillContext ctx, Combatant caster, Overheat condition){
+        return caster.getTeam() == Team.PLAYER && ctx.mana.trySpend(condition.cost());
     }
 
     /** Cultivate X: counts this use; true once the skill has grown. Once true,
@@ -36,8 +55,8 @@ public final class Keywords {
     }
 
     /** Surge X: this cast resolved as the Xth skill of a loaded sequence (1-based). */
-    public static boolean surge(CastInfo cast, int x) {
-        return cast.fromSequence() && cast.sequenceIndex() == x - 1;
+    public static boolean surge(CastInfo cast, Surge condition) {
+        return cast.fromSequence() && condition.matches(cast.sequenceIndex());
     }
 
     private static final String BARGAIN_SPENT = "bargainSpent";

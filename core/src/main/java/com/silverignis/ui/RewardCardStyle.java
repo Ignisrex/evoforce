@@ -11,6 +11,9 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.github.tommyettinger.textra.Font;
 import com.silverignis.assets.GeneratedAssets;
+import com.silverignis.ui.components.BezelDrawable;
+import com.silverignis.ui.components.RoundedRectShader;
+import com.silverignis.ui.theme.UiTheme;
 
 public final class RewardCardStyle implements Disposable {
 

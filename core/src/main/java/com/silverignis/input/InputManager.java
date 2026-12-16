@@ -8,6 +8,12 @@ public class InputManager {
     private final ArrayList<InputEvent> pending = new ArrayList<>();
     private Set<GameAction> heldAtLastFrame = Set.of();
 
+    private InputDevice activeDevice = InputDevice.KEYBOARD;
+
+    public InputDevice activeDevice() {
+        return activeDevice;
+    }
+
     public InputManager() {
         for (InputDevice device : InputDevice.values()) {
             deviceHeld.put(device, EnumSet.noneOf(GameAction.class));
@@ -18,6 +24,7 @@ public class InputManager {
         EnumSet<GameAction> held = deviceHeld.get(device);
         boolean changed = pressed ? held.add(action) : held.remove(action);
         if(!changed) return;
+        if (pressed) activeDevice = device;
 
         boolean nowHeld = false;
         for(EnumSet<GameAction> s : deviceHeld.values()) nowHeld = nowHeld | s.contains(action);

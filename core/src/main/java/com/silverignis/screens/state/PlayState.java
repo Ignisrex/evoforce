@@ -15,7 +15,6 @@ import com.silverignis.entities.Enemy;
 import com.silverignis.entities.GuardFx;
 import com.silverignis.entities.Player;
 import com.silverignis.environment.BattlefieldDecor;
-import com.silverignis.input.InputEvent;
 import com.silverignis.input.InputFrame;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
@@ -56,10 +55,7 @@ public class PlayState implements GameScreenState {
 
     private boolean transitionScheduled = false;
 
-    /** Ticks a refused press is retried for. A guard press can parry for the same span. */
-    private static final int INPUT_BUFFER = 6;
-    private GameAction buffered;
-    private int bufferTicks;
+    private final CombatInputBuffer presses = new CombatInputBuffer(this::perform);
     private boolean wasGuarding;
     private boolean guardSpent;
 
@@ -118,32 +114,13 @@ public class PlayState implements GameScreenState {
     public void onEnter() {}
 
     @Override
-    public void onExit() { buffered = null; }
+    public void onExit() { presses.clear(); }
 
 
     @Override
     public void input(InputFrame frame) {
-        boolean loadHeld = frame.heldBefore().contains(GameAction.TRIGGER_RIGHT);
-
-        if (buffered != null && (perform(buffered, loadHeld) || --bufferTicks <= 0)) buffered = null;
-
-        for(InputEvent inputEvent : frame.events()) {
-            boolean pressed = inputEvent.type() == InputEvent.Type.PRESSED;
-            if (inputEvent.action() == GameAction.TRIGGER_RIGHT) {
-                loadHeld = pressed;
-                continue;
-            }
-            if (!pressed) continue;
-
-            if (perform(inputEvent.action(), loadHeld)) {
-                buffered = null;
-            } else {
-                buffered = inputEvent.action();
-                bufferTicks = INPUT_BUFFER;
-            }
-        }
+        presses.accept(frame);
         holdGuard(frame.isHeld(GameAction.GUARD));
-        handleReleaseSkills(frame);
     }
 
     /** Whether the press is spent. A refused one is buffered and retried; the latest press wins. */
@@ -159,6 +136,7 @@ public class PlayState implements GameScreenState {
             case ATTACK_BASIC -> encounter.tryCast(player, player.getBasicAttack());
             case GUARD -> false; // stays buffered: holdGuard reads it as a fresh press
 
+            case EXECUTE_BURST -> executeBurst();
             case SKILL_X -> tryFireSlot(SlotKey.X, loadHeld);
             case SKILL_Y -> tryFireSlot(SlotKey.Y, loadHeld);
             case SKILL_B -> tryFireSlot(SlotKey.B, loadHeld);
@@ -289,22 +267,23 @@ public class PlayState implements GameScreenState {
      */
     private void holdGuard(boolean held) {
         boolean guarding = player.getActionController().isGuarding();
-        boolean fresh = buffered == GameAction.GUARD;
+        boolean fresh = presses.freshGuard();
         if (!held) {
-            if (fresh) buffered = null;
+            if (fresh) presses.clear();
             guardSpent = false;
             encounter.dropGuard(player);
         } else {
             if (wasGuarding && !guarding && player.canStartAttack()) guardSpent = true;
-            if (!guardSpent && encounter.raiseGuard(player, fresh) && fresh) buffered = null;
+            if (!guardSpent && encounter.raiseGuard(player, fresh) && fresh) presses.clear();
         }
         wasGuarding = player.getActionController().isGuarding();
     }
 
-    private void handleReleaseSkills(InputFrame frame){
-        if (!frame.isHeld(GameAction.TRIGGER_RIGHT) && player.getCaster().areSkillsLoaded()) {
-            encounter.releaseLoadedSkills(player);
-        }
+    private boolean executeBurst() {
+        if (!player.getCaster().areSkillsLoaded()) return true;
+        if (!player.canStartCast()) return false;
+        encounter.releaseLoadedSkills(player);
+        return true;
     }
 
     /** False only when the gate refused; an empty slot spends the press. */
@@ -328,8 +307,7 @@ public class PlayState implements GameScreenState {
     }
 
     private void handleSkillSelectOpen(InputFrame frame) {
-        boolean open = frame.isHeld(GameAction.MENU_OPEN)
-            || (frame.isHeld(GameAction.TRIGGER_LEFT) && frame.isHeld(GameAction.TRIGGER_RIGHT));
+        boolean open = frame.pressed(GameAction.MENU_OPEN) || frame.isHeld(GameAction.MENU_OPEN);
         if (open
             && encounter.mana().canOpenMenu()
             && !encounter.combat().hasPending(player)) {

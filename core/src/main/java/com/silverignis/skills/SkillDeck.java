@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Per-caster pool of {@link Skill}s the caster has access to, plus the
@@ -46,16 +47,21 @@ public final class SkillDeck {
         return out;
     }
 
+    public List<Skill> drawHand(int n, SkillSlots slots) {
+        return drawHand(n, slots, skill -> false);
+    }
+
     /**
      * Draw up to {@code n} skills that are off-cooldown and not already
-     * sitting in {@code slots}. Caller passes slots explicitly so the deck
+     * sitting in a slot or loaded for a burst. Caller supplies exclusions so the deck
      * has no back-reference to its owning caster.
      */
-    public List<Skill> drawHand(int n, SkillSlots slots) {
+    public List<Skill> drawHand(int n, SkillSlots slots, Predicate<Skill> isLoaded) {
         List<Skill> eligible = new ArrayList<>(skills.size());
         for (Skill s : skills) {
             if (cooldowns.isOnCooldown(s)) continue;
             if (slots != null && slots.contains(s)) continue;
+            if (isLoaded.test(s)) continue;
             eligible.add(s);
         }
         Collections.shuffle(eligible, new Random(MathUtils.random.nextLong()));

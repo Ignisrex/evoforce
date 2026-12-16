@@ -1,10 +1,10 @@
 package com.silverignis.glossary;
 
 import java.util.Comparator;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -31,25 +31,31 @@ public final class Glossary {
 
     private static final List<Term> TERMS = List.of(
         // skill keywords
-        new Term("Surge",      "Surge X: triggers when the card resolves as the Xth skill of a loaded burst."),
-        new Term("Overheat",   "Overheat X: on cast, auto-spends X mana if you have it to trigger."),
-        new Term("Cultivate",  "Cultivate X: counts your casts of this skill. From the Xth on, it is fully grown."),
-        new Term("Virulence",  "Virulence X: triggers if the target already carries X or more Poison stacks."),
-        new Term("Bargain",    "Bargain X: fired from a burst, auto-spends X mana to return the card to the bottom of its slot."),
-        new Term("Overcharge", "Overcharge Xs: triggers if the card sat staged for X seconds before firing."),
-        new Term("Chill",      "Chill X: banks X Chill stacks. Staging an ice card spends one stack per mana of discount."),
-        new Term("Debt",       "Debt X: you may stage this card even if you are short by up to X mana. The missing mana is owed: your regen pays it off first, and your bar only refills after."),
+        new Term("Surge",      "Triggers in position X of a loaded burst."),
+        new Term("Overheat",   "Automatically spends X mana on cast if available."),
+        new Term("Cultivate",  "Fully grown from cast X onward."),
+        new Term("Virulence",  "Triggers against a target with at least X Poison stacks."),
+        new Term("Bargain",    "In a burst, spends X mana if available to return this skill to the end of its stack."),
+        new Term("Overcharge", "Triggers after the skill has been staged for X seconds."),
+        new Term("Chill",      "Each stack discounts an ice card by 1 MP when staged."),
+        new Term("Debt",       "You can borrow up to X mana to stage this card. Mana regeneration repays the debt first."),
         // statuses
+        new Term("Freeze",     "At 3 stacks, blocks movement and attacks for 3 seconds."),
+        new Term("Combustion", "At 3 stacks, explodes for 50 damage and ignites the tile."),
+        new Term("Conductive", "The next lightning skill hit adds 15 damage and electrifies the tile."),
+        new Term("Gravity",    "Consumes the next attempt to move."),
+        new Term("Regen",      "Restores HP every half second."),
+        new Term("Shield",     "Blocks the next hit except status or panel damage."),
         new Term("Poison",     "Ticks every second for 3 damage per stack, then loses a stack."),
         new Term("Burn",       "5 damage every half second. Halves healing while it lasts."),
-        new Term("Stun",       "Cannot move or basic attack. Casting still works."),
+        new Term("Stun",       "Blocks movement, basic attacks and skill casts."),
         new Term("Miasma",     "Slows recovery: mana regen for you, cooldowns for an enemy."),
         new Term("Sap",        "For 3 seconds the victim leaks once a second: each leak heals the caster and, if the victim has mana, drains 1."),
-        new Term("Metabolize", "Metabolize X: X stacks; each second consumes one to recover 1 mana, even at full.")
+        new Term("Metabolize", "Consumes one stack each second to recover 1 mana, even at full mana.")
     );
 
     private static final Map<String, Term> BY_NAME = TERMS.stream()
-        .collect(Collectors.toUnmodifiableMap(t -> t.name().toLowerCase(), Function.identity()));
+        .collect(Collectors.toUnmodifiableMap(t -> t.name().toLowerCase(Locale.ROOT), Function.identity()));
 
     /** Whole-word, case-insensitive, longest name first; an optional trailing
      *  number ("Surge 3", "Overcharge 6s") rides along inside the match. */
@@ -57,7 +63,7 @@ public final class Glossary {
         "(?i)\\b(" + TERMS.stream().map(Term::name)
             .sorted(Comparator.comparingInt(String::length).reversed())
             .map(Pattern::quote).collect(Collectors.joining("|"))
-        + ")(?:\\s\\d+(?:\\.\\d+)?s?)?\\b");
+        + ")(?:[ \\t](\\d+(?:\\.\\d+)?)s?)?\\b");
 
     private Glossary() {}
 
@@ -70,13 +76,29 @@ public final class Glossary {
 
     /** Distinct terms the text mentions, in order of first appearance. */
     public static List<Term> termsIn(String plain) {
-        Set<Term> found = new LinkedHashSet<>();
-        Matcher m = PATTERN.matcher(plain);
-        while (m.find()) found.add(term(m));
-        return List.copyOf(found);
+        return termsIn(plain, false);
     }
 
-    private static Term term(MatchResult m) { return BY_NAME.get(m.group(1).toLowerCase()); }
+    /** Bind numeric keyword values only in an inspection of this particular card. */
+    public static List<Term> inspect(String plain) {
+        return termsIn(plain, true);
+    }
+
+    private static List<Term> termsIn(String plain, boolean bindValues) {
+        Map<String, Term> found = new LinkedHashMap<>();
+        Matcher m = PATTERN.matcher(plain);
+        while (m.find()) {
+            Term term = term(m);
+            String amount = m.group(2);
+            if (bindValues && amount != null) {
+                term = new Term(term.name(), term.definition().replace("X", amount), term.open());
+            }
+            found.putIfAbsent(term.name(), term);
+        }
+        return List.copyOf(found.values());
+    }
+
+    private static Term term(MatchResult m) { return BY_NAME.get(m.group(1).toLowerCase(Locale.ROOT)); }
 
     /** Self-check: java -ea -cp core/build/classes/java/main com.silverignis.glossary.Glossary */
     public static void main(String[] args) {

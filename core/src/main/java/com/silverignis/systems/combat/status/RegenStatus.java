@@ -14,6 +14,8 @@ public class RegenStatus extends Status {
         this.healPerTick = healPerTick;
     }
 
+    public int healPerTick() { return healPerTick; }
+
     @Override
     protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
         dmg.heal(new HealEvent(owner, healPerTick));

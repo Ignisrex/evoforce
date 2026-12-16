@@ -1,11 +1,11 @@
 package com.silverignis.skills.instances;
 
-import com.badlogic.gdx.math.MathUtils;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.ProjectileConfig;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
+import com.silverignis.skills.SkillTargeting;
 import com.silverignis.skills.ZoneConfig;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.systems.combat.Combatant;
@@ -25,7 +25,6 @@ public class LobInstance extends SkillInstance {
 
     private final ProjectileConfig config;
     private final int   row;
-    private final int   dir;       // +1 = player (rightward); -1 = enemy (leftward)
     private final int   landCol;
     private final float arcHeight;
 
@@ -35,13 +34,11 @@ public class LobInstance extends SkillInstance {
     public LobInstance(Skill def, Combatant combatant) {
         super(def, combatant);
         this.row = originRow;
-        this.dir = visualState.dir;
         this.config = (ProjectileConfig) def.getShapeConfig();
 
         // Resolved once: the landing tile is what both the damage and the cloud
         // key off, and they disagreed when each clamped it separately.
-        this.landCol = MathUtils.clamp(originCol + config.getTargetRange() * dir,
-                                       0, Battlefield.COLS - 1);
+        this.landCol = SkillTargeting.landing(config, originCol, row, visualState.dir).col();
         this.colPos    = originCol;
         this.arcHeight = config.getArcHeight();
         writeBodyPos();

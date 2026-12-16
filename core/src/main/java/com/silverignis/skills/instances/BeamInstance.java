@@ -6,6 +6,7 @@ import com.silverignis.skills.HitData;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
+import com.silverignis.skills.SkillTargeting;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.systems.combat.Combatant;
 
@@ -28,11 +29,12 @@ public class BeamInstance extends SkillInstance {
 
     public BeamInstance(Skill def, Combatant combatant) {
         super(def, combatant);
-        this.row = originRow;
         this.dir = visualState.dir;
+        var beam = SkillTargeting.beam(originCol, originRow, dir);
+        this.row = beam.row();
         this.ticks = (def.getFrames().active() + TICK_FRAMES - 1) / TICK_FRAMES;
-        visualState.nearCol = originCol + dir;
-        visualState.farCol = dir > 0 ? Battlefield.COLS - 1 : 0;
+        visualState.nearCol = beam.firstCol();
+        visualState.farCol = beam.lastCol();
     }
 
     @Override protected boolean launchOnActive() { return false; }
