@@ -1,11 +1,5 @@
 varying vec2 v_bladeUV;
 
-// Width in screen pixels. Limit the footprint where a blade turns edge-on.
-float floraStroke(float distanceUV, float footprint, float width) {
-    float d = distanceUV / clamp(footprint, .001, .15);
-    return 1. - smoothstep(width - .5, width + .5, d);
-}
-
 vec3 shadeFlora(vec3 lit, vec3 pigment, vec3 n, vec2 uv) {
     vec3 key = -normalize(u_dirLights[0].direction);
     float light = dot(n, key);
@@ -20,7 +14,7 @@ vec3 shadeFlora(vec3 lit, vec3 pigment, vec3 n, vec2 uv) {
         vec3(.44, .69, .94), vec3(.87, 1.04, .99), vec3(1.47, 1.39, .83));
     vec3 leaf = (.63 * lit + .22 * pigment) * leafTone + vec3(.004, .014, .021);
     leaf += vec3(.035, .036, .002) * smoothstep(.65, .73, light) * lengthwise;
-    float taper = smoothstep(.18, .42, lengthwise) * (1. - smoothstep(.62, .9, lengthwise));
+    float taper = bladeTaper(lengthwise);
     float vein = floraStroke(side, pixel.x, .62 * taper);
     leaf += vec3(.082, .108, .014) * vein * taper;
     float edge = floraStroke(.5 - side, pixel.x, .94);

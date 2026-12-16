@@ -1,6 +1,5 @@
 package com.silverignis.environment;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import net.mgsx.gltf.scene3d.shaders.PBRShaderProvider;
@@ -34,7 +33,7 @@ enum CaveMaterial {
         if (main < 0 || source.indexOf(hook, main) < 0) {
             throw new IllegalStateException("Check the " + file + " shader hook after changing gdx-gltf");
         }
-        config.fragmentShader = source.substring(0, main) + read("cel") + "\n" + read(file) + "\n"
+        config.fragmentShader = source.substring(0, main) + ComicShader.functions(this == FLORA) + ComicShader.read(file)
             + source.substring(main).replace(hook, hook + "\n    color = " + expression + ";");
         return new ModelBatch(PBRShaderProvider.createDefault(config));
     }
@@ -53,9 +52,5 @@ enum CaveMaterial {
             void main() {
                 v_bladeUV = a_texCoord0;
             """);
-    }
-
-    private static String read(String name) {
-        return Gdx.files.internal("models/shaders/" + name + ".glsl").readString("UTF-8");
     }
 }
