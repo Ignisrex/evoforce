@@ -54,7 +54,7 @@ public final class Keywords {
         if (caster.getTeam() != Team.PLAYER || !ctx.mana.trySpend(cost)) return false;
 
         ctx.skillVars.set(caster, id, BARGAIN_SPENT, 1);
-        caster.getCaster().getSlots().get(cast.fromSlot()).addBottom(def);
+        caster.getCaster().getSlots().get(cast.fromSlot()).add(def);
         return true;
     }
 

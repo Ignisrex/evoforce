@@ -33,6 +33,8 @@ public class SkillSelectState implements GameScreenState {
     private Zone zone;
     private boolean traitTrayOpen;
     private int traitCursor;
+    private boolean confirmOpen;
+    private boolean confirmLockIn;
     private int slotCursor;
     private boolean tucked;
     private boolean exiting; // overlay is playing its exit animation; input is done
@@ -55,6 +57,7 @@ public class SkillSelectState implements GameScreenState {
         zone = Zone.HAND;
         traitTrayOpen = false;
         traitCursor = 0;
+        confirmOpen = false;
         slotCursor = 0;
         tucked = false;
         exiting = false;
@@ -105,6 +108,20 @@ public class SkillSelectState implements GameScreenState {
             return; // modal: swallow everything else — especially cancel's mana drain
         }
 
+        if (confirmOpen) {
+            switch (action) {
+                case MOVE_LEFT -> confirmLockIn = true;
+                case MOVE_RIGHT -> confirmLockIn = false;
+                case SKILL_SELECT_CONFIRM -> {
+                    if (confirmLockIn) confirm();
+                    else confirmOpen = false;
+                }
+                case SKILL_SELECT_CANCEL -> confirmOpen = false;
+                default -> {}
+            }
+            return;
+        }
+
         switch (action) {
             // Spatial navigation: UP/DOWN walks the left column (hand -> detail -> operator);
             // LEFT/RIGHT jumps between the column and the stacks on the right (see moveCursor).
@@ -131,7 +148,10 @@ public class SkillSelectState implements GameScreenState {
                 if (zone == Zone.OPERATOR) {
                     traitTrayOpen = true;
                     traitCursor = 0;
-                } else  confirm();
+                } else {
+                    confirmOpen = true;
+                    confirmLockIn = true;
+                }
             }
             case SKILL_SELECT_CANCEL -> cancel();
             default -> {}
@@ -162,7 +182,7 @@ public class SkillSelectState implements GameScreenState {
         else return;
 
         ButtonSlot slot = screen.playState.getPlayer().getSlots().get(key);
-        Skill skill = slot.pop();
+        Skill skill = slot.removeLast();
         if (skill == null) return;
 
         Pick pick = null;
@@ -185,7 +205,7 @@ public class SkillSelectState implements GameScreenState {
                     highlighted(), tucked,
                     screen.encounter.mana().getCurrent() - pendingCost, screen.encounter.mana().getMax(),
                     p.getCaster().getTraits().all(), zone == Zone.DETAIL, zone == Zone.OPERATOR,
-                    traitTrayOpen, traitCursor);
+                    traitTrayOpen, traitCursor, confirmOpen, confirmLockIn);
         }
         overlay.act(delta);
     }
@@ -229,12 +249,7 @@ public class SkillSelectState implements GameScreenState {
         for (SlotKey key: SlotKey.values()) {
             ButtonSlot slot = slots.get(key);
             slot.clear();
-            // Snapshot is in top→bottom order; add() pushes on top, so
-            // re-stack bottom-up to reproduce the original order.
-            List<Skill> saved = slotsSnapshot.get(key);
-            for (int i = saved.size() - 1; i >= 0; i--) {
-                slot.add(saved.get(i));
-            }
+            for (Skill s : slotsSnapshot.get(key)) slot.add(s);
         }
     }
 

@@ -10,8 +10,8 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * A single button's stack. LIFO: the last skill staged sits on top and
- * fires first; earlier picks sink underneath. Unbounded — the shared
+ * A single button's queue. FIFO: the first skill staged sits on top and
+ * fires first; later picks line up underneath. Unbounded — the shared
  * pool limit lives on {@link SkillSlots}.
  */
 public class ButtonSlot {
@@ -27,20 +27,25 @@ public class ButtonSlot {
     public boolean isEmpty()    { return stack.isEmpty(); }
     public int     size()       { return stack.size(); }
 
-    /** Top of the stack without consuming. */
+    /** Next to fire, without consuming. */
     public Skill peek() {
         return stack.peekFirst();
     }
 
-    /** Pop the top. Returns {@code null} if empty. */
+    /** Take the next to fire. Returns {@code null} if empty. */
     public Skill pop() {
         return stack.pollFirst();
     }
 
-    /** Push on top. */
+    /** Queue under everything already staged. */
     public boolean add(Skill skill) {
-        stack.addFirst(skill);
+        stack.addLast(skill);
         return true;
+    }
+
+    /** Take back the most recently staged skill. Returns {@code null} if empty. */
+    public Skill removeLast() {
+        return stack.pollLast();
     }
 
     public void clear() {
@@ -50,10 +55,6 @@ public class ButtonSlot {
     /** Read-only snapshot for HUD rendering. */
     public List<Skill> view() {
         return Collections.unmodifiableList(new java.util.ArrayList<>(stack));
-    }
-
-    public void addBottom(Skill skill) {
-        stack.addLast(skill);
     }
 
     public void removeIf(Predicate<Skill> test) { stack.removeIf(test); }

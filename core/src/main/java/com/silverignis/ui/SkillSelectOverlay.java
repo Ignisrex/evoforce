@@ -248,7 +248,7 @@ public class SkillSelectOverlay {
                         SkillSlots slots, Skill highlighted, boolean tucked,
                         float mana, int manaMax,
                         List<Trait> traits, boolean detailFocused, boolean operatorFocused,
-                        boolean traitTrayOpen, int traitCursor) {
+                        boolean traitTrayOpen, int traitCursor, boolean confirmOpen, boolean confirmLockIn) {
         if (tucked) {
             hud.setVisible(false);
             cursorBezel.setVisible(false);
@@ -276,9 +276,36 @@ public class SkillSelectOverlay {
         else if (highlighted != null) buildGlossary(highlighted.getDescription());
         buildStacks(slots, inSlots, slotCursor);
         buildTuckHint();
-        buildTray(hand, handCursor, inSlots || detailFocused || operatorFocused);
+        buildTray(hand, handCursor, inSlots || detailFocused || operatorFocused || confirmOpen);
         if (traitTrayOpen) buildTraitTray(traits, traitCursor);
+        if (confirmOpen) buildConfirm(confirmLockIn);
         updateCursor();
+    }
+
+    private void buildConfirm(boolean lockIn) {
+        float worldW = viewport.getWorldWidth(), worldH = viewport.getWorldHeight();
+        float btnH = 0.45f;
+        rect(hud, 0f, 0f, worldW, worldH).fill(DIM);
+        Table box = glassPanel(0f, 0f, 0f, 0f, PANEL_PAD);
+        box.add(label(labelStyle, "LOCK IN THIS SELECTION?", GOLD)).row();
+        box.add(label(tinyStyle, "THIS ENDS YOUR TURN AND SPENDS YOUR MANA", TEXT)).padTop(GAP).row();
+        box.add().height(btnH).padTop(GAP);
+        float w = box.getPrefWidth(), h = box.getPrefHeight();
+        float x = (worldW - w) / 2f, y = (worldH - h) / 2f;
+        box.setBounds(x, y, w, h);
+
+        float btnW = (w - 2 * PANEL_PAD - GAP) / 2f, btnY = y + PANEL_PAD;
+        String[] names = {"LOCK IN", "KEEP EDITING"};
+        for (int i = 0; i < 2; i++) {
+            boolean on = lockIn == (i == 0);
+            float bx = x + PANEL_PAD + i * (btnW + GAP);
+            rect(hud, bx, btnY, btnW, btnH).fill(SURF_LOW).border(on ? GOLD : OUTLINE, BORDER).radius(CORNER_RADIUS);
+            Label l = label(tinyStyle, names[i], on ? GOLD : TEXT_DIM);
+            l.pack();
+            l.setPosition(bx + (btnW - l.getWidth()) / 2f, btnY + (btnH - l.getHeight()) / 2f);
+            hud.addActor(l);
+            if (on) target(bx, btnY, btnW, btnH);
+        }
     }
 
     private void buildOperator(SkillSlots slots, float mana, int manaMax,
@@ -390,7 +417,7 @@ public class SkillSelectOverlay {
             // Pop the slot when it gains a card since last frame (not on open).
             if (!firstSync && stacked.size() > lastSlotSize[i]) {
                 popAge[i] = 0f;
-                Vfx.menuAssignBurst(slot.peek().getElement()).play(particles,
+                Vfx.menuAssignBurst(stacked.get(stacked.size() - 1).getElement()).play(particles,
                         Anchor.rim(x + SLOT_SIZE / 2f, 0f, STACKS_Y + SLOT_SIZE / 2f,
                                    SLOT_SIZE / 2f, SLOT_SIZE / 2f),
                         Drive.FULL, Channel.MENU);
