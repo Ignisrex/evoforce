@@ -177,3 +177,9 @@ __pycache__/
 
 ## Generated at build:
 /assets/version.txt
+
+## Paused Godot experiment
+/godot/
+
+## Local MCP configuration
+/.mcp.json
