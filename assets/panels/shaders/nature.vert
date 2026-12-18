@@ -5,7 +5,6 @@ attribute vec2 a_texCoord0;
 attribute vec2 a_texCoord1;
 attribute vec2 a_cells;
 uniform float u_growth[CELL_COUNT];
-varying float v_pulse;
 varying vec2 v_blade;
 varying float v_style;
 varying vec3 v_normal;
@@ -22,8 +21,6 @@ void main() {
     float state = min(u_growth[int(a_cells.x)], u_growth[int(a_cells.y)]);
     float growth = smoothstep(0., 1., abs(state));
     p.y = mix(.025, p.y, growth);
-    // A constant phase per tile or bridge keeps the UV sweep continuous across rings.
-    v_pulse = fract(u_time * .19 + .381966 * a_cells.x + .17 * (a_cells.y - a_cells.x));
     // Continuous breeze across tiles. Alpha encodes flexibility, zero at roots and on moss.
     float wave = sin(dot(p.xz, vec2(3.2, 1.7)) + 2.1 * u_time);
     // A negative palette pins both materials of a shared-edge connector.

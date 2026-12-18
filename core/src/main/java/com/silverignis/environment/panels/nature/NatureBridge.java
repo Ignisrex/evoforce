@@ -17,10 +17,6 @@ final class NatureBridge {
     private static final float[] RISE = {0, .005f, .009f, .009f, .033f, .042f, .033f, .009f, .009f, .005f, 0};
     static final int VERTICES = (SEGMENTS + 1) * ACROSS.length;
 
-    static float lengthwise(int vertex) {
-        return 1f - (vertex / ACROSS.length) / (float) SEGMENTS;
-    }
-
     private final Vector3[] moss;
     private final float[] ground, vine;
     private final int position, normal;

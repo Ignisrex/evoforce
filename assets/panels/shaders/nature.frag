@@ -8,7 +8,6 @@ varying vec3 v_color;
 varying vec2 v_blade;
 varying float v_style;
 varying vec3 v_normal;
-varying float v_pulse;
 
 // Panel-only ink weight. Keep interior veins and grass fine at battle scale.
 const float INK_WEIGHT = 1.0;
@@ -31,9 +30,6 @@ void main() {
         float facing = abs(dot(n, normalize(vec3(0., .6, .8))));
         float rim = 1. - smoothstep(.05, .36, facing / INK_WEIGHT);
         color = mix(color, vec3(.035, .13, .12), .64 * rim);
-        float sweep = v_pulse * 5.0 - .5;
-        float glow = 1. - smoothstep(.025, .19, abs(sweep - (1. - v_blade.y)));
-        color += vec3(.23, .31, .075) * glow * (1. - rim);
     } else if (v_style < 4.5) {
         bool petal = v_style > 3.5;
         color *= celBands(abs(light), vec2(.32, .78), .06,

@@ -34,7 +34,7 @@ public final class NatureBatch implements Disposable {
     private final NatureBridge bridge;
     private final Tile[][] grid = new Tile[Battlefield.COLS][Battlefield.ROWS];
     private final VertexAttributes format;
-    private final int stride, position, normal, style, cells, blade;
+    private final int stride, position, normal, style, cells;
     private final List<Mesh> pages = new ArrayList<>();
     private int active;
 
@@ -58,7 +58,6 @@ public final class NatureBatch implements Disposable {
             format = new VertexAttributes(attributes);
             stride = format.vertexSize / Float.BYTES;
             cells = offset("a_cells", 2);
-            blade = offset("a_texCoord0", 2);
             position = offset("a_position", 3);
             normal = offset("a_normal", 3);
             style = offset("a_texCoord1", 2);
@@ -146,7 +145,6 @@ public final class NatureBatch implements Disposable {
                 for (int i = start; i < vertices.size; i += stride) {
                     vertices.items[i + cells] = cell;
                     vertices.items[i + cells + 1] = NatureMotion.index(neighbor.column(), neighbor.row());
-                    vertices.items[i + blade + 1] = NatureBridge.lengthwise((i - start) / stride);
                 }
             }
         }

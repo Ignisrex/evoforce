@@ -34,7 +34,7 @@ The starting board has six links within the two teams and three across the cente
 
 ### Nature motion
 
-Author vine V from root to tip so the traveling light follows the stem. Java assigns lengthwise UVs to the generated connectors. Keep the ground at slab height so growth emerges through the surface. The shader handles motion and lighting, while the existing combat particle system supplies drifting pollen and fading motes.
+Keep the ground at slab height so growth emerges through the surface. New Nature tiles grow over 0.8 seconds. The shader handles growth, wind and steady comic shading. The combat particle system supplies drifting pollen and fading motes.
 
 Review the opening board at full height, then convert a row to Nature and back to Normal. Watch for growth starting from the slab, linked vines following the newer tile and the old links disappearing on loss. Check a direct change to Fire separately. The replacement terrain must be visible immediately.
 

@@ -4,7 +4,7 @@ import com.silverignis.entities.Battlefield;
 
 /** Render time only. Positive values grow, negative values wilt, magnitude is visible height. */
 public final class NatureMotion {
-    static final float GROW_SECONDS = .42f;
+    static final float GROW_SECONDS = .80f;
     static final float WILT_SECONDS = .24f;
     private final float[] heights = new float[Battlefield.COLS * Battlefield.ROWS];
     private boolean initialized;

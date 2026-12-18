@@ -22,9 +22,9 @@ class NatureMotionTest {
         assertEquals(0f, motion.heights()[index]);
         assertEquals(7, layout.generate(board, motion).size());
         board.setPanel(3, 0, NATURE);
-        assertFalse(motion.update(board, NatureMotion.GROW_SECONDS / 2));
+        assertFalse(motion.update(board, .40f));
         assertEquals(.5f, motion.heights()[index]);
-        assertFalse(motion.update(board, NatureMotion.GROW_SECONDS));
+        assertFalse(motion.update(board, .40f));
         assertEquals(1f, motion.heights()[index]);
     }
 
