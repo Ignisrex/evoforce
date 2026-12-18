@@ -2,6 +2,7 @@ package com.silverignis.ui.battle;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.silverignis.assets.GameAssets;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
@@ -32,21 +33,19 @@ public class StatusHud extends Group {
     private static final float FADE_TIME = 0.25f;
 
     private final BitmapFont font;
-    private final Texture[] icons = new Texture[StatusType.values().length];
     private final EnumMap<StatusType, StatusIndicator> indicators = new EnumMap<>(StatusType.class);
     private final Bezel tray;
     private final EnumSet<StatusType> active = EnumSet.noneOf(StatusType.class);
     private final EnumSet<StatusType> displayed = EnumSet.noneOf(StatusType.class);
     private boolean shown = false;
 
-    public StatusHud(RoundedRectShader shader, Viewport viewport) {
+    public StatusHud(RoundedRectShader shader, Viewport viewport, GameAssets assets) {
         tray = new Bezel(shader).fill(UiTheme.SURF_LOW).radius(UiTheme.CORNER_RADIUS);
         addActor(tray);
 
         Label.LabelStyle style = new Label.LabelStyle(font = genFont(viewport), Color.WHITE);
         for (StatusType t : StatusType.values()) {
-            icons[t.ordinal()] = new Texture(Gdx.files.internal(iconPath(t)));
-            StatusIndicator indicator = new StatusIndicator(icons[t.ordinal()], style, t.isBeneficial());
+            StatusIndicator indicator = new StatusIndicator(assets.statusIcon(t), style, t.isBeneficial());
             indicators.put(t, indicator);
             addActor(indicator);
         }
@@ -61,6 +60,14 @@ public class StatusHud extends Group {
         active.clear();
         for (StatusType type : TYPES) {
             if (!statuses.has(type)) continue;
+            if (type == StatusType.FREEZE && statuses.get(type).blocksCasting()) {
+                // Clear the last stack immediately even when the whole tray is fading.
+                if (displayed.contains(type)) {
+                    indicators.get(type).setVisible(false);
+                    displayed.clear();
+                }
+                continue;
+            }
             active.add(type);
             indicators.get(type).update(statuses.get(type));
         }
@@ -107,12 +114,7 @@ public class StatusHud extends Group {
         return font;
     }
 
-    private static String iconPath(StatusType t) {
-        return "status/icons/" + t.name().toLowerCase() + ".png";
-    }
-
     public void dispose() {
         font.dispose();
-        for (Texture t : icons) t.dispose();
     }
 }

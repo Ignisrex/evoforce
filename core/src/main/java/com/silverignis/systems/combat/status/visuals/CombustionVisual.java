@@ -13,8 +13,8 @@ final class CombustionVisual extends AbstractStatusVisual {
     private static final Color EMBER = new Color(1f, 0.35f, 0.1f, 1f);
 
     @Override public void begin(Combatant owner, ParticleEngine particles) {
-        play(particles, Vfx.burnSmolder(), Anchor.follow(owner));
+        play(particles, Vfx.combustionEmber(), Anchor.follow(owner));
     }
 
-    @Override public void tint(Color inOut) { blend(inOut, EMBER, 0.3f); }
+    @Override public void tint(Color inOut) { blend(inOut, EMBER, 0.15f); }
 }

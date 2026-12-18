@@ -14,7 +14,7 @@ public final class FlameClaw {
         return Skill.builder()
             .id("flame_claw")
             .displayName("Flame Claw")
-            .description("Dash 1 tile forward and rake the 2 tiles beyond it with fire.")
+            .description("Dash 1 tile forward and rake the 2 tiles beyond it with fire. Apply 1 Combustion stack.")
             .icon(SkillCatalog.icon("skills/flame_claw.png"))
             .shape(Skill.Shape.STRIKE)
             .element(Element.FIRE)
@@ -23,7 +23,7 @@ public final class FlameClaw {
             .powerScale(0.6f)
             .shapeConfig(new StrikeConfig(1, 2))
             .effect(Effect.damage(22))
-            .effect(Effect.applyStatus(StatusType.COMBUSTION, 0f, 100, 3))
+            .effect(Effect.applyStatus(StatusType.COMBUSTION, 0f, 100, 1))
             .build();
     }
 }

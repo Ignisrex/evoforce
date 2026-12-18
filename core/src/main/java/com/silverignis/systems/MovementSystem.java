@@ -38,7 +38,10 @@ public final class MovementSystem {
 
     public boolean tryGridStep(Combatant combatant, Direction dir) {
         if (!combatant.canMove()) return false;
-        if (combatant.getStatusContainer().consumeMoveAttempt()) return false;
+        if (combatant.getStatusContainer().consumeMoveAttempt()) {
+            triggerBus.fire(new TriggerEvent(Trigger.ON_GRAVITY_CONSUMED, combatant, null));
+            return false;
+        }
 
         GridMovement gridMovement = combatant.getGridMovement();
         GridBounds bounds = gridMovement.getBounds();

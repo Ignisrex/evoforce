@@ -3,7 +3,7 @@ package com.silverignis.animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 /**
- * Pure pose state machine: which clip is showing, for how long, and what may
+ * Per-combatant animation and hit feedback: which clip is showing, for how long, and what may
  * interrupt what. It owns no position — where the body *is* belongs to
  * GridMovement, which derives it from the authoritative tile.
  *
@@ -14,7 +14,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
  */
 public final class AnimController {
 
-    private static final float HURT_FLASH_TIME = 0.25f;
+    private static final int FLASH_TICKS = 3;
+    private static final int REPEAT_WINDOW = 12;
+    private static final float REPEAT_PEAK = 0.18f;
     private static final float HURT_FLASH_PEAK = 0.6f;
     private static final float HURT_MIN = 0.25f;
 
@@ -22,6 +24,9 @@ public final class AnimController {
 
     private AnimState current = AnimState.IDLE;
     private boolean hold = false;
+    private int flashTicks;
+    private int repeatTicks;
+    private float flashPeak;
     private boolean hurtHeld = false;
     private float stateTime = 0f;
     private boolean locked = false;
@@ -34,12 +39,22 @@ public final class AnimController {
     public void showAction(AnimState s) { if (current != s) setState(s); }
     /** While true, a finished release clip stays on its last frame. */
     public void holdAction(boolean v) { hold = v; }
-    /** While true, HURT stays up past its minimum: the strobe lasts as long as the stun. */
+    /** While true, HURT stays up past its minimum: the flash still expires. */
     public void holdHurt(boolean v) { hurtHeld = v; }
     /** Jump to the last frame of the current clip: a frozen striker shows the connect pose. */
     public void skipToEnd() { stateTime = Math.max(stateTime, animSet.get(current).duration()); }
     //State entry api
-    public void enterHurt()   { setState(AnimState.HURT); }
+    public void enterHurt() {
+        if (current == AnimState.DEATH) return;
+        setState(AnimState.HURT);
+        // A simultaneous or overlapping hit must not restart an active pulse.
+        if (flashTicks == 0) {
+            flashPeak = repeatTicks > 0 ? REPEAT_PEAK : HURT_FLASH_PEAK;
+            flashTicks = FLASH_TICKS;
+        }
+        repeatTicks = REPEAT_WINDOW;
+    }
+
     public void enterDeath()  { setState(AnimState.DEATH); }
 
     private void setState(AnimState s){
@@ -59,15 +74,19 @@ public final class AnimController {
         return !locked;
     }
 
-    //per frame tick
-    public void update(float delta) {
+    /** One fixed combat tick. Hitstop freezes the pose, including its minimum hold. */
+    public void update(float delta, boolean inHitstop) {
+        if (flashTicks > 0) flashTicks--;
+        if (repeatTicks > 0) repeatTicks--;
+        if (inHitstop) return;
+
         stateTime += delta;
 
         if (!locked) return;
 
         if (current == AnimState.HURT && hurtHeld) return;
 
-        // HURT runs a fixed minimum so the strobe reads; everything else runs
+        // HURT runs a fixed minimum; everything else runs
         // for exactly its clip length.
         float duration = (current == AnimState.HURT) ? HURT_MIN : animSet.get(current).duration();
         if (stateTime < duration) return;
@@ -100,7 +119,7 @@ public final class AnimController {
     /** Whiteness of the sprite, 0..1: one flash at the start of HURT that fades out. */
     public float hurtFlash() {
         if (current != AnimState.HURT) return 0f;
-        return Math.max(0f, HURT_FLASH_PEAK * (1f - stateTime / HURT_FLASH_TIME));
+        return flashPeak * flashTicks / FLASH_TICKS;
     }
 
     public float getRenderAlpha() {

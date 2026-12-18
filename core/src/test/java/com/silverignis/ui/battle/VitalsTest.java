@@ -55,7 +55,7 @@ class VitalsTest {
         controller.dropGuard();
         assertEquals(0, controller.guardBreaks());
         assertTrue(controller.raiseGuard());
-        for (int i = 1; i < ActionController.GUARD_MAX; i++) controller.advance();
+        for (int i = 1; i < ActionController.GUARD_HOLD_TICKS; i++) controller.advance();
         assertEquals(0, controller.guardBreaks());
         controller.advance();
         assertEquals(1, controller.guardBreaks());

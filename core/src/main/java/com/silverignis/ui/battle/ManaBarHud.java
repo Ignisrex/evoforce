@@ -51,7 +51,7 @@ public final class ManaBarHud extends VitalsMeter {
             hint.setColor(debt ? UiTheme.DEBT : ready ? UiTheme.CYAN_HI : UiTheme.TEXT_DIM);
             hint.setText(switch (current) {
                 case CHARGING -> "CHARGING";
-                case READY, FULL -> "[" + key + "] STAGE READY";
+                case READY, FULL -> "[" + key + "] SELECT READY";
                 case DEBT -> "REPAYING";
                 case BURST -> "BURST ACTIVE";
                 case TUCKED -> "FIELD VIEW";

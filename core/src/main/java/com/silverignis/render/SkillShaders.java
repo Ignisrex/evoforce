@@ -25,20 +25,16 @@ import java.util.Map;
  */
 public final class SkillShaders implements Disposable {
 
-    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap", "guard" };
+    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap", "guard", "parry", "freeze_shell" };
 
     private final Map<String, ShaderProgram> programs = new HashMap<>();
     private final Texture pixel;
-    private final ShaderProgram whiteOut;
+    private final ShaderProgram whiteOut, manaPulse;
 
     public SkillShaders(Texture pixel) {
         this.pixel = pixel;
-        whiteOut = new ShaderProgram(
-                Gdx.files.internal("ui/shaders/sprite_batch.vert"),
-                Gdx.files.internal("sprites/shaders/white_out.frag"));
-        if (!whiteOut.isCompiled()) {
-            throw new IllegalStateException("white_out shader failed to compile:\n" + whiteOut.getLog());
-        }
+        whiteOut = spriteShader("white_out");
+        manaPulse = spriteShader("mana_pulse");
         for (String id : IDS) {
             ShaderProgram p = new ShaderProgram(
                     Gdx.files.internal("ui/shaders/sprite_batch.vert"),
@@ -48,6 +44,15 @@ public final class SkillShaders implements Disposable {
             }
             programs.put(id, p);
         }
+    }
+
+    private static ShaderProgram spriteShader(String name) {
+        ShaderProgram shader = new ShaderProgram(
+            Gdx.files.internal("ui/shaders/sprite_batch.vert"),
+            Gdx.files.internal("sprites/shaders/" + name + ".frag"));
+        if (!shader.isCompiled())
+            throw new IllegalStateException(name + " shader failed to compile:\n" + shader.getLog());
+        return shader;
     }
 
     public boolean has(String id) { return programs.containsKey(id); }
@@ -93,6 +98,16 @@ public final class SkillShaders implements Disposable {
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
+    public void drawManaPulse(SpriteBatch batch, TextureRegion frame, float x, float y, float size,
+                              float strength) {
+        batch.setShader(manaPulse);
+        manaPulse.setUniformf("u_strength", strength);
+        manaPulse.setUniformf("u_texel", 1f / frame.getTexture().getWidth(), 1f / frame.getTexture().getHeight());
+        manaPulse.setUniformf("u_frame", frame.getU(), frame.getV(), frame.getU2(), frame.getV2());
+        batch.draw(frame, x, y, size, size);
+        batch.setShader(null);
+    }
+
     /** Draws a sprite blended toward white by {@code amount} (0..1): the hurt flash. */
     public void drawWhiteOut(SpriteBatch batch, TextureRegion region, float x, float y, float w, float h,
                              float amount) {
@@ -105,6 +120,7 @@ public final class SkillShaders implements Disposable {
     @Override
     public void dispose() {
         whiteOut.dispose();
+        manaPulse.dispose();
         for (ShaderProgram p : programs.values()) p.dispose();
     }
 }

@@ -39,7 +39,10 @@ public class DamageSystem {
         if (ev.amount <= 0) return false;
 
         //3.Mutation
-        ev.target.getHealth().damage(ev.amount);
+        var health = ev.target.getHealth();
+        int before = health.getCurrent();
+        health.damage(ev.amount);
+        ev.resolved = before - health.getCurrent();
         if (ev.sourceTag != DamageEvent.Source.STATUS) ev.target.getAnimController().enterHurt();
 
         // 4. Trigger fan-out. Order: defenders'reaction first then attacker's
@@ -69,7 +72,10 @@ public class DamageSystem {
         }
 
         if (ev.amount <= 0) return;
-        ev.target.getHealth().heal(ev.amount);
+        var health = ev.target.getHealth();
+        int before = health.getCurrent();
+        health.heal(ev.amount);
+        ev.resolved = health.getCurrent() - before;
         bus.fire(new TriggerEvent(Trigger.ON_HEAL, ev.target, ev));
     }
 

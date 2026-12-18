@@ -41,7 +41,7 @@ public final class Glossary {
         new Term("Debt",       "You can borrow up to X mana to stage this card. Mana regeneration repays the debt first."),
         // statuses
         new Term("Freeze",     "At 3 stacks, blocks movement and attacks for 3 seconds."),
-        new Term("Combustion", "At 3 stacks, explodes for 50 damage and ignites the tile."),
+        new Term("Combustion", "At 2 stacks, explodes for 50 damage and ignites the tile."),
         new Term("Conductive", "The next lightning skill hit adds 15 damage and electrifies the tile."),
         new Term("Gravity",    "Consumes the next attempt to move."),
         new Term("Regen",      "Restores HP every half second."),

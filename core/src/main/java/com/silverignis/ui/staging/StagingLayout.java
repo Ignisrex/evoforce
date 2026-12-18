@@ -1,6 +1,6 @@
 package com.silverignis.ui.staging;
 
-/** Shared 16:9 stage coordinates. Keep the glossary lane clear even when hidden. */
+/** Shared 16:9 stage coordinates. The middle lane holds the targeting preview. */
 public final class StagingLayout {
     private StagingLayout() {}
 
@@ -13,7 +13,7 @@ public final class StagingLayout {
     public static final float DETAIL_Y = HAND_Y + LIFT + CARD_HEIGHT + 0.17f;
     public static final float BODY_TOP = HEADER_TOP - HEADER_HEIGHT - 0.25f;
     public static final float DETAIL_H = BODY_TOP - DETAIL_Y;
-    public static final float GLOSS_X = DETAIL_X + DETAIL_W + GAP, GLOSS_W = 3.02f;
-    public static final float STACK_X = GLOSS_X + GLOSS_W + GAP, STACK_W = WIDTH - EDGE - STACK_X;
+    public static final float PREVIEW_X = DETAIL_X + DETAIL_W + GAP, PREVIEW_W = 3.02f;
+    public static final float STACK_X = PREVIEW_X + PREVIEW_W + GAP, STACK_W = WIDTH - EDGE - STACK_X;
     public static final float COLUMN = STACK_W / 3;
 }

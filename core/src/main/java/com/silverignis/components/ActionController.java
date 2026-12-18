@@ -17,9 +17,12 @@ public final class ActionController {
     private int hitstopFrames;
 
     public static final int PARRY_WINDOW = 12;
-    public static final int GUARD_MAX = 180;
-    /** Meter refilled per frame while the guard is down; it drains 1 per frame while up. */
-    public static final int GUARD_REGEN = 3;
+    public static final int GUARD_HOLD_TICKS = 120;
+    public static final int GUARD_REFILL_TICKS = 75;
+    // Integer units keep both durations exact when tuned independently.
+    private static final int GUARD_MAX = GUARD_HOLD_TICKS * GUARD_REFILL_TICKS;
+    private static final int GUARD_DRAIN = GUARD_MAX / GUARD_HOLD_TICKS;
+    private static final int GUARD_REGEN = GUARD_MAX / GUARD_REFILL_TICKS;
     // Lockouts are switched off for playtesting; they were 10 and 40 frames.
     public static final int GUARD_LOCKOUT = 0;
     public static final int GUARD_BREAK_LOCKOUT = 0;
@@ -47,7 +50,8 @@ public final class ActionController {
         if (hitstopFrames > 0) { hitstopFrames--; return; }
         if (guarding) {
             parryAge++;
-            if (--guardMeter == 0) {
+            guardMeter = Math.max(0, guardMeter - GUARD_DRAIN);
+            if (guardMeter == 0) {
                 guardBreaks++;
                 endGuard(GUARD_BREAK_LOCKOUT);
             }

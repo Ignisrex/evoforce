@@ -1,7 +1,13 @@
 package com.silverignis.systems.combat.status.visuals;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.silverignis.render.RenderContext;
+import com.silverignis.particles.Anchor;
+import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
+import com.silverignis.particles.Vfx;
+import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.StatusType;
 
@@ -19,23 +25,33 @@ public final class StatusFx {
     private static final Map<StatusType, Supplier<StatusVisual>> REGISTRY = new EnumMap<>(Map.of(
         StatusType.FREEZE, FreezeVisual::new,
         StatusType.STUN,   StunVisual::new,
-        StatusType.POISON, PoisonVisual::new,
-        StatusType.BURN,   BurnVisual::new,
-        StatusType.COMBUSTION, CombustionVisual::new,
-        StatusType.FROSTBITE, FrostbiteVisual::new,
-        StatusType.VENOM,     VenomVisual::new,
-        StatusType.CONDUCTIVE, ConductiveVisual::new,
-        StatusType.GRAVITY,   GravityVisual::new));
+        StatusType.COMBUSTION, CombustionVisual::new));
 
     private final Combatant owner;
     private final EnumMap<StatusType, StatusVisual> live = new EnumMap<>(StatusType.class);
 
     public StatusFx(Combatant owner) { this.owner = owner; }
 
+    public static void damage(DamageEvent event, ParticleEngine particles) {
+        if (event.resolved <= 0 || event.sourceStatus == null) return;
+        var effect = switch (event.sourceStatus) {
+            case BURN -> Vfx.burnTick();
+            case POISON -> Vfx.poisonBubbles();
+            case FROSTBITE -> Vfx.frostbiteTick();
+            case VENOM -> Vfx.venomTick();
+            default -> null;
+        };
+        if (effect != null) effect.play(particles, Anchor.follow(event.target), Channel.COMBAT);
+    }
+
     public void update(float delta, ParticleEngine particles) {
+        var statuses = owner.getStatusContainer();
+        boolean frozen = statuses.has(StatusType.FREEZE) && statuses.get(StatusType.FREEZE).blocksCasting();
         for (Map.Entry<StatusType, Supplier<StatusVisual>> reg : REGISTRY.entrySet()) {
             StatusType type = reg.getKey();
-            boolean active = owner.isAlive() && owner.getStatusContainer().has(type);
+            boolean active = owner.isAlive() && statuses.has(type)
+                && (!frozen || type == StatusType.FREEZE)
+                && (type != StatusType.COMBUSTION || !statuses.has(StatusType.STUN));
             StatusVisual v = live.get(type);
             if (active && v == null) {
                 v = reg.getValue().get();
@@ -47,9 +63,13 @@ public final class StatusFx {
         }
         for (Iterator<StatusVisual> it = live.values().iterator(); it.hasNext(); ) {
             StatusVisual v = it.next();
-            v.update(delta, owner);
+            if (!v.isDone()) v.update(delta, owner);
             if (v.isDone()) it.remove();
         }
+    }
+
+    public void drawFrost(RenderContext rc, TextureRegion frame, float x, float y, float size, float unit) {
+        if (live.get(StatusType.FREEZE) instanceof FreezeVisual frost) frost.draw(rc, frame, x, y, size, unit);
     }
 
     /** Sprite color for the owner's billboard draw: white at {@code alpha},

@@ -13,6 +13,7 @@ import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.skills.slots.SkillSlots;
 import com.silverignis.skills.slots.SlotKey;
 import com.silverignis.systems.ai.EnemyAi;
+import com.silverignis.systems.ai.EnemyIntent;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.DamageSystem;
 import com.silverignis.systems.combat.Trigger;
@@ -126,6 +127,7 @@ public final class Encounter {
         combatSystem.tickStatuses(delta);
         combatSystem.tickPanels(delta);
         combatSystem.update(delta);
+        for (EnemyAi ai : enemyAis) ai.cancelIfInvalid();
 
         advanceAction(battleState.player);
         for(Enemy e : battleState.enemies) advanceAction(e);
@@ -192,6 +194,10 @@ public final class Encounter {
 
     public void collectCoveredTiles(SkillInstance.TileSink sink) {
         combatSystem.collectCoveredTiles(sink);
+    }
+
+    public void collectEnemyWarnings(EnemyIntent.Sink sink) {
+        for (EnemyAi ai : enemyAis) ai.collectWarning(sink);
     }
 
     /** Battle-end cleanup: cancel every running skill so its visuals free themselves. */

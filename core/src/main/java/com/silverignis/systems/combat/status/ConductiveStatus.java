@@ -37,7 +37,7 @@ public class ConductiveStatus extends Status {
         if (!primed) return;
         remaining = 0f;
         int col = owner.getCol(), row = owner.getRow();
-        dmg.apply(new DamageEvent(null, owner, BONUS_DMG, DamageEvent.Source.STATUS, null));
+        dmg.apply(DamageEvent.fromStatus(owner, BONUS_DMG, type));
         battlefield.setPanel(col, row, Battlefield.PanelType.LIGHTNING);
         Vfx.conductiveZap().play(particles,
             Anchor.at(Battlefield.floorX(col), 0.4f, Battlefield.floorZ(row)),

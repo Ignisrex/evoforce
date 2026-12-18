@@ -9,6 +9,8 @@ public enum Trigger {
     ON_KILL,
     ON_TICK,
     ON_MOVE,
+    ON_GRAVITY_CONSUMED,
+    ON_SAP_TICK,
     ON_SKILL_RESOLVED,
     ON_BLOCK,
     ON_PARRY

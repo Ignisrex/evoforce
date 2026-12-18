@@ -2,8 +2,6 @@ package com.silverignis.entities;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 import com.silverignis.animation.AnimController;
@@ -37,7 +35,6 @@ public class Enemy implements Combatant, SceneRenderable {
     public float visualHeight = 0f;
 
     private final Caster      caster   = new Caster(Team.ENEMY);
-    private final GlyphLayout hpLayout   = new GlyphLayout();
     private final Color       spriteTint = new Color();
 
     public Enemy(int col, int row, AnimSet animSet, Stats stats) {
@@ -89,7 +86,7 @@ public class Enemy implements Combatant, SceneRenderable {
         // delta would drag the move tween and death fade with it.
         caster.tickDeck(delta * statusContainer.recoveryFactor() / ENEMY_TURN_SECONDS);
         gridMovement.update(delta);
-        if (!actions.inHitstop()) animController.update(delta);
+        animController.update(delta, actions.inHitstop());
     }
 
     /** Shadow ellipse drawn at ground position before the sprite pass. */
@@ -125,19 +122,7 @@ public class Enemy implements Combatant, SceneRenderable {
             rc.batch.draw(frame, x, y, size, size);
         }
         rc.batch.setColor(Color.WHITE);
-    }
-
-    private void renderHpLabel(RenderContext rc) {
-        BitmapFont font = rc.font;
-        hpLayout.setText(font, Integer.toString(health.getCurrent()));
-        Vector2 p = rc.tileWorld(getVisualCol(rc.lag()), getVisualRow(rc.lag()));
-        float x = p.x - hpLayout.width * 0.5f;
-        float y = p.y - 0.05f;
-        float alpha = isDying() ? animController.getRenderAlpha() : 1f;
-        Color prev = font.getColor().cpy();
-        font.setColor(1f, 1f, 1f, alpha);
-        font.draw(rc.batch, hpLayout, x, y);
-        font.setColor(prev);
+        statusFx.drawFrost(rc, frame, x, y, size, pw);
     }
 
     @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
@@ -148,17 +133,6 @@ public class Enemy implements Combatant, SceneRenderable {
             @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
             @Override public RenderLayer layer() { return RenderLayer.GROUND; }
             @Override public void render(RenderContext rc) { renderShadow(rc, shadowTex); }
-        };
-    }
-
-    public SceneRenderable hpLabelView() {
-        return new SceneRenderable() {
-            @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
-            @Override public RenderLayer layer() { return RenderLayer.OVERLAY; }
-            @Override public void render(RenderContext rc) {
-                if (isDead()) return;
-                renderHpLabel(rc);
-            }
         };
     }
 }

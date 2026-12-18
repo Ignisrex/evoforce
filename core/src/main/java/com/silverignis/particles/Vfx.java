@@ -16,6 +16,39 @@ public final class Vfx {
     private static GameAssets assets;
     public static void init(GameAssets a) { assets = a; }
 
+    public static EffectDef sapTick() {
+        return EffectDef.effect().emitter(e -> e.burst(5, .035f).atBody()
+            .jitter(.17f, .08f, .08f).speed(range(.9f, 1.5f)).spread(22f)
+            .life(range(.17f, .24f)).size(range(.08f, .12f)).texture(assets.circle(1))
+            .sizeOverLife(Interpolation.pow2In, 0f)
+            .colorOverLife(Interpolation.linear, Color.GOLD, Color.OLIVE)).build();
+    }
+
+    public static EffectDef burnTick() {
+        return EffectDef.effect().emitter(e -> e.burst(4, .025f).atBody()
+            .jitter(.22f, .18f, .06f).speed(range(.7f, 1.3f)).spread(28f)
+            .life(range(.09f, .13f)).size(range(.18f, .29f))
+            .textures(assets.flame(1), assets.flame(3), assets.flame(5))
+            .sizeOverLife(Interpolation.pow2In, 0f)
+            .colorOverLife(Interpolation.linear, Color.ORANGE, Color.SCARLET)).build();
+    }
+
+    public static EffectDef venomTick() {
+        return EffectDef.effect().emitter(e -> e.burst(7, .035f).atBody()
+            .jitter(.19f, .18f, .06f).speed(range(1f, 2.3f)).spread(180f).stretch(.17f)
+            .life(range(.15f, .22f)).size(range(.09f, .15f)).texture(assets.star(4)).alphaBlend()
+            .sizeOverLife(Interpolation.pow2In, 0f)
+            .colorOverLife(Interpolation.linear, Color.valueOf("B0D93E"), Color.valueOf("9D23E4"))).build();
+    }
+
+    public static EffectDef frostbiteTick() {
+        return EffectDef.effect().emitter(e -> e.burst(7, .035f)
+            .jitter(.2f, .03f, .1f).speed(range(.8f, 1.9f)).spread(58f).accel(0f, -8f, 0f)
+            .life(range(.13f, .23f)).size(range(.07f, .12f)).texture(assets.star(4))
+            .sizeOverLife(Interpolation.pow2In, 0f)
+            .colorOverLife(Interpolation.linear, Color.WHITE, Color.SKY)).build();
+    }
+
     public static EffectDef naturePollen() {
         return EffectDef.effect()
             .emitter(e -> e.continuous(.72f)
@@ -866,44 +899,20 @@ Color green = new Color(0.5f, 1f, 0.6f, 1f);
         };
     }
 
-    /** Small smolder riding a burning combatant — flames licking the body plus
-     *  stray embers. Continuous: the status visual's handle stops it on expiry. */
-    public static EffectDef burnSmolder() {
-        Color orange = new Color(1f, 0.6f, 0.25f, 1f);
-        Color red    = new Color(1f, 0.35f, 0.2f, 1f);
-        return EffectDef.effect()
-            .emitter(e -> e
-                .continuous(8f)
-                .followAnchor()
-                .speed(range(0.1f, 0.3f)).life(range(0.35f, 0.6f)).size(range(0.18f, 0.3f)).spread(25f)
-                .atBody()
-                .jitter(0.25f, 0.3f, 0.1f)
-                .drift(0f, 0.7f, 0f)
-                .textures(
-                    assets.flame(1), assets.flame(2), assets.flame(3),
-                    assets.flame(4), assets.flame(5), assets.flame(6))
-                .sizeOverLife(Interpolation.pow2In, 0f)
-                .colorOverLife(Interpolation.linear, orange, red))
-            .emitter(e -> e
-                .continuous(5f)
-                .followAnchor()
-                .speed(range(0.3f, 0.7f)).life(range(0.4f, 0.7f)).size(range(0.06f, 0.12f)).spread(35f)
-                .atBody()
-                .jitter(0.25f, 0.25f, 0.1f)
-                .drift(0f, 1.0f, 0f)
-                .texture(assets.star(8))
-                .sizeOverLife(Interpolation.pow2In, 0f)
-                .colorOverLife(Interpolation.linear, orange, red))
-            .build();
+    /** A single primer ember, extinguished by expiry or detonation. */
+    public static EffectDef combustionEmber() {
+        return EffectDef.effect().emitter(e -> e.continuous(5f).followAnchor().atBody()
+            .speed(.28f).spread(20f).life(.27f).size(.14f).texture(assets.star(8))
+            .sizeOverLife(Interpolation.pow2In, 0f)
+            .colorOverLife(Interpolation.linear, Color.GOLD, Color.SCARLET)).build();
     }
 
-    /** Static charge crawling over a conductive body — short spark blinks all
-     *  over the sprite. Continuous: the status visual's handle stops it. */
-    public static EffectDef conductiveStatic() {
+    /** Intermittent electrical sparks while stunned. */
+    public static EffectDef stunStatic() {
         Color bolt = new Color(1f, 0.95f, 0.45f, 1f);
         return EffectDef.effect()
             .emitter(e -> e
-                .continuous(7f)
+                .continuous(14f)
                 .followAnchor()
                 .atBody()
                 .jitter(0.28f, 0.35f, 0.12f)
@@ -916,17 +925,13 @@ Color green = new Color(0.5f, 1f, 0.6f, 1f);
             .build();
     }
 
-    /** Gravity dragging a body down — thin violet streaks in the sprite's bottom
-     *  third, each falling to the floor and respawning at a new height, so the
-     *  pull reads as constant. Continuous: the status visual's handle stops it,
-     *  and the sub-half-second particle life means it vanishes almost instantly
-     *  when the status is consumed. */
+    /** Brief downward pull when Gravity consumes a movement attempt. */
     public static EffectDef gravityStreaks() {
         Color violet = new Color(0.6f, 0.35f, 0.95f, 0.9f);
         Color deep   = new Color(0.4f, 0.2f, 0.7f, 0.9f);
         return EffectDef.effect()
             .emitter(e -> e
-                .continuous(14f)
+                .burst(7, .045f)
                 .followAnchor()
                 .offset(0f, 0.22f, 0f)
                 .jitter(0.28f, 0.08f, 0.1f)
@@ -971,20 +976,20 @@ Color green = new Color(0.5f, 1f, 0.6f, 1f);
         return EffectDef.effect()
             // 1. Flash — hottest, biggest, dies first.
             .emitter(e -> e
-                .burst(1).speed(0f).life(0.12f).size(0.9f)
+                .burst(1).speed(0f).life(0.14f).size(1.15f)
                 .texture(assets.flare(1))
                 .sizeOverLife(Interpolation.pow2Out, 2.2f)
                 .color(Color.WHITE))
             // 2. Shockwave ring, gone almost as fast.
             .emitter(e -> e
-                .burst(1).speed(0f).life(0.25f).size(0.5f)
+                .burst(1).speed(0f).life(0.29f).size(0.71f)
                 .texture(assets.circle(1))
                 .sizeOverLife(Interpolation.pow2Out, 3f)
                 .colorOverLife(Interpolation.linear, Color.WHITE, orange))
             // 3. Fireball — flame mass shoved outward, easing as it cools.
             .emitter(e -> e
-                .burst(7, 0.03f)
-                .speed(range(0.4f, 1.1f)).life(range(0.25f, 0.45f)).size(range(0.3f, 0.5f)).spread(180f)
+                .burst(10, 0.03f)
+                .speed(range(1.15f, 2.25f)).life(range(0.25f, 0.45f)).size(range(0.38f, 0.6f)).spread(180f)
                 .jitter(0.1f, 0.15f, 0.1f)
                 .drag(2f)
                 .textures(
@@ -1014,16 +1019,15 @@ Color green = new Color(0.5f, 1f, 0.6f, 1f);
             .build();
     }
 
-    /** Sick green bubbles floating off a poisoned body, swelling then gone.
-     *  Continuous: the status visual's handle stops it on expiry. */
+    /** Short violet bubbles on a resolved poison tick. */
     public static EffectDef poisonBubbles() {
-        Color bright = new Color(0.5f, 0.95f, 0.4f, 0.9f);
-        Color murk   = new Color(0.25f, 0.55f, 0.2f, 0f);
+        Color bright = new Color(0.86f, 0.45f, 1f, 0.9f);
+        Color murk   = new Color(0.48f, 0.09f, 0.78f, 0f);
         return EffectDef.effect()
             .emitter(e -> e
-                .continuous(6f)
+                .burst(6, .035f)
                 .followAnchor()
-                .speed(range(0.05f, 0.15f)).life(range(0.6f, 1.0f)).size(range(0.06f, 0.14f)).spread(20f)
+                .speed(range(0.05f, 0.15f)).life(range(.16f, .26f)).size(range(0.06f, 0.14f)).spread(20f)
                 .atBody()
                 .jitter(0.25f, 0.35f, 0.1f)
                 .drift(0f, 0.45f, 0f)

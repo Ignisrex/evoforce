@@ -66,7 +66,7 @@ public final class Skill {
         this.manaCost = b.manaCost;
         this.debt = b.debt;
         this.condition = b.condition;
-        this.frames = b.frames != null ? b.frames : FrameData.defaultFor(shape);
+        this.frames = b.frames != null ? b.frames : FrameData.defaultFor(shape, isLob());
         HitData base = HitData.defaultFor(shape, isLob());
         this.hit = b.hit != null ? new HitData(b.hit[0], b.hit[1], base.freezesCaster()) : base;
         this.instanceFactory = b.instanceFactory;

@@ -5,6 +5,7 @@ import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.assets.loaders.TextureLoader;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
+import com.silverignis.systems.combat.StatusType;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -139,7 +140,23 @@ public final class GameAssets implements Disposable {
     private final EnumMap<Monster, EnumMap<Team, AnimSet>> animSets = new EnumMap<>(Monster.class);
     private TextureRegion avatarRegion;
 
+    public static final String SELECT_READY = "audio/select-ready.wav";
+    public static final String MANA_FULL = "audio/mana-full.wav";
+
+    private final java.util.EnumMap<StatusType, Texture> statusIcons = new java.util.EnumMap<>(StatusType.class);
+
+    private static String statusPath(StatusType type) {
+        return "status/icons/" + type.name().toLowerCase(java.util.Locale.ROOT) + ".png";
+    }
+
+    public Texture statusIcon(StatusType type) {
+        return statusIcons.computeIfAbsent(type, t -> mgr.get(statusPath(t), Texture.class));
+    }
+
     public void queueLoad() {
+        for (StatusType type : StatusType.values()) mgr.load(statusPath(type), Texture.class);
+        mgr.load(SELECT_READY, Sound.class);
+        mgr.load(MANA_FULL, Sound.class);
         TextureLoader.TextureParameter tiledParams = new TextureLoader.TextureParameter();
         tiledParams.genMipMaps = true;
         mgr.load(CAVE_WALL, Texture.class, tiledParams);
@@ -219,6 +236,21 @@ public final class GameAssets implements Disposable {
     }
 
     public Texture texture(String path) { return mgr.get(path, Texture.class); }
+    // One voice for both thresholds. The manager retains ownership of the samples.
+    private Sound selectionCue;
+
+    public void playSelectionCue(boolean full) {
+        stopSelectionCue();
+        selectionCue = sound(full ? MANA_FULL : SELECT_READY);
+        selectionCue.play();
+    }
+
+    public void stopSelectionCue() {
+        if (selectionCue == null) return;
+        selectionCue.stop();
+        selectionCue = null;
+    }
+
     public Sound   sound(String path)   { return mgr.get(path, Sound.class); }
     public Music   music(String path)   { return mgr.get(path, Music.class); }
 
@@ -248,6 +280,8 @@ public final class GameAssets implements Disposable {
 
     @Override
     public void dispose() {
+        stopSelectionCue();
+        statusIcons.clear();
         mgr.dispose();
     }
 

@@ -80,12 +80,13 @@ public class SkillSelectOverlay {
     private static final Color TEXT      = UiTheme.TEXT;
     private static final Color TEXT_DIM  = UiTheme.TEXT_DIM;
     private static final Color OUTLINE   = UiTheme.OUTLINE;
+    private static final Color STATBOX   = UiTheme.STATBOX;
+    private static final float STAT_BOX_H = 0.72f, STAT_BOX_GAP = 0.15f;
     private static final Color OUTLINE_V = UiTheme.OUTLINE_V;
     private static final Color PANEL     = UiTheme.PANEL;
     private static final Color CARD      = UiTheme.CARD;
     private static final Color CARD_HI   = UiTheme.CARD_HI;
     private static final Color SURF_LOW  = UiTheme.SURF_LOW;
-    private static final Color STATBOX   = UiTheme.STATBOX;
     private static final Color DIM       = UiTheme.DIM;
 
     private static final Color CYAN_45      = UiTheme.CYAN_45;
@@ -103,9 +104,6 @@ public class SkillSelectOverlay {
     private static final float OPERATOR_X = StagingHeader.X, OPERATOR_TOP = StagingHeader.TOP;
     private static final float OPERATOR_W = StagingHeader.SIDE, OPERATOR_H = StagingHeader.HEIGHT;
     private static final float DETAIL_IMAGE_HEIGHT = 0.63f;
-    // Glossary side cards sit between the detail panel and the execution stacks.
-    private static final float GLOSS_PAD = PANEL_PAD * 0.6f;
-    private static final float STAT_BOX_H = 0.72f, STAT_BOX_GAP = 0.15f;
     private static final float CURSOR_INSET = 0.05f, CURSOR_GLIDE_DUR = 0.095f;
     private static final float SHOW_DUR = 0.22f;                    // fade-in on open
     private static final float HIDE_DUR = 0.18f, HIDE_SINK = 0.25f; // fade + sink on close
@@ -119,14 +117,12 @@ public class SkillSelectOverlay {
     private final Group hud = new Group();
     private final StagingHeader header;
     private final StagingHand tray;
-    private final Group detail = new Group(), glossary = new Group();
+    private final Group detail = new Group();
     private final StagingStacks stacks;
     private final Group dialogs = new Group();
     private int revision = -1;
     private Skill shownSkill;
     private Zone shownZone;
-    private List<Glossary.Term> detailTerms = List.of();
-    private boolean inspecting;
     private Preview shownPrice;
     private InputDevice shownDevice;
     private Modal shownModal;
@@ -139,7 +135,7 @@ public class SkillSelectOverlay {
     private final BitmapFont titleFont, bodyFont, statFont, labelFont, tinyFont;
     private final Label.LabelStyle titleStyle, bodyStyle, statStyle, labelStyle, tinyStyle;
     // Markup-capable views of bodyFont/tinyFont (shared textures; only the BitmapFonts are disposed).
-    private final Font bodyMarkup, tinyMarkup;
+    private final Font bodyMarkup, tinyMarkup, detailMarkup;
     private final BezelDrawable glassBg, glossBg, statBoxBg;
 
     // Menu particles: screen-space engine drawn between the panels and the cursor.
@@ -178,6 +174,9 @@ public class SkillSelectOverlay {
         statFont  = genFont(monoBold, 22, worldScale);
         labelFont = genFont(monoMed,  16, worldScale);
         tinyFont  = genFont(monoBold, 16, worldScale);
+        // Bound the height of wrapped prose on smaller screens, sharing the body atlas.
+        float proseScale = Math.min(1f, viewport.getWorldHeight() / (960f * worldScale));
+        detailMarkup = markupFont(bodyFont).scale(proseScale, proseScale);
         grotesk.dispose(); monoBold.dispose(); monoMed.dispose();
         bodyMarkup = markupFont(bodyFont);
         tinyMarkup = markupFont(tinyFont);
@@ -207,7 +206,7 @@ public class SkillSelectOverlay {
         hud.addActor(header);
         targetPreview = new StagingTargetPreview(roundedRect, pixel, tinyStyle);
         hud.addActor(targetPreview);
-        for (Group layer : List.of(detail, glossary, stacks, tray, transfers, dialogs)) {
+        for (Group layer : List.of(detail, stacks, tray, transfers, dialogs)) {
             layer.setTransform(false);
             hud.addActor(layer);
         }
@@ -340,13 +339,7 @@ public class SkillSelectOverlay {
         }
         boolean modalChanged = edited || shownModal != nav.modal() || shownInspection != inspectionIndex
             || shownChoice != nav.rightChoice();
-        targetPreview.show(!detailFocused && nav.modal() == Modal.NONE ? highlighted : null);
-        boolean inspect = detailFocused && nav.modal() == Modal.NONE;
-        if (selectionChanged || modalChanged || inspect != inspecting) {
-            inspecting = inspect;
-            glossary.clearChildren();
-            if (inspect) buildGlossary(detailTerms);
-        }
+        targetPreview.show(nav.modal() == Modal.NONE ? highlighted : null);
         detail.setVisible(!inspectorOpen);
         stacks.setVisible(!inspectorOpen);
         float stackY = stacks.focus(nav);
@@ -434,7 +427,6 @@ public class SkillSelectOverlay {
         panel.top();
 
         if (s == null) {
-            detailTerms = List.of();
             String prompt = switch (zone) {
                 case OPERATOR -> "OPERATOR TRAITS";
                 case EFFECTS -> "ACTIVE EFFECTS";
@@ -446,7 +438,6 @@ public class SkillSelectOverlay {
         }
 
         SkillDetails info = SkillDetails.describe(s.getDescription(), s.getEffects());
-        detailTerms = info.terms();
         Table heading = newTable();
         Group portrait = new Group();
         Color tint = StagingCard.elementColor(s.getElement());
@@ -474,11 +465,29 @@ public class SkillSelectOverlay {
 
         panel.add(divider()).growX().height(BORDER_THIN).padTop(0.10f).row();
 
-        WorldTextLabel description = markupLabel(Glossary.markup(s.getDescription()), bodyMarkup);
-        panel.add(description).grow().padTop(0.10f).row();
+        WorldTextLabel description = markupLabel(Glossary.markup(s.getDescription()), detailMarkup);
+        float textWidth = DETAIL_W - 2 * PANEL_PAD;
+        description.setWidth(textWidth);
+        panel.add(description).width(textWidth).padTop(0.10f).row();
 
-        for (String status : info.statuses()) {
-            panel.add(label(tinyStyle, status, TEXT)).left().padBottom(0.06f).row();
+        boolean first = true;
+        for (Glossary.Term term : info.terms()) {
+            WorldTextLabel explanation = markupLabel(
+                Glossary.markup(term.name()) + "  " + term.definition(), detailMarkup);
+            explanation.setWidth(textWidth);
+            panel.add(explanation).width(textWidth).padTop(first ? 0.15f : 0.10f).row();
+            first = false;
+        }
+
+        panel.add().expandY().row();
+        if (!info.statuses().isEmpty()) {
+            Label summary = label(tinyStyle, String.join("   ", info.statuses()), TEXT);
+            if (summary.getPrefWidth() <= textWidth) {
+                panel.add(summary).left().padBottom(0.04f).row();
+            } else {
+                for (String status : info.statuses())
+                    panel.add(label(tinyStyle, status, TEXT)).left().padBottom(0.04f).row();
+            }
         }
 
         Table stats = newTable();
@@ -550,24 +559,6 @@ public class SkillSelectOverlay {
                 info.add(markupLabel(Glossary.markup(term.name()) + "  " + term.definition(), tinyMarkup))
                     .growX().padTop(GAP).row();
             }
-        }
-    }
-
-    /** One glass card per glossary term, stacked down from the
-     *  detail panel's top; stops before the tray. */
-    private void buildGlossary(List<Glossary.Term> terms) {
-        float top = BODY_TOP;
-        for (Glossary.Term term : terms) {
-            Table card = glassPanel(glossary, GLOSS_X, 0f, GLOSS_W, 0f, GLOSS_PAD);
-            card.setBackground(glossBg);
-            card.top();
-            card.add(label(labelStyle, term.name().toUpperCase(), GOLD)).left().growX().row();
-            card.add(markupLabel(Glossary.markup(term.definition()), tinyMarkup)).growX().padTop(0.06f);
-            card.validate();
-            float h = card.getPrefHeight();
-            if (top - h < DETAIL_Y) { card.remove(); break; }
-            card.setBounds(GLOSS_X, top - h, GLOSS_W, h);
-            top -= h + GAP;
         }
     }
 

@@ -79,6 +79,7 @@ public class GameScreen implements Screen {
             clock.add(delta);
             while(game.getScreen() == this && currentState == playState && clock.step()) {
                 playState.fixedUpdate(game.input.nextFrame(clock.tick()), FixedStepClock.DT);
+                battleHud.finishTick();
             }
         } else {
             currentState.input(game.input.nextFrame(clock.tick()));
@@ -122,7 +123,7 @@ public class GameScreen implements Screen {
 
     @Override
     public void hide() {
-
+        game.assets.stopSelectionCue();
     }
 
     @Override

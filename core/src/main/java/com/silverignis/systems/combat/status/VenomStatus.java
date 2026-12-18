@@ -24,7 +24,7 @@ public class VenomStatus extends Status {
     @Override
     protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
         if (pendingCasts == 0) return;
-        dmg.apply(new DamageEvent(null, owner, DMG_PER_CAST * pendingCasts, DamageEvent.Source.STATUS, null));
+        dmg.apply(DamageEvent.fromStatus(owner, DMG_PER_CAST * pendingCasts, type));
         pendingCasts = 0;
     }
 

@@ -24,7 +24,7 @@ public class FrostbiteStatus extends Status {
     @Override
     protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
         if (pendingMoves == 0) return;
-        dmg.apply(new DamageEvent(null, owner, DMG_PER_MOVE * pendingMoves, DamageEvent.Source.STATUS, null));
+        dmg.apply(DamageEvent.fromStatus(owner, DMG_PER_MOVE * pendingMoves, type));
         pendingMoves = 0;
     }
 

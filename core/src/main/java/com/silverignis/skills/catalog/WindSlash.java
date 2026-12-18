@@ -21,7 +21,7 @@ public final class WindSlash {
             .manaCost(1)
             .shapeConfig(ProjectileConfig.straight(12.0f))
             .effect(Effect.damage(5))
-            .frames(3, 1, 4)
+            .frames(4, 1, 4)
             .hit(11, 5)
             .build();
     }

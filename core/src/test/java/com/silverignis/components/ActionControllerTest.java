@@ -284,9 +284,34 @@ class ActionControllerTest {
     }
 
     @Test
-    void fullMeterHoldsForExactlyGuardMax() {
+    void fullMeterHoldsForConfiguredDuration() {
         controller.raiseGuard();
-        assertGuardDropsAfterExactly(ActionController.GUARD_MAX);
+        assertGuardDropsAfterExactly(ActionController.GUARD_HOLD_TICKS);
+        assertEquals(0f, controller.guardRatio());
+    }
+
+    @Test
+    void guardBreaksAtTwoSecondsAndRechargesInSeventyFiveTicks() {
+        assertTrue(controller.raiseGuard());
+        for (int i = 0; i < 119; i++) controller.advance();
+        assertTrue(controller.isGuarding());
+        controller.advance();
+        assertFalse(controller.isGuarding());
+        assertEquals(1, controller.guardBreaks());
+        assertEquals(0f, controller.guardRatio());
+        for (int i = 0; i < 74; i++) controller.advance();
+        assertEquals(74f / 75f, controller.guardRatio());
+        controller.advance();
+        assertEquals(1f, controller.guardRatio());
+    }
+
+    @Test
+    void oneTickOfRechargeSupportsTwoTicksWithoutUnderflow() {
+        controller.raiseGuard();
+        for (int i = 0; i < ActionController.GUARD_HOLD_TICKS; i++) controller.advance();
+        for (int i = 0; i <= ActionController.GUARD_BREAK_LOCKOUT; i++) controller.advance();
+        assertTrue(controller.raiseGuard());
+        assertGuardDropsAfterExactly(2);
         assertEquals(0f, controller.guardRatio());
     }
 
@@ -297,7 +322,7 @@ class ActionControllerTest {
         controller.dropGuard();
         for (int i = 0; i < ActionController.GUARD_LOCKOUT; i++) controller.advance();
         assertTrue(controller.raiseGuard());
-        assertGuardDropsAfterExactly(ActionController.GUARD_MAX - 60);
+        assertGuardDropsAfterExactly(ActionController.GUARD_HOLD_TICKS - 60);
     }
 
     @Test
@@ -325,11 +350,11 @@ class ActionControllerTest {
         controller.raiseGuard();
         for (int i = 0; i < 30; i++) controller.advance();
         controller.dropGuard();
-        float drained = (ActionController.GUARD_MAX - 30) / (float) ActionController.GUARD_MAX;
+        float drained = (ActionController.GUARD_HOLD_TICKS - 30) / (float) ActionController.GUARD_HOLD_TICKS;
         for (int i = 0; i < ActionController.GUARD_LOCKOUT; i++) controller.advance();
         assertEquals(drained, controller.guardRatio());
         controller.advance();
-        assertEquals((ActionController.GUARD_MAX - 30 + ActionController.GUARD_REGEN) / (float) ActionController.GUARD_MAX, controller.guardRatio());
+        assertEquals(drained + 1f / ActionController.GUARD_REFILL_TICKS, controller.guardRatio(), 0.000001f);
     }
 
     @Test
@@ -345,7 +370,7 @@ class ActionControllerTest {
     @Test
     void emptyingTheMeterUsesTheLongerLockout() {
         controller.raiseGuard();
-        for (int i = 0; i < ActionController.GUARD_MAX; i++) controller.advance();
+        for (int i = 0; i < ActionController.GUARD_HOLD_TICKS; i++) controller.advance();
         for (int i = 0; i < ActionController.GUARD_BREAK_LOCKOUT; i++) {
             assertTrue(controller.guardLocked(), "tick " + i);
             controller.advance();

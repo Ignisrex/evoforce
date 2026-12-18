@@ -123,6 +123,7 @@ public class Main extends Game {
     }
 
     public void dispose(){
+        assets.stopSelectionCue();
         rendering.dispose();
         if(session != null) session.dispose();
         batch.dispose();
@@ -153,7 +154,7 @@ public class Main extends Game {
 
     @Override
     public void pause() {
-        // Invoked when your application is paused.
+        assets.stopSelectionCue();
     }
 
     @Override

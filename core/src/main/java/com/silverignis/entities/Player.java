@@ -33,6 +33,7 @@ public class Player implements Combatant, SceneRenderable {
 
     public float visualHeight = 0f;
 
+    private final ManaPulse manaPulse = new ManaPulse();
     private final Color spriteTint = new Color();
 
     public Player(int col, int row, AnimSet animSet, Caster caster, Stats stats) {
@@ -82,11 +83,15 @@ public class Player implements Combatant, SceneRenderable {
     public void update(float delta) {
         caster.update(delta);
         gridMovement.update(delta);
-        if (!actions.inHitstop()) animController.update(delta);
+        animController.update(delta, actions.inHitstop());
     }
 
     /** Depth-sorts by the *visual* row so a mid-step entity sorts where it looks. */
     @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
+    public void updateManaPulse(ManaPool mana, float delta) {
+        manaPulse.update(mana, delta);
+    }
+
     @Override public RenderLayer layer() { return RenderLayer.BILLBOARD; }
 
     @Override
@@ -105,10 +110,13 @@ public class Player implements Combatant, SceneRenderable {
         float flash = animController.hurtFlash();
         if (flash > 0f) {
             rc.skillShaders.drawWhiteOut(rc.batch, frame, x, y, size, size, flash);
+        } else if (manaPulse.strength() > 0f) {
+            rc.skillShaders.drawManaPulse(rc.batch, frame, x, y, size, manaPulse.strength());
         } else {
             rc.batch.draw(frame, x, y, size, size);
         }
         rc.batch.setColor(Color.WHITE);
+        statusFx.drawFrost(rc, frame, x, y, size, pw);
     }
 
     private void renderShadow(RenderContext rc, Texture shadowTex) {

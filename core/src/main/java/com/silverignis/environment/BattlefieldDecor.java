@@ -2,6 +2,9 @@ package com.silverignis.environment;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Camera;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.silverignis.render.RenderContext;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g3d.model.MeshPart;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
@@ -19,6 +22,9 @@ public final class BattlefieldDecor implements Disposable {
     private final MeshPart panel;
     private final ShaderProgram shader;
     private final float[][] glow = new float[Battlefield.COLS][Battlefield.ROWS];
+
+    private final float[][] warning = new float[Battlefield.COLS][Battlefield.ROWS];
+    private final float[] quad = new float[20];
 
     public BattlefieldDecor(Battlefield battlefield) {
         this.battlefield = battlefield;
@@ -40,6 +46,7 @@ public final class BattlefieldDecor implements Disposable {
     }
 
     public void update(float delta) {
+        for (float[] column : warning) java.util.Arrays.fill(column, 0f);
         float decay = DECAY_PER_SEC * delta;
         for (float[] column : glow) {
             for (int r = 0; r < column.length; r++) {
@@ -60,11 +67,40 @@ public final class BattlefieldDecor implements Disposable {
         for (int c = 0; c < Battlefield.COLS; c++) {
             float side = battlefield.isPlayerSide(c) ? 0f : 1f;
             for (int r = 0; r < Battlefield.ROWS; r++) {
-                shader.setUniformf("u_cell", Battlefield.floorX(c), Battlefield.floorZ(r), side, glow[c][r]);
+                shader.setUniformf("u_cell", Battlefield.floorX(c), Battlefield.floorZ(r), side, warning[c][r] > 0f ? 0f : glow[c][r]);
                 panel.render(shader, false);
             }
         }
         panel.mesh.unbind(shader);
+    }
+
+    public void warn(int col, int row, float strength) {
+        if (col < 0 || col >= Battlefield.COLS || row < 0 || row >= Battlefield.ROWS) return;
+        warning[col][row] = Math.max(warning[col][row], strength);
+    }
+
+    /** Above elemental surfaces, below actors. Project each corner to follow the panel perspective. */
+    public void renderWarnings(RenderContext rc, Texture pixel) {
+        for (int c = 0; c < Battlefield.COLS; c++) {
+            for (int r = 0; r < Battlefield.ROWS; r++) {
+                float t = warning[c][r];
+                if (t <= 0f) continue;
+                float color = Color.toFloatBits(1f, 0.286f + 0.11f * t, 0.208f + 0.043f * t, 0.74f * t);
+                corner(rc, 0, c - .47f, r - .46f, color);
+                corner(rc, 5, c - .47f, r + .46f, color);
+                corner(rc, 10, c + .47f, r + .46f, color);
+                corner(rc, 15, c + .47f, r - .46f, color);
+                rc.batch.draw(pixel, quad, 0, quad.length);
+            }
+        }
+    }
+
+    private void corner(RenderContext rc, int offset, float col, float row, float color) {
+        var point = rc.tileWorld(col, row);
+        quad[offset] = point.x;
+        quad[offset + 1] = point.y;
+        quad[offset + 2] = color;
+        quad[offset + 3] = quad[offset + 4] = 0.5f;
     }
 
     @Override public void dispose() {

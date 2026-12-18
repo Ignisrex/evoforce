@@ -21,8 +21,8 @@ Follows `EvoForce_Hitstun_Links_Design.md` and `EvoForce_Continuous_Beams_Design
 | Constant | Value | Meaning |
 |---|---|---|
 | `PARRY_WINDOW` | 12 | Frames after a raise (or the last parry) in which a hit is parried |
-| `GUARD_MAX` | 180 | Meter size; drains 1 per frame, so 3 s of hold |
-| `GUARD_REGEN` | 3 | Meter refilled per frame while down; empty to full in 1 s |
+| `GUARD_HOLD_TICKS` | 120 | Full guard lasts 2 s |
+| `GUARD_REFILL_TICKS` | 75 | Empty to full in 1.25 s |
 | `GUARD_LOCKOUT` | 0 (was 10) | Frames after a drop with no re-raise and no refill. Off for playtesting |
 | `GUARD_BREAK_LOCKOUT` | 0 (was 40) | The same after the meter empties. Off for playtesting |
 | `PARRY_STOP` | 8 | Hitstop frames on a parry |
@@ -50,17 +50,20 @@ parry should be a read on a human; action games against AI sit near 12 frames (2
 | Player input, press buffer, hold rules | `screens/state/PlayState.holdGuard` |
 | Barrier drawing, block ripple, parry flash | `entities/GuardFx` + `skills/shaders/guard.frag` |
 | Gather motes | `particles/Vfx.guardGather` |
-| Guard bar | `ui/GuardBarHud` |
+| Guard bar | `ui/battle/GuardBarHud` |
 
 The controller stores nothing visual. `GuardFx` learns about hits from the two triggers and
-keeps its own render-side timers.
+keeps its own render-side timers. It reads guardRatio for barrier fractures at
+half meter and a warm pulse at a quarter. A change in guardBreaks triggers
+shards and a 120 ms battlefield shake. Voluntary release stays quiet.
+A parry adds a contact flash, ring and sparks that finish after release.
 
 ## Open after playtesting
 
 - Whether the lockouts come back, and at what length. Without them, tapping block gives a fresh
   parry window on every press.
-- Whether holding block needs a stronger cost now that the meter is 3 s up and 1 s to refill.
-- Barrier size, pixel scale, ripple and flash strength, which were tuned without seeing them in play.
+- Whether holding block needs a stronger cost now that the meter is 2 s up and 1.25 s to refill.
+- Barrier size, rim contrast, ripple and flash strength, especially over bright terrain.
 
 ## Deferred
 

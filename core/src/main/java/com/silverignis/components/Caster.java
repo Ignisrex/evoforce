@@ -33,8 +33,9 @@ public class Caster {
     private Skill basicAttack;
 
     /* Universal real-time basic attack rate; deck cooldowns count turns instead. */
-    public static final float BASIC_ATTACK_COOLDOWN = 0.5f;
-    private float basicAttackRemaining;
+    public static final float BASIC_ATTACK_COOLDOWN = 0.75f;
+    // Use double precision to avoid adding a tick through accumulated float error.
+    private double basicAttackRemaining;
 
     public record LoadedSkill(Skill skill, SlotKey from) { }
 
@@ -71,7 +72,7 @@ public class Caster {
         return skill == basicAttack ? basicAttackRemaining > 0f : deck.isOnCooldown(skill);
     }
 
-    public float basicAttackRemaining() { return basicAttackRemaining; }
+    public float basicAttackRemaining() { return (float) basicAttackRemaining; }
 
     public void loadSkill(Skill skill, SlotKey from) {
         this.loadedSkills.add(new LoadedSkill(skill, from));

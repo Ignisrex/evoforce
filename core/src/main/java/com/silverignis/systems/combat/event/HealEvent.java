@@ -7,6 +7,9 @@ public final class HealEvent {
     public final Combatant target;
     public  int amount;
 
+    /** Actual HP restored after clamping, before reactive triggers. */
+    public int resolved;
+
     public HealEvent(Combatant target, int amount){
         this.target = target;
         this.amount = amount;

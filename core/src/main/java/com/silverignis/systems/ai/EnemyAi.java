@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.silverignis.components.Direction;
 import com.silverignis.skills.ProjectileConfig;
 import com.silverignis.skills.Skill;
+import com.silverignis.skills.SkillTargeting;
 import com.silverignis.systems.BattleState;
 import com.silverignis.systems.MovementSystem;
 import com.silverignis.systems.combat.Combatant;
@@ -32,6 +33,8 @@ public final class EnemyAi {
 
     private final Combatant combatant;
 
+    private EnemyIntent intent;
+    private int warningTicks;
     private float moveTimer;
     private float moveInterval;
     private float attackTimer;
@@ -45,13 +48,41 @@ public final class EnemyAi {
 
     public Combatant getCombatant() { return combatant; }
 
-    /**
-     * @param fire attempts the cast and reports whether it actually happened.
-     *             The throttle only resets on a real cast, so a refused action
-     *             is retried next frame instead of costing a turn.
-     */
+    public void collectWarning(EnemyIntent.Sink sink) {
+        if (intent != null) EnemyIntent.emit(intent.pattern(), warningTicks, sink);
+    }
+
+    // Also checked after combat resolution so a hit on the last warning tick wins.
+    public boolean cancelIfInvalid() {
+        if (intent == null || (combatant.getCol() == intent.col() && combatant.getRow() == intent.row()
+            && combatant.isAlive() && combatant.canUse(intent.skill()))) return false;
+        resetAttack();
+        return true;
+    }
+
     public void update(float delta, BattleState battle, MovementSystem movement, Predicate<Skill> fire) {
-        if (!combatant.isAlive()) return;
+        if (cancelIfInvalid() || !combatant.isAlive()) return;
+        if (intent != null) {
+            if (++warningTicks > EnemyIntent.DURATION) {
+                fire.test(intent.skill());
+                resetAttack();
+            }
+            return;
+        }
+
+        attackTimer += delta;
+        if (attackTimer >= attackInterval && combatant.getGridMovement().stepProgress() >= 1f) {
+            Skill chosen = pickAction(battle);
+            if (chosen != null && combatant.canUse(chosen)) {
+                if (chosen.getShape() == Skill.Shape.AURA) {
+                    if (fire.test(chosen)) resetAttack();
+                } else {
+                    int col = combatant.getCol(), row = combatant.getRow();
+                    intent = new EnemyIntent(chosen, col, row, SkillTargeting.resolve(chosen, col, row, FACING));
+                }
+                return;
+            }
+        }
 
         // No status pre-check: tryGridStep owns the movement gate and refuses
         // on its own, so duplicating it here would only let the two disagree.
@@ -61,14 +92,11 @@ public final class EnemyAi {
             moveInterval = MathUtils.random(MIN_MOVE_INTERVAL, MAX_MOVE_INTERVAL);
             movement.tryGridStep(combatant, Direction.values()[MathUtils.random(3)]);
         }
+    }
 
-        attackTimer += delta;
-        if (attackTimer < attackInterval) return;
-
-        Skill chosen = pickAction(battle);
-        if (chosen == null) return;
-        if (!fire.test(chosen)) return;   // gate refused — keep the timer hot
-
+    private void resetAttack() {
+        intent = null;
+        warningTicks = 0;
         attackTimer = 0f;
         attackInterval = MathUtils.random(MIN_ATTACK_INTERVAL, MAX_ATTACK_INTERVAL);
     }

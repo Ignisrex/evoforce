@@ -22,7 +22,7 @@ import static com.silverignis.ui.theme.UiTheme.*;
 public final class StagingTargetPreview extends Group {
     private static final int COL = Battlefield.COLS / 2 - 2, ROW = Battlefield.ROWS / 2;
     private static final float H = 2.66f, STEP = 0.325f, CELL = STEP - 0.0375f;
-    private static final float CENTER = GLOSS_W / 2;
+    private static final float CENTER = PREVIEW_W / 2;
     private static final Color HOME = rgb(0x25, 0x39, 0x50), AWAY = rgb(0x47, 0x2b, 0x36);
     private static final Direction[] RAYS = Direction.values();
     private final Texture pixel;
@@ -35,9 +35,9 @@ public final class StagingTargetPreview extends Group {
 
     public StagingTargetPreview(RoundedRectShader shader, Texture pixel, Label.LabelStyle font) {
         this.pixel = pixel;
-        setBounds(GLOSS_X, BODY_TOP - H, GLOSS_W, H);
+        setBounds(PREVIEW_X, BODY_TOP - H, PREVIEW_W, H);
         Bezel panel = new Bezel(shader).fill(GLOSS).border(CYAN_45, BORDER).radius(CORNER_RADIUS);
-        panel.setSize(GLOSS_W, H);
+        panel.setSize(PREVIEW_W, H);
         addActor(panel);
         label(font, "TARGET PATTERN", CYAN_HI, H - 0.44f);
         caption = label(font, "", TEXT, 0.10f);
@@ -48,7 +48,7 @@ public final class StagingTargetPreview extends Group {
         Label label = new Label(text, font);
         label.setColor(color);
         label.setAlignment(Align.center);
-        label.setBounds(0, y, GLOSS_W, 0.34f);
+        label.setBounds(0, y, PREVIEW_W, 0.34f);
         addActor(label);
         return label;
     }

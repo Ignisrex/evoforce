@@ -19,6 +19,6 @@ public class BurnStatus extends Status {
 
     @Override
     protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
-        dmg.apply(new DamageEvent(null, owner, DMG_PER_TICK, DamageEvent.Source.STATUS, null));
+        dmg.apply(DamageEvent.fromStatus(owner, DMG_PER_TICK, type));
     }
 }

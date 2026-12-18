@@ -16,6 +16,7 @@ import com.silverignis.entities.GuardFx;
 import com.silverignis.entities.Player;
 import com.silverignis.environment.BattlefieldDecor;
 import com.silverignis.input.InputFrame;
+import com.silverignis.particles.Anchor;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
@@ -36,6 +37,8 @@ import com.silverignis.environment.PanelSurfaces;
 import com.silverignis.systems.Encounter;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.Trigger;
+import com.silverignis.systems.combat.event.DamageEvent;
+import com.silverignis.systems.combat.status.visuals.StatusFx;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,13 +61,14 @@ public class PlayState implements GameScreenState {
     private final CombatInputBuffer presses = new CombatInputBuffer(this::perform);
     private boolean wasGuarding;
     private boolean guardSpent;
+    private float breakShake;
+    private static final float BREAK_SHAKE_TIME = 0.12f;
 
     private final WorldRenderer worldRenderer;
     private final ParticleEngine particles;
     private final RenderContext renderContext;
     private final SceneRenderable playerShadow;
     private final SceneRenderable[] enemyShadows;
-    private final SceneRenderable[] enemyHpLabels;
     private final List<GuardFx> guardFx = new ArrayList<>();
     private final BattlefieldDecor battlefieldDecor;
     private final PanelSurfaces panelSurfaces;
@@ -88,19 +92,22 @@ public class PlayState implements GameScreenState {
         this.renderContext = screen.game.renderContext;
         this.playerShadow = player.shadowView(shadowTex);
         this.enemyShadows = new SceneRenderable[enemies.size()];
-        this.enemyHpLabels = new SceneRenderable[enemies.size()];
         for (int i = 0; i < enemies.size(); i++){
             enemyShadows[i] = enemies.get(i).shadowView(shadowTex);
-            enemyHpLabels[i] = enemies.get(i).hpLabelView();
         }
 
-        addGuardFx(player);
-        for (Enemy e : enemies) addGuardFx(e);
+        addCombatantFx(player);
+        for (Enemy e : enemies) addCombatantFx(e);
 
         vfxManager = screen.game.vfxManager;
     }
 
-    private void addGuardFx(Combatant combatant) {
+    private void addCombatantFx(Combatant combatant) {
+        encounter.listen(Trigger.ON_DAMAGE_TAKEN, combatant, ev -> StatusFx.damage((DamageEvent) ev.payload, particles));
+        encounter.listen(Trigger.ON_GRAVITY_CONSUMED, combatant,
+            ev -> Vfx.gravityStreaks().play(particles, Anchor.follow(combatant), Channel.COMBAT));
+        encounter.listen(Trigger.ON_SAP_TICK, combatant,
+            ev -> Vfx.sapTick().play(particles, Anchor.follow(combatant), Channel.COMBAT));
         GuardFx fx = new GuardFx(combatant);
         encounter.listen(Trigger.ON_BLOCK, combatant, ev -> fx.blocked());
         encounter.listen(Trigger.ON_PARRY, combatant, ev -> fx.parried());
@@ -161,12 +168,19 @@ public class PlayState implements GameScreenState {
     public void update(float delta) {
         battlefieldDecor.update(delta);
         encounter.collectCoveredTiles(battlefieldDecor::glow);
+        encounter.collectEnemyWarnings(battlefieldDecor::warn);
 
         particles.update(delta);
+        player.updateManaPulse(encounter.mana(), delta);
         player.statusFx().update(delta, particles);
         for (Enemy e : enemies) e.statusFx().update(delta, particles);
+        breakShake = Math.max(0f, breakShake - delta);
         for (GuardFx fx : guardFx) {
-            if (fx.update(delta)) Vfx.guardGather().play(particles, fx.anchor(), Channel.COMBAT);
+            switch (fx.update(delta)) {
+                case RAISED -> Vfx.guardGather().play(particles, fx.anchor(), Channel.COMBAT);
+                case BROKEN -> breakShake = BREAK_SHAKE_TIME;
+                case NONE -> { }
+            }
         }
         environment.update(delta);
     }
@@ -224,13 +238,24 @@ public class PlayState implements GameScreenState {
         screen.game.viewport.apply();
         batch.setProjectionMatrix(screen.game.viewport.getCamera().combined);
         batch.begin();
+        battlefieldDecor.renderWarnings(renderContext, screen.game.generated.pixel());
         renderWorld();
         batch.end();
 
         battleFrame.end();
         vfxManager.useAsInput(battleFrame.getColorBufferTexture());
         vfxManager.applyEffects();
-        vfxManager.renderToScreen();
+        // Offset only the resolved battlefield. Overscan keeps the edges covered.
+        if (breakShake > 0f) {
+            float remaining = breakShake / BREAK_SHAKE_TIME;
+            int pad = Math.round(height * 0.005f * remaining);
+            int dx = Math.round(pad * com.badlogic.gdx.math.MathUtils.cos(remaining * 19f));
+            int dy = Math.round(pad * 0.5f * com.badlogic.gdx.math.MathUtils.sin(remaining * 12f));
+            vfxManager.renderToScreen(dx - pad, dy - pad, width + pad * 2, height + pad * 2);
+            screen.game.viewport.apply();
+        } else {
+            vfxManager.renderToScreen();
+        }
     }
 
     @Override
@@ -246,7 +271,6 @@ public class PlayState implements GameScreenState {
             if (e.isDead()) continue;
             worldRenderer.submit(enemyShadows[i]);
             worldRenderer.submit(e);
-            worldRenderer.submit(enemyHpLabels[i]);
         }
         for (GuardFx fx : guardFx) worldRenderer.submit(fx);
         encounter.combat().submitRenderables(worldRenderer);

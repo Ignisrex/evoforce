@@ -36,10 +36,11 @@ public final class SlotsHud extends Group {
     }
 
     public void refresh(SkillSlots slots, InputPrompts prompts, ManaPool mana, boolean loading,
-                        int loadedCount, boolean previewEnabled, boolean tucked) {
+                        int loadedCount, boolean previewEnabled, boolean tucked, boolean castLocked) {
         for (int i = 0; i < keys.length; i++) {
             List<Skill> stack = slots.get(keys[i]).view();
             views[i].refresh(stack, prompts.slot(keys[i]));
+            views[i].lock.setVisible(castLocked && !stack.isEmpty());
             // Keep brief step/recovery locks visually stable just like the reactive frames.
             views[i].getColor().a = tucked || previewEnabled || stack.isEmpty() ? 1f : 0.55f;
             // Mana and load position can change even when the cards stay put.
@@ -56,6 +57,7 @@ public final class SlotsHud extends Group {
         private final RoundedRectShader shader;
         private final Label.LabelStyle label;
         private final SkillCard top;
+        private final Group lock = new Group();
         private final Group badge = new Group();
         private final Label count;
         private final List<SkillCard> slivers = new ArrayList<>();
@@ -76,6 +78,20 @@ public final class SlotsHud extends Group {
             badge.setPosition(-0.055f, COMBAT.height() - 0.15f);
             badge.setVisible(false);
             addActor(badge);
+
+            // Keep the input prompt and stack count visible while casting is blocked.
+            lock.setPosition(COMBAT.width() - .25f, COMBAT.height() - .25f);
+            Bezel plate = new Bezel(shader).fill(UiTheme.GLOSS).radius(.045f);
+            plate.setBounds(0f, 0f, .25f, .25f);
+            Bezel shackle = new Bezel(shader).fill(UiTheme.GLOSS).border(UiTheme.WARNING, .023f).radius(.055f);
+            shackle.setBounds(.068f, .095f, .114f, .125f);
+            Bezel body = new Bezel(shader).fill(UiTheme.WARNING).radius(.018f);
+            body.setBounds(.043f, .035f, .164f, .11f);
+            lock.addActor(plate);
+            lock.addActor(shackle);
+            lock.addActor(body);
+            lock.setVisible(false);
+            addActor(lock);
         }
 
         void refresh(List<Skill> stack, String key) {

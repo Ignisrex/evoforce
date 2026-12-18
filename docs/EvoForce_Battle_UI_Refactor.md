@@ -1,5 +1,7 @@
 # Evoforce battle UI
 
+Review battle UI at 1920x1080 (minimum target), 2560x1440 (primary) and 3840x2160 (4K). Check readability at native size and after a window resize.
+
 ## Phase 1 as built
 
 GameScreen controls visibility. BattleHud owns the gameplay stage, shader and shared
@@ -92,7 +94,7 @@ and advances the turn once. Only commit spends Chill and creates debt.
 ### Phase 5. Staging presentation
 
 Phase 5A (as built) keeps separate Scene2D layers for operator, details,
-glossary, stacks, field hint, hand and dialogs. Successful draft edits invalidate
+target preview, stacks, field hint, hand and dialogs. Successful draft edits invalidate
 the draft panels. Focus movement reuses hand and stack actors. Card wrappers
 animate independently of layout. The existing proportions remain for this step.
 
@@ -162,11 +164,12 @@ flames along the sides and bottom. Surge retains the blue electrical arc.
 
 ### Phase 6. Target preview (as built)
 
-StagingTargetPreview occupies the glossary lane during hand and stack
-browsing. The cyan diamond always starts in column three, second row from
-the top. This example omits opponents and conditional effects. Details
-reserves the column for glossary terms, even when there are none. Empty
-selections, inspectors and confirmation dialogs hide the miniature.
+Skill descriptions include their mechanic definitions directly underneath.
+StagingTargetPreview stays visible in hand, stack and detail focus. Damage,
+healing, cooldown and status values stay at the bottom of the detail pane.
+Definitions use the description type with spacing between entries. The cyan diamond starts
+in column three, second row from the top. This example omits opponents and
+conditional effects. Empty selections, inspectors and confirmation dialogs hide the miniature.
 
 SkillTargeting resolves the base pattern from the definition and origin.
 Filled panels indicate beam or strike coverage. Arrows mark projectile paths,
@@ -191,8 +194,96 @@ capacity limit. Cooldowns begin on cast.
 Track burst recipes and the card transformation animation in the
 [combat to-do list](EvoForce_Combat_Todo.md#decisions-you-deferred).
 
+### Phase 9A. Floating combat numbers (as built)
+
+Direct hits update one total per target until the combo ends. Changa One Italic numerals
+with a navy ink contour travel behind the target over 15 ticks
+(left for players, right for enemies). Healing rises to the rear and incidental numbers fall to the rear. Follow-up hits
+keep the original flight and pulse the total in place.
+Warm ivory indicates enemy damage, coral indicates player damage, mint with a
+plus sign indicates healing and smaller lavender numbers show incidental damage.
+Numbers reflect actual HP changes. Repeated hits briefly enlarge the total.
+The final value holds for 350 ms and fades over 250 ms of combat time.
+
+### Phase 9B. Hit readability (as built)
+
+The hurt flash fades from 60% white over three combat ticks, even in hitstop.
+Hits less than 12 ticks apart peak at 18% and never restart an active pulse.
+Status damage still skips the hurt pose and flash. Hitstop, sprite shake and
+pose holds are unchanged. Directional recoil and comic accents are deferred.
+
+### Phase 9C. Pacing (as built)
+
+Shorter windups and the original hitstun apply equally to manual and queued
+casts. Dash strikes hit eight ticks after the initial dash. See the [timings and combo audit](EvoForce_Combo_Audit.md).
+
+### Phase 9D. Enemy intent (as built)
+
+Enemies commit before casting. The next 6 simulation ticks (100 ms) show a red-amber
+glow over the full threatened path, then normal startup begins. Strikes show
+only hit tiles. Lobs and zones show the landing tile. Overlapping warnings
+use the strongest tint and override normal skill glow. Self auras skip intent.
+Moving away succeeds as a dodge if the attack misses. The enemy stays put and
+keeps its original aim. Displacement, stun, death or a blocked action cancels
+the warning and resets the decision timer without starting cooldown.
+
+### Phase 9E. Guard and parry (as built)
+
+Guard lasts 120 ticks and recharges from empty in 75 ticks. A translucent steel-blue panel wraps around the front of the defender at waist height, with the block ripple starting at the center of the panel. The rim and parry ring use smooth edges. Fractures spread from the rim and seed short-lived motes of cyan dust that scatter in all directions on exhaustion. Fractures appear
+on the barrier at half meter and deepen with an amber pulse at a quarter.
+Exhaustion shatters the barrier and shakes the battlefield for 120 ms.
+The HUD stays stationary. Parry adds a white-cyan flash, expanding ring and
+radial sparks. Ordinary blocks retain their ripple.
+
+### Phase 9F. Enemy readouts (first pass)
+
+The enemy's idle body width sets a stable overhead anchor. HP stays below the
+feet. Three icons and +N mark eligible effects. Use stable order within groups.
+
+1. Conductive, Freeze buildup, Combustion, Poison
+2. Power Up, Magic Up, Gravity, Venom, Frostbite
+3. Burn, Regen, Sap, Miasma
+
+Shield retains its skill visual. Stun uses electrical sparks. Freeze accumulates
+frost along the sprite silhouette. At one and two stacks the combat icon shows the count. At three, frost reaches the upper body and the icon clears on both sides. Mana-only effects stay off enemy rows.
+Flame Claw applies one stack per hit. Two stacks within four seconds detonate.
+Keep attack space clear in front. Keep the rearward damage path.
+
+### Future status work
+
+- Consider rotating three-icon pages for six seconds on the primary page and
+  three on later pages. Crossfade whole pages distinctly from individual expiry.
+- Let Active Effects select miniature combatants and inspect every status with
+  target-specific descriptions. Avoid player mana text for enemy recovery.
+- Revisit Shield consumption feedback, orbiting angular daze stars for Stun,
+  and violet outlines on targets that qualify for Virulence.
+- Explore a top-center shared turn counter. Advance on a committed planning
+  decision, including a deliberate pass. Opening, browsing, undo and field
+  inspection do not advance turns. Decide how to prevent indefinite stalling
+  before migrating durations. Keep Stun and Frozen real-time. PvP is separate.
+
+### Remaining combat feedback direction
+
+Occupied combat stacks show a small amber lock while a status blocks casting
+(Stun or full Freeze). Steps, recovery, burst playback and staging do not trigger it.
+
+Skip buffer expiry messages. Revisit conditional effects after playtesting.
+  A settings toggle for combat numbers is a future option.
+
+## Full mana feedback
+
+A blue rim follows the player silhouette at full mana. A strong beat and a
+softer echo repeat every two seconds. White hurt flashes take priority.
+The rim disappears on spending and stays off while the bar refills.
+
+## Selection audio
+
+SELECT READY plays two soft synth notes at half mana (240 ms) and a slightly louder
+rising figure at full mana (360 ms). Only one cue can play at a time.
+Leaving battle, pausing or quitting stops the cue. An initial full bar or a return from field inspection stays quiet.
+
 ## Deferred audio
 
 Revisit navigation, selection, assignment, undo, invalid input, confirmation,
-cancellation, stage readiness, full mana, conditional readiness and activation,
+cancellation, conditional readiness and activation,
 loading, burst release, guard impact, break and parry. Keep frequent cues short.
