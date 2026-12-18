@@ -45,6 +45,8 @@ If these images conflict with the written art direction or the actual game's geo
 
 ## 4. Color, lighting and mood
 
+See [Color direction and elemental families](COLOR_DIRECTION.md) for comic shading, combat readability, palette studies and the order of the color audit.
+
 Color should be rich and lively without becoming oversaturated. Previous iterations were either dominated by purple, too intensely saturated, or so muted that the adventure felt dull. The desired balance is **moderately saturated local colors, clear warm–cool relationships and concentrated vivid accents**.
 
 - Establish a scene-specific base palette using natural material colors. Preserve material identity under colored lights instead of applying a global monochromatic tint.
