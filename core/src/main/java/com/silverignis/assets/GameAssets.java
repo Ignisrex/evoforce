@@ -138,7 +138,6 @@ public final class GameAssets implements Disposable {
 
     private final AssetManager mgr = new AssetManager();
     private final EnumMap<Monster, EnumMap<Team, AnimSet>> animSets = new EnumMap<>(Monster.class);
-    private TextureRegion avatarRegion;
 
     public static final String SELECT_READY = "audio/select-ready.wav";
     public static final String MANA_FULL = "audio/mana-full.wav";
@@ -200,7 +199,6 @@ public final class GameAssets implements Disposable {
             byFacing.put(Team.ENEMY,  sliceAnimSet(m, Team.ENEMY));
             animSets.put(m, byFacing);
         }
-        avatarRegion = animSet(Monster.BEASTKIN, Team.PLAYER).get(AnimState.IDLE).frame(0f);
     }
 
     /**
@@ -274,7 +272,9 @@ public final class GameAssets implements Disposable {
     public Texture starA(int n)   { return texture(STAR_A_SET[n - 1]); }
     public Texture spotlightA(int n) { return texture(SPOTLIGHT_A_SET[n - 1]); }
     public Texture traceA(int n)     { return texture(TRACE_A_SET[n - 1]); }
-    public TextureRegion avatar()    { return avatarRegion; }
+    public TextureRegion avatar(Monster species) {
+        return animSet(species, Team.PLAYER).get(AnimState.IDLE).frame(0f);
+    }
 
     public AnimSet animSet(Monster m, Team facing) { return animSets.get(m).get(facing); }
 

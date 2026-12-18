@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 import com.silverignis.animation.AnimController;
 import com.silverignis.animation.AnimSet;
+import com.silverignis.registry.Monster;
 import com.silverignis.components.*;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
@@ -22,6 +23,7 @@ public class Player implements Combatant, SceneRenderable {
     /** Sideways shake of a struck sprite during hitstop, as a fraction of its width. */
     static final float HIT_SHAKE = 0.05f;
 
+    private final Monster species;
     private final ActionController actions;
     private final AnimController  animController;
     private final Caster          caster;
@@ -36,7 +38,8 @@ public class Player implements Combatant, SceneRenderable {
     private final ManaPulse manaPulse = new ManaPulse();
     private final Color spriteTint = new Color();
 
-    public Player(int col, int row, AnimSet animSet, Caster caster, Stats stats) {
+    public Player(int col, int row, Monster species, AnimSet animSet, Caster caster, Stats stats) {
+        this.species = species;
         this.gridMovement = new GridMovement(
             new GridPosition(col, row),
             new GridBounds(0, Battlefield.COLS / 2 - 1, 0, Battlefield.ROWS - 1));
@@ -63,6 +66,7 @@ public class Player implements Combatant, SceneRenderable {
     // --- Caster role (delegated to Caster) ---
 
     public Caster     getCaster()      { return caster; }
+    @Override public Monster getSpecies() { return species; }
     public Team       getTeam()        { return caster.getTeam(); }
     public SkillDeck  getDeck()        { return caster.getDeck(); }
     public SkillSlots getSlots()       { return caster.getSlots(); }

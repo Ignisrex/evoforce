@@ -101,7 +101,7 @@ public class SpawnSystem {
         int row = 0;
         for (SpawnConfig cfg : configs) {;
             Stats stats = new Stats(cfg.power, cfg.magic, cfg.vitality, cfg.defense, cfg.speed);
-            Enemy enemy = new Enemy(col, row, registry.getAnimSet(cfg.species, Team.ENEMY), stats);
+            Enemy enemy = new Enemy(col, row, cfg.species, registry.getAnimSet(cfg.species, Team.ENEMY), stats);
             enemy.setupSkills(resolveSkills(cfg), resolveBasicAttack(cfg));
             result.add(enemy);
 

@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 import com.silverignis.animation.AnimController;
 import com.silverignis.animation.AnimSet;
+import com.silverignis.registry.Monster;
 import com.silverignis.components.*;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
@@ -37,7 +38,10 @@ public class Enemy implements Combatant, SceneRenderable {
     private final Caster      caster   = new Caster(Team.ENEMY);
     private final Color       spriteTint = new Color();
 
-    public Enemy(int col, int row, AnimSet animSet, Stats stats) {
+    private final Monster species;
+
+    public Enemy(int col, int row, Monster species, AnimSet animSet, Stats stats) {
+        this.species = species;
         this.stats  = stats;
         this.health = new Health(stats.getVitality());
         this.gridMovement = new GridMovement(
@@ -62,6 +66,7 @@ public class Enemy implements Combatant, SceneRenderable {
     }
 
     public Caster     getCaster()      { return caster; }
+    @Override public Monster getSpecies() { return species; }
     public Team       getTeam()        { return caster.getTeam(); }
     public SkillDeck  getDeck()        { return caster.getDeck(); }
     public SkillSlots getSlots()       { return caster.getSlots(); }

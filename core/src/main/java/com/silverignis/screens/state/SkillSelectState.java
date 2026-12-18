@@ -9,7 +9,7 @@ import com.silverignis.systems.staging.StagingRules.Failure;
 import com.silverignis.systems.staging.StagingSession;
 import com.silverignis.ui.SkillSelectOverlay;
 import com.silverignis.ui.staging.StagingNavigator;
-import com.silverignis.ui.staging.StatusDetails;
+import com.silverignis.ui.staging.EffectSubject;
 
 import java.util.List;
 
@@ -18,19 +18,20 @@ public final class SkillSelectState implements GameScreenState {
     private final SkillSelectOverlay overlay;
     private StagingSession session;
     private StagingNavigator navigation;
-    private List<StatusDetails> statuses;
+    private List<EffectSubject> subjects;
 
     public SkillSelectState(GameScreen screen) {
         this.screen = screen;
+        var species = screen.encounter.player().getSpecies();
         overlay = new SkillSelectOverlay(screen.game.generated, screen.game.viewport, screen.game.batch,
-            screen.prompts, screen.game.assets.avatar(), GameScreen.PLAYER_SPECIES);
+            screen.prompts, screen.game.assets, species);
     }
 
     @Override
     public void onEnter() {
         session = StagingSession.open(screen.playState.getPlayer(), screen.encounter.mana(), screen.encounter.skillVars());
-        navigation = new StagingNavigator(key -> session.stack(key).size());
-        statuses = StatusDetails.capture(screen.playState.getPlayer().getStatusContainer());
+        subjects = EffectSubject.capture(screen.encounter);
+        navigation = new StagingNavigator(key -> session.stack(key).size(), subjects.size());
         overlay.onShow();
     }
 
@@ -38,7 +39,7 @@ public final class SkillSelectState implements GameScreenState {
     public void onExit() {
         session = null;
         navigation = null;
-        statuses = null;
+        subjects = null;
     }
 
     @Override
@@ -47,7 +48,7 @@ public final class SkillSelectState implements GameScreenState {
             if (session.state() != StagingSession.State.OPEN) return;
             if (event.type() != InputEvent.Type.PRESSED) continue;
             int inspectionCount = navigation.modal() == StagingNavigator.Modal.EFFECTS
-                ? statuses.size() : screen.playState.getPlayer().getCaster().getTraits().all().size();
+                ? subjects.get(navigation.subjectIndex()).effects().size() : screen.playState.getPlayer().getCaster().getTraits().all().size();
             switch (navigation.press(event.action(), session.hand().size(), inspectionCount)) {
                 case ASSIGN_X -> assign(SlotKey.X);
                 case ASSIGN_Y -> assign(SlotKey.Y);
@@ -87,7 +88,7 @@ public final class SkillSelectState implements GameScreenState {
     public void update(float delta) {
         if (session.state() == StagingSession.State.OPEN) {
             var player = screen.playState.getPlayer();
-            overlay.refresh(session, navigation, player.getCaster().getTraits().all(), statuses);
+            overlay.refresh(session, navigation, player.getCaster().getTraits().all(), subjects);
         }
         overlay.act(delta);
     }

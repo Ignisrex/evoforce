@@ -3,6 +3,7 @@ package com.silverignis.systems.combat;
 import com.badlogic.gdx.math.Vector3;
 import com.silverignis.animation.AnimController;
 import com.silverignis.components.*;
+import com.silverignis.registry.Monster;
 import com.silverignis.skills.Skill;
 
 public interface Combatant {
@@ -12,6 +13,7 @@ public interface Combatant {
     GridPosition getGridPosition();
     GridMovement getGridMovement();
     Team getTeam();
+    Monster getSpecies();
     StatusContainer getStatusContainer();
     AnimController getAnimController();
     ActionController getActionController();

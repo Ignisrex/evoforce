@@ -19,7 +19,16 @@ public final class StagingNavigator {
     private int stackDepth;
     private final ToIntFunction<SlotKey> stackSize;
 
+    private final int subjectCount;
+    private int subjectIndex;
+    public int subjectIndex() { return subjectIndex; }
+
     public StagingNavigator(ToIntFunction<SlotKey> stackSize) {
+        this(stackSize, 1);
+    }
+
+    public StagingNavigator(ToIntFunction<SlotKey> stackSize, int subjectCount) {
+        this.subjectCount = subjectCount;
         this.stackSize = stackSize;
     }
 
@@ -108,6 +117,7 @@ public final class StagingNavigator {
                     default -> Modal.COMMIT;
                 };
                 inspectionIndex = 0;
+                subjectIndex = 0;
                 rightChoice = false;
             }
             case SKILL_SELECT_CANCEL -> {
@@ -124,6 +134,18 @@ public final class StagingNavigator {
     }
 
     private Command modalInput(GameAction action, int inspectionCount) {
+        if (modal == Modal.EFFECTS) {
+            if (action == GameAction.SKILL_SELECT_UNDO) {
+                modal = Modal.NONE;
+                return Command.NONE;
+            }
+            if (action == GameAction.MOVE_LEFT || action == GameAction.MOVE_RIGHT) {
+                int next = Math.clamp(subjectIndex + (action == GameAction.MOVE_RIGHT ? 1 : -1), 0, subjectCount - 1);
+                if (next != subjectIndex) inspectionIndex = 0;
+                subjectIndex = next;
+                return Command.NONE;
+            }
+        }
         if (modal == Modal.TRAITS || modal == Modal.EFFECTS) {
             switch (action) {
                 case MOVE_UP, MOVE_LEFT -> inspectionIndex = Math.max(0, inspectionIndex - 1);

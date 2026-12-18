@@ -6,6 +6,7 @@ import com.silverignis.components.ManaStats;
 import com.silverignis.components.Stats;
 import com.silverignis.components.Team;
 import com.silverignis.entities.Player;
+import com.silverignis.registry.Monster;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.keywords.Keywords;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StagingSessionTest {
     private final Caster caster = new Caster(Team.PLAYER);
-    private final Player player = new Player(1, 1, null, caster, new Stats(1, 1, 100, 1, 1));
+    private final Player player = new Player(1, 1, Monster.BEASTKIN, null, caster, new Stats(1, 1, 100, 1, 1));
     private final SkillVars vars = new SkillVars();
     private final ManaPool mana = new ManaPool(new ManaStats(10, 1f));
 

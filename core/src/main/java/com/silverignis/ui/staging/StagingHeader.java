@@ -2,7 +2,8 @@ package com.silverignis.ui.staging;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.silverignis.assets.GameAssets;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -15,6 +16,7 @@ import com.silverignis.systems.staging.StagingSession;
 import com.silverignis.ui.components.Bezel;
 import com.silverignis.ui.components.RoundedRectShader;
 
+import java.util.EnumMap;
 import java.util.List;
 
 import static com.silverignis.ui.theme.UiTheme.*;
@@ -27,21 +29,23 @@ public final class StagingHeader extends Group {
     private final RoundedRectShader shader;
     private final Label traits, slots, mana, forecast;
     private final Label[] effects = new Label[4];
+    private final Image[] icons = new Image[effects.length];
+    private final EnumMap<StatusType, TextureRegionDrawable> statusIcons = new EnumMap<>(StatusType.class);
     private final Group bar = new Group();
     private Bezel[] held = new Bezel[0], spent = new Bezel[0];
     private float cellWidth;
     private boolean showingDebt;
     private final ManaMotion motion = new ManaMotion();
 
-    public StagingHeader(RoundedRectShader shader, Texture pixel, TextureRegion portrait, Monster species,
-                         Label.LabelStyle title, Label.LabelStyle stat, Label.LabelStyle small) {
+    public StagingHeader(RoundedRectShader shader, Texture pixel, GameAssets assets, Monster species,
+                         Label.LabelStyle title, Label.LabelStyle stat, Label.LabelStyle small, Label.LabelStyle effectStyle) {
         this.shader = shader;
         setBounds(X, TOP - HEIGHT, 2 * CENTER, HEIGHT);
         panel(0, SIDE);
         panel(SIDE + StagingLayout.GAP, 2 * (CENTER - SIDE - StagingLayout.GAP));
         panel(2 * CENTER - SIDE, SIDE);
 
-        Image avatar = new Image(portrait);
+        Image avatar = new Image(assets.avatar(species));
         avatar.setScaling(Scaling.fit);
         avatar.setBounds(0.04f, 0.03f, 1.29f, 1.29f);
         addActor(avatar);
@@ -63,8 +67,14 @@ public final class StagingHeader extends Group {
 
         float start = 2 * CENTER - SIDE + 0.19f;
         text(small, "ACTIVE EFFECTS  >", CYAN, start, 0.94f, 3.8f, Align.left);
+        for (StatusType type : StatusType.values())
+            statusIcons.put(type, new TextureRegionDrawable(assets.statusIcon(type)));
         for (int i = 0; i < effects.length; i++) {
-            effects[i] = text(small, "", TEXT, start + i % 2 * 1.97f, 0.53f - i / 2 * 0.38f, 1.86f, Align.left);
+            float x = start + i % 2 * 1.97f, y = .53f - i / 2 * .38f;
+            icons[i] = new Image();
+            icons[i].setBounds(x, y - .02f, .34f, .34f);
+            addActor(icons[i]);
+            effects[i] = text(effectStyle, "", TEXT, x + .41f, y, 1.45f, Align.left);
         }
     }
 
@@ -102,13 +112,18 @@ public final class StagingHeader extends Group {
             float scale = label.getStyle().font.getScaleX();
             label.setFontScale(scale);
             label.setColor(TEXT_DIM);
+            icons[i].setVisible(false);
+            label.setX(icons[i].getX());
             if (i >= active.size()) label.setText(i == 0 ? "None" : "");
             else if (i == effects.length - 1 && active.size() > effects.length)
                 label.setText("+" + (active.size() - i) + " more");
             else {
                 StatusDetails status = active.get(i);
                 StatusType type = status.type();
-                label.setText(status.name() + " " + status.summary(session.reservedChill()));
+                icons[i].setDrawable(statusIcons.get(type));
+                icons[i].setVisible(true);
+                label.setX(icons[i].getX() + .41f);
+                label.setText(status.summary(session.reservedChill()));
                 label.setColor(effectColor(type));
                 if (label.getPrefWidth() > label.getWidth()) label.setFontScale(scale * label.getWidth() / label.getPrefWidth());
             }

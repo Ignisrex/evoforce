@@ -20,7 +20,6 @@ import java.util.List;
 
 public class GameScreen implements Screen {
 
-    public static final Monster PLAYER_SPECIES = Monster.BEASTKIN;
     public Main game;
     private final FixedStepClock clock =  new FixedStepClock();
 
@@ -40,16 +39,17 @@ public class GameScreen implements Screen {
     public GameScreen(Main game){
         this.game = game;
 
-        Player player = new Player(1, 1,
-            game.monsterRegistry.getAnimSet(PLAYER_SPECIES, Team.PLAYER),
-            game.session.playerProfile.getCaster(),
-            game.session.playerProfile.getStats());
+        var profile = game.session.playerProfile;
+        Monster species = profile.getSpecies();
+        Player player = new Player(1, 1, species,
+            game.monsterRegistry.getAnimSet(species, Team.PLAYER),
+            profile.getCaster(), profile.getStats());
         List<Enemy> enemies = new SpawnSystem(game.session.spawnTable,
                                               game.monsterRegistry,
                                               game.session.skills)
-            .spawnNext(game.session.playerProfile.getProgressionLevel());
+            .spawnNext(profile.getProgressionLevel());
         this.encounter = Encounter.create(player, enemies,
-                                          game.session.playerProfile.getManaStats(),
+                                          profile.getManaStats(),
                                           game.particles);
 
         prompts = new InputPrompts(game.input);

@@ -50,7 +50,9 @@ import com.silverignis.ui.staging.StagingHeader;
 import com.silverignis.ui.staging.StagingBudget;
 import com.silverignis.registry.Monster;
 import com.silverignis.ui.staging.StatusDetails;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.silverignis.ui.staging.EffectSubject;
+import com.silverignis.assets.GameAssets;
+import com.silverignis.components.Team;
 import com.silverignis.ui.staging.StagingNavigator.Modal;
 import com.silverignis.ui.staging.StagingNavigator.Zone;
 import com.silverignis.ui.components.Bezel;
@@ -126,7 +128,7 @@ public class SkillSelectOverlay {
     private Preview shownPrice;
     private InputDevice shownDevice;
     private Modal shownModal;
-    private int shownInspection;
+    private int shownInspection, shownSubject;
     private boolean shownChoice;
 
     private final Bezel cursorBezel; // persistent so it can glide via Actions
@@ -154,9 +156,14 @@ public class SkillSelectOverlay {
     private boolean cursorNeedsSnap = true;
 
     private final InputPrompts prompts;
+    private final GameAssets assets;
+    private final BitmapFont effectFont, effectTitleFont;
+    private final Label.LabelStyle effectStyle, effectTitleStyle;
+    private final Font effectMarkup;
 
     public SkillSelectOverlay(GeneratedAssets generated, Viewport viewport, SpriteBatch batch, InputPrompts prompts,
-                              TextureRegion portrait, Monster species) {
+                              GameAssets assets, Monster species) {
+        this.assets = assets;
         this.prompts = prompts;
         this.viewport = viewport;
         this.pixel = generated.pixel();
@@ -177,6 +184,12 @@ public class SkillSelectOverlay {
         // Bound the height of wrapped prose on smaller screens, sharing the body atlas.
         float proseScale = Math.min(1f, viewport.getWorldHeight() / (960f * worldScale));
         detailMarkup = markupFont(bodyFont).scale(proseScale, proseScale);
+        // Rasterize at the viewport resolution, keeping the same visual size from 1080p to 4K.
+        effectFont = genFont(monoBold, Math.round(.175f / worldScale), worldScale);
+        effectStyle = new Label.LabelStyle(effectFont, Color.WHITE);
+        effectTitleFont = genFont(grotesk, Math.round(.25f / worldScale), worldScale);
+        effectTitleStyle = new Label.LabelStyle(effectTitleFont, Color.WHITE);
+        effectMarkup = markupFont(effectFont);
         grotesk.dispose(); monoBold.dispose(); monoMed.dispose();
         bodyMarkup = markupFont(bodyFont);
         tinyMarkup = markupFont(tinyFont);
@@ -193,7 +206,7 @@ public class SkillSelectOverlay {
                                       withA(CYAN, 0.09f), 0.08f);
         statBoxBg = new BezelDrawable(roundedRect, STATBOX, OUTLINE_V, BORDER_THIN, CORNER_RADIUS);
         tray = new StagingHand(tinyStyle);
-        header = new StagingHeader(roundedRect, pixel, portrait, species, titleStyle, statStyle, tinyStyle);
+        header = new StagingHeader(roundedRect, pixel, assets, species, titleStyle, statStyle, tinyStyle, effectStyle);
 
         stacks = new StagingStacks(roundedRect, pixel, tinyStyle, prompts, artwork);
         transfers = new StagingTransfers((skill, x, y, width, height) ->
@@ -276,7 +289,7 @@ public class SkillSelectOverlay {
         stage.draw();
     }
 
-    public void refresh(StagingSession session, StagingNavigator nav, List<Trait> traits, List<StatusDetails> statuses) {
+    public void refresh(StagingSession session, StagingNavigator nav, List<Trait> traits, List<EffectSubject> subjects) {
         List<Skill> hand = session.hand();
         int handCursor = nav.handIndex();
         boolean inSlots = nav.zone() == Zone.STACKS;
@@ -311,7 +324,7 @@ public class SkillSelectOverlay {
         boolean deviceChanged = shownDevice != prompts.device();
         shownDevice = prompts.device();
         if (edited) {
-            header.refreshDraft(session, traits.size(), statuses);
+            header.refreshDraft(session, traits.size(), subjects.getFirst().effects());
             tray.reset(hand.size(), handCursor, revision < 0);
             for (int i = 0; i < hand.size(); i++) {
                 StagingCard card = new StagingCard(hand.get(i), session.preview(i), artwork, tinyStyle, statStyle);
@@ -338,7 +351,7 @@ public class SkillSelectOverlay {
             shownPrice = price;
         }
         boolean modalChanged = edited || shownModal != nav.modal() || shownInspection != inspectionIndex
-            || shownChoice != nav.rightChoice();
+            || shownSubject != nav.subjectIndex() || shownChoice != nav.rightChoice();
         targetPreview.show(nav.modal() == Modal.NONE ? highlighted : null);
         detail.setVisible(!inspectorOpen);
         stacks.setVisible(!inspectorOpen);
@@ -346,10 +359,11 @@ public class SkillSelectOverlay {
         if (modalChanged) {
             dialogs.clearChildren();
             cursorTargetSet = false;
-            if (inspectorOpen) buildInspector(nav.modal(), inspectionIndex, traits, statuses, session.reservedChill());
+            if (inspectorOpen) buildInspector(nav, traits, subjects, session.reservedChill());
             if (confirmOpen) buildConfirm(nav.modal(), nav.rightChoice(), session);
             shownModal = nav.modal();
             shownInspection = inspectionIndex;
+            shownSubject = nav.subjectIndex();
             shownChoice = nav.rightChoice();
         }
         revision = session.revision();
@@ -510,26 +524,55 @@ public class SkillSelectOverlay {
     }
 
     /** The list replaces only the middle band. Mana, effects and the draft hand stay visible. */
-    private void buildInspector(Modal modal, int index, List<Trait> traits, List<StatusDetails> statuses, int reserved) {
-        boolean effects = modal == Modal.EFFECTS;
+    private static Color teamColor(EffectSubject subject) {
+        return subject.team() == Team.PLAYER ? CYAN : UiTheme.CRITICAL;
+    }
+
+    private void subjectStrip(List<EffectSubject> subjects, int selected, float x, float top) {
+        int first = Math.clamp(selected - 2, 0, Math.max(0, subjects.size() - 5));
+        for (int i = first; i < Math.min(first + 5, subjects.size()); i++) {
+            float left = x + .22f + (i - first) * .89f;
+            boolean active = i == selected;
+            Color team = teamColor(subjects.get(i));
+            rect(dialogs, left, top - 1.32f, .82f, .74f)
+                .fill(new Color(CARD).lerp(team, active ? .34f : .20f)).radius(CORNER_RADIUS)
+                .border(active ? GOLD : withA(team, .65f), active ? BORDER * 1.6f : BORDER);
+            rect(dialogs, left + .12f, top - 1.29f, .58f, .04f).fill(team).radius(.02f);
+            Image sprite = new Image(subjects.get(i).sprite());
+            sprite.setScaling(com.badlogic.gdx.utils.Scaling.fit);
+            sprite.setBounds(left + .05f, top - 1.29f, .72f, .68f);
+            sprite.getColor().a = active ? 1f : .68f;
+            dialogs.addActor(sprite);
+        }
+    }
+
+    private void buildInspector(StagingNavigator nav, List<Trait> traits, List<EffectSubject> subjects, int reserved) {
+        boolean effects = nav.modal() == Modal.EFFECTS;
+        int index = nav.inspectionIndex();
+        EffectSubject subject = subjects.get(nav.subjectIndex());
+        List<StatusDetails> statuses = subject.effects();
+        if (subject.team() != Team.PLAYER) reserved = 0;
         int count = effects ? statuses.size() : traits.size();
         float top = DETAIL_Y + DETAIL_H;
         float x = 2.02f, width = 4.84f, right = x + width + 0.18f;
         float rowH = 0.52f, stride = 0.65f;
-        int first = Math.clamp(index - 2, 0, Math.max(0, count - 5));
+        int rows = effects ? 4 : 5;
+        int first = Math.clamp(index - 2, 0, Math.max(0, count - rows));
         glassPanel(dialogs, x, DETAIL_Y, width, DETAIL_H, 0f).setBackground(glossBg);
-        placeLabel(dialogs, labelStyle, effects ? "ACTIVE EFFECTS" : "OPERATOR TRAITS",
+        placeLabel(dialogs, effects ? effectStyle : labelStyle, effects ? "ACTIVE EFFECTS" : "OPERATOR TRAITS",
             CYAN, x + 0.23f, top - 0.20f, Align.left);
-        placeLabel(dialogs, tinyStyle, count == 0 ? "0" : (index + 1) + " / " + count,
+        placeLabel(dialogs, effects ? effectStyle : tinyStyle, count == 0 ? "0" : (index + 1) + " / " + count,
             TEXT_DIM, x + width - 0.23f, top - 0.20f, Align.right);
-        for (int i = first; i < Math.min(first + 5, count); i++) {
-            float y = top - 0.68f - (i - first) * stride - rowH;
+        if (effects) subjectStrip(subjects, nav.subjectIndex(), x, top);
+        for (int i = first; i < Math.min(first + rows, count); i++) {
+            float y = top - (effects ? 1.47f : .68f) - (i - first) * stride - rowH;
             float left = x + 0.21f, w = width - 0.42f;
             rect(dialogs, left, y, w, rowH).fill(i == index ? CARD_HI : CARD).radius(CORNER_RADIUS);
             if (effects) {
                 StatusDetails status = statuses.get(i);
-                placeLabel(dialogs, tinyStyle, status.name(), TEXT, left + GAP, y + 0.39f, Align.left);
-                placeLabel(dialogs, tinyStyle, status.summary(reserved), StagingHeader.effectColor(status.type()),
+                icon(dialogs, assets.statusIcon(status.type()), left + .08f, y + .05f, .42f, .42f, 1f);
+                placeLabel(dialogs, effectStyle, status.name(), TEXT, left + .60f, y + .39f, Align.left);
+                placeLabel(dialogs, effectStyle, status.summary(reserved), StagingHeader.effectColor(status.type()),
                     left + w - GAP, y + 0.39f, Align.right);
             } else {
                 Trait trait = traits.get(i);
@@ -541,15 +584,27 @@ public class SkillSelectOverlay {
         Table info = glassPanel(dialogs, right, DETAIL_Y, WIDTH - x - right, DETAIL_H, 0.35f);
         info.setBackground(glossBg);
         info.top().left();
+        if (effects) {
+            Table identity = newTable();
+            identity.add(label(effectStyle, subject.name(), teamColor(subject))).expandX().left();
+            identity.add(label(effectStyle, subject.hp() + " / " + subject.maxHp() + " HP", TEXT)).right();
+            info.add(identity).growX().row();
+            info.add(divider()).growX().height(BORDER_THIN).padTop(.13f).padBottom(.18f).row();
+        }
         if (count == 0) {
-            info.add(label(statStyle, effects ? "No active effects" : "No traits yet", TEXT_DIM)).left().row();
+            info.add(label(effects ? effectStyle : statStyle, effects ? "No active effects" : "No traits yet", TEXT_DIM)).left().row();
         } else if (effects) {
             StatusDetails status = statuses.get(index);
             Color color = StagingHeader.effectColor(status.type());
-            info.add(label(titleStyle, status.name(), color)).left().row();
-            info.add(label(tinyStyle, status.reading(reserved), TEXT_DIM)).left().padTop(GAP).row();
+            Table heading = newTable();
+            heading.add(new Image(assets.statusIcon(status.type()))).size(.64f).padRight(.16f);
+            Table captions = newTable();
+            captions.add(label(effectTitleStyle, status.name(), color)).left().row();
+            captions.add(label(effectStyle, status.reading(reserved), TEXT)).left().padTop(.05f).row();
+            heading.add(captions).left();
+            info.add(heading).left().row();
             info.add(divider()).growX().height(BORDER_THIN).padTop(0.20f).row();
-            info.add(markupLabel(status.description(), bodyMarkup)).growX().padTop(0.20f).row();
+            info.add(markupLabel(status.description(), effectMarkup)).growX().padTop(0.20f).row();
         } else {
             Trait trait = traits.get(index);
             info.add(label(titleStyle, trait.getDisplayName(), CYAN)).left().row();
@@ -701,6 +756,8 @@ public class SkillSelectOverlay {
         stage.dispose();
         artwork.dispose();
         roundedRect.dispose();
+        effectFont.dispose();
+        effectTitleFont.dispose();
         titleFont.dispose(); bodyFont.dispose(); statFont.dispose(); labelFont.dispose(); tinyFont.dispose();
     }
 

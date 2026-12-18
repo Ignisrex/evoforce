@@ -253,8 +253,7 @@ Keep attack space clear in front. Keep the rearward damage path.
 
 - Consider rotating three-icon pages for six seconds on the primary page and
   three on later pages. Crossfade whole pages distinctly from individual expiry.
-- Let Active Effects select miniature combatants and inspect every status with
-  target-specific descriptions. Avoid player mana text for enemy recovery.
+- Revisit shared status descriptions when the final copy is ready.
 - Revisit Shield consumption feedback, orbiting angular daze stars for Stun,
   and violet outlines on targets that qualify for Virulence.
 - Explore a top-center shared turn counter. Advance on a committed planning
@@ -262,13 +261,33 @@ Keep attack space clear in front. Keep the rearward damage path.
   inspection do not advance turns. Decide how to prevent indefinite stalling
   before migrating durations. Keep Stun and Frozen real-time. PvP is separate.
 
-### Remaining combat feedback direction
+### Phase 9G. Blocked casting (as built)
 
 Occupied combat stacks show a small amber lock while a status blocks casting
 (Stun or full Freeze). Steps, recovery, burst playback and staging do not trigger it.
 
+### Phase 9H. Active Effects inspection (as built)
+
+The header pairs combat icons with counts or durations. The inspector repeats
+each icon beside its name in the list and detail pane. Cyan identifies the player,
+coral identifies enemies, and gold indicates focus. Left/right selects the player
+or a living enemy in battlefield order. The sprite strip scrolls beyond five
+combatants. Up/down browses every effect,
+including those hidden in combat. The selected species and HP stay visible
+even with no effects. Only the player accounts for reserved Chill. LB or
+Backspace closes the inspector without modifying the draft.
+
+### TODO — Standardize typography across the game
+
+Start with the staging menu. Define shared font families, weights, sizes,
+line spacing and resolution scaling for headings, body copy, prompts, labels
+and numbers. Apply the same roles to the battle HUD and other screens.
+Check readability, wrapping and clipping at 1080p, 1440p and 4K.
+
+### Remaining combat feedback direction
+
 Skip buffer expiry messages. Revisit conditional effects after playtesting.
-  A settings toggle for combat numbers is a future option.
+A settings toggle for combat numbers is a future option.
 
 ## Full mana feedback
 

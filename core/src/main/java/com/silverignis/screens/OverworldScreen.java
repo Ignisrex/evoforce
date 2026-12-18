@@ -52,7 +52,7 @@ public class OverworldScreen implements Screen {
         this.environment = game.environment;
         environment.rebuild(CaveTheme.OVERWORLD_SEED);
 
-        this.avatar = new Sprite(game.assets.avatar());
+        this.avatar = new Sprite(game.assets.avatar(game.session.playerProfile.getSpecies()));
 
         Rectangle bounds = new Rectangle(-5f, -3f, 10f, 6f);
         this.pos = new FreePosition(0f, 0f, AVATAR_SPEED, bounds);

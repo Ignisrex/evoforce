@@ -4,12 +4,14 @@ import com.silverignis.components.Caster;
 import com.silverignis.components.ManaStats;
 import com.silverignis.components.Stats;
 import com.silverignis.components.Team;
+import com.silverignis.registry.Monster;
 import com.silverignis.skills.SkillLibrary;
 
 import java.util.List;
 
 public class PlayerProfile {
 
+    private final Monster species = Monster.BEASTKIN;
     private final Caster caster;
     private final Stats stats;
     private int progressionLevel;
@@ -30,6 +32,7 @@ public class PlayerProfile {
         this.progressionLevel = 0;
     }
 
+    public Monster getSpecies() { return species; }
     public Caster getCaster() { return caster; }
     public Stats getStats() { return stats; }
 

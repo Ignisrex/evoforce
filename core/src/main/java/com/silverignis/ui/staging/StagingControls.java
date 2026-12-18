@@ -27,8 +27,9 @@ public final class StagingControls {
             hints.add(key(prompts, SKILL_SELECT_CONFIRM, "Confirm"));
             hints.add(key(prompts, SKILL_SELECT_CANCEL, "Keep editing"));
         } else if (modal == Modal.TRAITS || modal == Modal.EFFECTS) {
+            if (modal == Modal.EFFECTS) hints.add(new Hint(pair(prompts, MOVE_LEFT, MOVE_RIGHT), "Combatant"));
             hints.add(new Hint(pair(prompts, MOVE_UP, MOVE_DOWN), "Browse"));
-            hints.add(key(prompts, SKILL_SELECT_CONFIRM, "Close"));
+            hints.add(key(prompts, modal == Modal.EFFECTS ? SKILL_SELECT_UNDO : SKILL_SELECT_CONFIRM, "Close"));
         } else {
             switch (zone) {
                 case HAND, DETAIL -> {
