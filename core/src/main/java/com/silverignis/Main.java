@@ -88,7 +88,7 @@ public class Main extends Game {
         this.vfxManager = new VfxManager(Pixmap.Format.RGBA8888, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         this.bloomEffect = new BloomEffect();
         bloomEffect.setBaseIntensity(1.0f);
-        bloomEffect.setBloomIntensity(0.58f);
+        bloomEffect.setBloomIntensity(0.72f);
         bloomEffect.setBloomSaturation(0.85f);
         bloomEffect.setThreshold(0.64f);
         vfxManager.addEffect(bloomEffect);

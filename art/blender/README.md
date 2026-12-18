@@ -120,7 +120,7 @@ Keep local material colors in Blender. Tune the key, fill and point lights in [C
 
 Use [slate.glsl](../../assets/models/shaders/slate.glsl) to shape the warm opening, cool shadows and foreground falloff on the stone. Press R to reload. Check that the rear wall catches the spring light, detail remains visible in the dark rock, and the single prism's glow stays clear of the enemy silhouette throughout its pulse.
 
-The current overhead intensity is 1.125, half the value used in the first lighting pass. The independent fill, pool and crystal lights keep their original settings from that pass.
+The current overhead intensity is 1.35. The independent fill, pool and crystal lights keep their original settings from the first lighting pass.
 
 ### Edge quality and rendering cost
 

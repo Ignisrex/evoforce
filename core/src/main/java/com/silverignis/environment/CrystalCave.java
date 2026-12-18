@@ -82,7 +82,7 @@ final class CrystalCave implements Disposable {
     CrystalCave() {
         lights.set(ColorAttribute.createAmbientLight(.003f, .007f, .016f, 1));
         key.setCenter(0, 1, -1);
-        key.set(new Color(1, .86f, .68f, 1), new Vector3(.38f, -1, -.32f).nor(), 1.125f);
+        key.set(new Color(1, .86f, .68f, 1), new Vector3(.38f, -1, -.32f).nor(), 1.35f);
         lights.add(key); // slate.glsl projects the overhead opening along the first light.
         lights.shadowMap = key;
         lights.set(new PBRFloatAttribute(PBRFloatAttribute.ShadowBias, .0016f));
