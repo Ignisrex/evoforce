@@ -13,7 +13,7 @@ class SkillDetailsTest {
     @Test
     void conditionalKeywordsComeBeforeStatusTermsAndDuplicatesAppearOnce() {
         var info = SkillDetails.describe("Overheat 3. Burn.", List.of(
-            Effect.damage(16), Effect.applyStatus(BURN, 4f, 15, 0)));
+            Effect.damage(16), Effect.timed(BURN, 4f).chance(15)));
         assertTrue(info.terms().getFirst().definition().contains("3 mana"));
         assertTrue(Glossary.inspect("Overcharge 6s").getFirst().definition().contains("6 seconds"));
         assertEquals(List.of("15% BURN  4s"), info.statuses());
@@ -23,15 +23,21 @@ class SkillDetailsTest {
     @Test
     void distinguishesStacksFromTimedEffects() {
         var info = SkillDetails.describe("", List.of(
-            Effect.applyStatus(POISON, 6f, 100, 3),
-            Effect.applyStatus(STUN, 1.5f, 35, 0)));
+            Effect.stacks(POISON, 3),
+            Effect.timed(STUN, 1.5f).chance(35)));
         assertEquals(List.of("POISON x3", "35% STUN  1.5s"), info.statuses());
         assertEquals(2, info.terms().size());
     }
 
     @Test
+    void turnAndPersistentApplicationsDoNotShowAZeroSecondDuration() {
+        var info = SkillDetails.describe("", List.of(Effect.turns(POWER_UP, 3), Effect.apply(SHIELD)));
+        assertEquals(List.of("POWER UP  3T", "SHIELD"), info.statuses());
+    }
+
+    @Test
     void regenShowsPerTickValueWithoutPromisingTotalHealing() {
-        var info = SkillDetails.describe("", List.of(Effect.applyStatus(REGEN, 4f, 100, 6)));
+        var info = SkillDetails.describe("", List.of(Effect.regen(4f, 6)));
         assertEquals(List.of("REGEN  +6 HP/tick  4s"), info.statuses());
         assertTrue(SkillDetails.describe("A quick hit.", List.of(Effect.damage(7))).terms().isEmpty());
     }

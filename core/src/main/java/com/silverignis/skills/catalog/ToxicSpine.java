@@ -29,7 +29,7 @@ public final class ToxicSpine extends ProjectileInstance {
             .manaCost(1)
             .shapeConfig(ProjectileConfig.straight(9f))
             .effect(Effect.damage(14))
-            .effect(Effect.applyStatus(StatusType.POISON, 0f, 100, 1))
+            .effect(Effect.stacks(StatusType.POISON, 1))
             .instance(ToxicSpine::new)
             .build();
     }

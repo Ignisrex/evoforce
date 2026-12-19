@@ -1,11 +1,8 @@
 package com.silverignis.systems.combat.status;
 
-import com.silverignis.entities.Battlefield;
-import com.silverignis.particles.ParticleEngine;
 import com.silverignis.systems.combat.*;
-import com.silverignis.systems.combat.event.DamageEvent;
 
-public class BurnStatus extends Status {
+public class BurnStatus extends TimedStatus {
 
     private static final int DMG_PER_TICK = 5;
 
@@ -14,11 +11,11 @@ public class BurnStatus extends Status {
     }
 
     public void mergeFrom(Status incoming) {
-        remaining += incoming.getRemaining();
+        extendDuration(incoming.getRemaining());
     }
 
     @Override
-    protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
-        dmg.apply(DamageEvent.fromStatus(owner, DMG_PER_TICK, type));
+    protected void onTick(StatusContext ctx) {
+        ctx.damageOwner(type, DMG_PER_TICK);
     }
 }

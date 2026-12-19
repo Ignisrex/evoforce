@@ -1,55 +1,62 @@
 package com.silverignis.systems.combat;
 
-import com.silverignis.entities.Battlefield;
-import com.silverignis.particles.ParticleEngine;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 public abstract class Status {
+    public enum Lifetime { TIMED, STACKS, TURNS, PERSISTENT }
 
     protected final StatusType type;
-    protected float remaining; //seconds until expiry
-    protected final float tickInterval; // 0 = no periodic tick
-    protected float tickAcc;
-    private boolean expiredFired;
+    private StatusContainer container;
+    private boolean expired;
+    private List<TriggerBus.Subscription> subscriptions;
 
-    protected Status(StatusType type, float duration, float tickInterval){
+    protected Status(StatusType type) {
         this.type = type;
-        this.remaining = duration;
-        this.tickInterval = tickInterval;
     }
 
-    public StatusType getType() { return type; }
-    public float  getRemaining() { return remaining; }
-    public boolean isExpired() { return remaining <= 0f; }
-
-    public void refresh(float duration){
-        if (duration > remaining) remaining = duration;
-    }
-
-    public void mergeFrom(Status incoming) {
-        refresh(incoming.getRemaining());
-    }
-
+    public final StatusType getType() { return type; }
+    public final boolean isExpired() { return expired; }
+    public Lifetime lifetime() { return Lifetime.PERSISTENT; }
+    public float getRemaining() { return 0f; }
     public int stacks() { return 0; }
 
-    public void tick(float delta, Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles){
-        remaining -= delta;
-        if (tickInterval > 0f) {
-            tickAcc += delta;
-            while( tickAcc >= tickInterval){
-                tickAcc -= tickInterval;
-                onTick(owner, dmg, bus, battlefield, particles);
-            }
-        }
-        if(isExpired() && !expiredFired) {
-            expiredFired = true;
-            onExpire(owner, bus);
-        }
+    final boolean attached() { return container != null; }
+
+    final void attach(StatusContainer owner, StatusContext ctx) {
+        container = owner;
+        onApply(ctx);
     }
 
-    /*called when a status is first applied, not when the same type is refreshed*/
-    protected void onApply(Combatant owner, TriggerBus bus){}
-    protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles){}
-    protected void onExpire(Combatant owner, TriggerBus bus){};
+    protected final void expire() {
+        if (container != null) container.remove(type);
+        else expired = true;
+    }
+
+    final void detach(StatusContext ctx) {
+        expired = true;
+        container = null;
+        if (subscriptions != null) {
+            for (var subscription : subscriptions) subscription.unsubscribe();
+            subscriptions.clear();
+        }
+        onRemove(ctx);
+    }
+
+    protected final void listen(StatusContext ctx, Trigger trigger, TriggerListener listener) {
+        if (subscriptions == null) subscriptions = new ArrayList<>();
+        subscriptions.add(ctx.triggers().subscribe(trigger, ctx.owner(), event -> {
+            // The bus may already have snapshotted a listener removed earlier in this dispatch.
+            if (!expired) listener.onTrigger(event);
+        }));
+    }
+
+    protected void onApply(StatusContext ctx) {}
+    protected void onRemove(StatusContext ctx) {}
+    public void mergeFrom(Status incoming) {}
+    public void tick(StatusContext ctx) {}
+    protected void onTurnEnd(StatusContext ctx, Set<StatusType> activeAtEnd) {}
 
     /** Scales the owner's resource recovery — mana regen for the player,
      *  cooldown recovery for enemies. 1 = unaffected. */

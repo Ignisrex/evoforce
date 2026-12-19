@@ -19,7 +19,7 @@ public final class Shield {
             .element(Element.NONE)
             .cooldownTurns(2)
             .manaCost(1)
-            .effect(Effect.applyStatus(StatusType.SHIELD, 6f, 100, 0))
+            .effect(Effect.timed(StatusType.SHIELD, 6f))
             .build();
     }
 }

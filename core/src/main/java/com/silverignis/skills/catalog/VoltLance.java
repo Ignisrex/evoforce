@@ -9,8 +9,7 @@ import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.instances.ProjectileInstance;
 import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.systems.combat.Combatant;
-import com.silverignis.systems.combat.StatusFactory;
-import com.silverignis.systems.combat.StatusType;
+import com.silverignis.systems.combat.status.StunStatus;
 
 public final class VoltLance extends ProjectileInstance {
 
@@ -53,7 +52,7 @@ public final class VoltLance extends ProjectileInstance {
         if (!super.applyEffectsTo(target, ctx)) return false;
         if (overcharged) {
             target.getStatusContainer().apply(
-                StatusFactory.create(StatusType.STUN, STUN_SECONDS, 0), ctx.triggerBus);
+                new StunStatus(STUN_SECONDS));
             ctx.battleState.battlefield.setPanel(target.getCol(), target.getRow(),
                 Battlefield.PanelType.LIGHTNING);
             fireImpact(Battlefield.floorX(target.getCol()), 0.35f, Battlefield.floorZ(target.getRow()), ctx);

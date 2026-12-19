@@ -34,7 +34,7 @@ public final class FlameTorrent extends BeamInstance {
             .manaCost(2)
             .magicScale(0.6f)
             .effect(Effect.damage(16))
-            .effect(Effect.applyStatus(StatusType.BURN, 4f, 15, 0))
+            .effect(Effect.timed(StatusType.BURN, 4f).chance(15))
             .instance(FlameTorrent::new)
             .build();
     }

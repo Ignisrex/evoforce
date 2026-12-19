@@ -22,8 +22,8 @@ public final class ElectroBall {
             .manaCost(2)
             .shapeConfig(ProjectileConfig.lob(2, 2.0f, 3.0f, 1.0f))
             .effect(Effect.damage(10))
-            .effect(Effect.applyStatus(StatusType.STUN, 1.5f, 35, 0))
-            .effect(Effect.applyStatus(StatusType.CONDUCTIVE, 10f, 100, 0))
+            .effect(Effect.timed(StatusType.STUN, 1.5f).chance(35))
+            .effect(Effect.timed(StatusType.CONDUCTIVE, 10f))
             .build();
     }
 }

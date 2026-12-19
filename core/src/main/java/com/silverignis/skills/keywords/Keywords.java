@@ -107,7 +107,7 @@ public final class Keywords {
      *  discount ice cards. */
     public static void chill(SkillContext ctx, Combatant caster, int stacks) {
         if (caster.getTeam() != Team.PLAYER ) return;
-        caster.getStatusContainer().apply(new ChillStatus(stacks), ctx.triggerBus);
+        caster.getStatusContainer().apply(new ChillStatus(stacks));
     }
 
     /** Staging side: chill stacks currently banked. */

@@ -1,15 +1,11 @@
 package com.silverignis.systems.combat.status;
 
-import com.silverignis.entities.Battlefield;
-import com.silverignis.particles.ParticleEngine;
 import com.silverignis.systems.combat.*;
-import com.silverignis.systems.combat.event.DamageEvent;
 
-public class FrostbiteStatus extends Status {
+public class FrostbiteStatus extends TimedStatus {
 
     public static final int DMG_PER_MOVE = 4;
 
-    private TriggerBus.Subscription subscription;
     private int pendingMoves;
 
     public FrostbiteStatus(float duration) {
@@ -17,19 +13,14 @@ public class FrostbiteStatus extends Status {
     }
 
     @Override
-    protected void onApply(Combatant owner, TriggerBus bus) {
-        subscription = bus.subscribe(Trigger.ON_MOVE, owner, ev -> pendingMoves++);
+    protected void onApply(StatusContext ctx) {
+        listen(ctx, Trigger.ON_MOVE, ev -> pendingMoves++);
     }
 
     @Override
-    protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
+    protected void onTick(StatusContext ctx) {
         if (pendingMoves == 0) return;
-        dmg.apply(DamageEvent.fromStatus(owner, DMG_PER_MOVE * pendingMoves, type));
+        ctx.damageOwner(type, DMG_PER_MOVE * pendingMoves);
         pendingMoves = 0;
-    }
-
-    @Override
-    protected void onExpire(Combatant owner, TriggerBus bus) {
-        if (subscription != null) subscription.unsubscribe();
     }
 }

@@ -12,6 +12,8 @@ import com.silverignis.entities.Enemy;
 import com.silverignis.entities.Player;
 import com.silverignis.registry.Monster;
 import com.silverignis.systems.combat.Trigger;
+import com.silverignis.skills.effects.Effect;
+import com.silverignis.systems.combat.StatusType;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -100,6 +102,23 @@ class BattleTurnsTest {
         for (int i = 0; i < 120; i++) battle.tick(FixedStepClock.DT);
         assertEquals(Encounter.Outcome.VICTORY, battle.outcome());
         assertEquals(5f, battle.mana().getCurrent());
+    }
+
+    @Test
+    void durationConsumptionFollowsAllReactionsAndPrecedesStartListeners() {
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        var buff = Effect.turns(StatusType.POWER_UP, 3);
+        var allyBuff = player.getStatusContainer().apply(buff.createStatus());
+        var enemyBuff = enemy.getStatusContainer().apply(buff.createStatus());
+        battle.listen(ON_TURN_END, player, event -> enemy.getStatusContainer().apply(buff.createStatus()));
+        battle.listen(ON_TURN_END, enemy, event -> assertEquals(3, allyBuff.stacks()));
+        battle.listen(ON_TURN_START, player, event -> assertEquals(2, allyBuff.stacks()));
+        battle.mana().recover(5);
+        assertTrue(battle.tryBeginPlanning());
+        assertEquals(3, enemyBuff.stacks());
+        pass();
+        assertEquals(2, allyBuff.stacks());
     }
 
     @Test

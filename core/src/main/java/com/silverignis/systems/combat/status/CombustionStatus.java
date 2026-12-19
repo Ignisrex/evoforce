@@ -4,12 +4,10 @@ import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.Anchor;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.Drive;
-import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.systems.combat.*;
-import com.silverignis.systems.combat.event.DamageEvent;
 
-public class CombustionStatus extends Status {
+public class CombustionStatus extends TimedStatus {
 
     public static final int DETONATE_THRESHOLD = 2;
     public static final float STACK_LIFETIME = 4f;
@@ -25,7 +23,7 @@ public class CombustionStatus extends Status {
     @Override
     public void mergeFrom(Status incoming) {
         stacks += incoming.stacks();
-        remaining = STACK_LIFETIME;
+        resetDuration(STACK_LIFETIME);
     }
 
     @Override
@@ -34,14 +32,14 @@ public class CombustionStatus extends Status {
     }
 
     @Override
-    protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
+    protected void onTick(StatusContext ctx) {
         if (stacks < DETONATE_THRESHOLD) return;
         stacks = 0;
-        remaining = 0f;
-        int col = owner.getCol(), row = owner.getRow();
-        dmg.apply(DamageEvent.fromStatus(owner, EXPLOSION_DMG, type));
-        battlefield.setPanel(col, row, Battlefield.PanelType.FIRE);
-        Vfx.combustionExplosion().play(particles,
+        expire();
+        int col = ctx.owner().getCol(), row = ctx.owner().getRow();
+        ctx.damageOwner(type, EXPLOSION_DMG);
+        ctx.battlefield().setPanel(col, row, Battlefield.PanelType.FIRE);
+        Vfx.combustionExplosion().play(ctx.particles(),
             Anchor.at(Battlefield.floorX(col), 0.50f, Battlefield.floorZ(row)),
             Drive.FULL, Channel.COMBAT);
     }

@@ -19,7 +19,7 @@ public final class PowerUp {
             .element(Element.NONE)
             .cooldownTurns(3)
             .manaCost(1)
-            .effect(Effect.applyStatus(StatusType.POWER_UP, 10f, 100, 0))
+            .effect(Effect.timed(StatusType.POWER_UP, 10f))
             .build();
     }
 }

@@ -122,14 +122,14 @@ public class CombatSystem {
         }
     }
 
-    public void tickStatuses(float delta){
+    public void tickStatuses(){
         if (battleState.player.isAlive()){
-            battleState.player.getStatusContainer().update(delta, ctx.damageSystem, ctx.triggerBus, battleState.battlefield, ctx.particleEngine);
+            battleState.player.getStatusContainer().tick();
         }
 
         for (var enemy : battleState.enemies){
             if(!enemy.isAlive()) continue;
-            enemy.getStatusContainer().update(delta, ctx.damageSystem, ctx.triggerBus, battleState.battlefield, ctx.particleEngine);
+            enemy.getStatusContainer().tick();
         }
     }
 

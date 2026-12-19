@@ -1,15 +1,11 @@
 package com.silverignis.systems.combat.status;
 
-import com.silverignis.entities.Battlefield;
-import com.silverignis.particles.ParticleEngine;
 import com.silverignis.systems.combat.*;
-import com.silverignis.systems.combat.event.DamageEvent;
 
-public class VenomStatus extends Status {
+public class VenomStatus extends TimedStatus {
 
     public static final int DMG_PER_CAST = 6;
 
-    private TriggerBus.Subscription subscription;
     private int pendingCasts;
 
     public VenomStatus(float duration) {
@@ -17,19 +13,14 @@ public class VenomStatus extends Status {
     }
 
     @Override
-    protected void onApply(Combatant owner, TriggerBus bus) {
-        subscription = bus.subscribe(Trigger.ON_SKILL_RESOLVED, owner, ev -> pendingCasts++);
+    protected void onApply(StatusContext ctx) {
+        listen(ctx, Trigger.ON_SKILL_RESOLVED, ev -> pendingCasts++);
     }
 
     @Override
-    protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
+    protected void onTick(StatusContext ctx) {
         if (pendingCasts == 0) return;
-        dmg.apply(DamageEvent.fromStatus(owner, DMG_PER_CAST * pendingCasts, type));
+        ctx.damageOwner(type, DMG_PER_CAST * pendingCasts);
         pendingCasts = 0;
-    }
-
-    @Override
-    protected void onExpire(Combatant owner, TriggerBus bus) {
-        if (subscription != null) subscription.unsubscribe();
     }
 }

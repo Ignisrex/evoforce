@@ -21,7 +21,7 @@ public final class MiasmaBeam {
             .manaCost(2)
             .magicScale(0.6f)
             .effect(Effect.damage(12))
-            .effect(Effect.applyStatus(StatusType.MIASMA, 6f, 100, 0))
+            .effect(Effect.timed(StatusType.MIASMA, 6f))
             .build();
     }
 }

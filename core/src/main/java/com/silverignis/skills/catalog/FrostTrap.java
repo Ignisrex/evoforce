@@ -22,7 +22,7 @@ public final class FrostTrap {
             .manaCost(2)
             .shapeConfig(new ZoneConfig(false, 5.0f, 0.33f))
             .effect(Effect.damage(5))
-            .effect(Effect.applyStatus(StatusType.FREEZE, 0, 100, 3))
+            .effect(Effect.stacks(StatusType.FREEZE, 3))
             .build();
     }
 }

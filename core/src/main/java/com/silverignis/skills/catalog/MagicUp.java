@@ -19,7 +19,7 @@ public final class MagicUp {
             .element(Element.NONE)
             .cooldownTurns(3)
             .manaCost(1)
-            .effect(Effect.applyStatus(StatusType.MAGIC_UP, 10f, 100, 0))
+            .effect(Effect.timed(StatusType.MAGIC_UP, 10f))
             .build();
     }
 }

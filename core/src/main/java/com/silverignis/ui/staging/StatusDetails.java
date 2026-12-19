@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Read once at menu entry. Only the draft reservation can change while the battle is paused. */
-public record StatusDetails(StatusType type, int stacks, float remaining, String description) {
+public record StatusDetails(StatusType type, int stacks, float remaining, Status.Lifetime lifetime, String description) {
     public static List<StatusDetails> capture(StatusContainer statuses) {
         List<StatusDetails> entries = new ArrayList<>();
         if (statuses.has(StatusType.CHILL)) entries.add(from(statuses.get(StatusType.CHILL)));
@@ -30,14 +30,18 @@ public record StatusDetails(StatusType type, int stacks, float remaining, String
     }
 
     public String summary(int reserved) {
+        if (lifetime == Status.Lifetime.TURNS) return stacks + "T";
+        if (lifetime == Status.Lifetime.PERSISTENT) return "ACTIVE";
         if (type == StatusType.CHILL && reserved >= stacks) return "RESERVED";
         if (stacks > 0) return "x" + (type == StatusType.CHILL ? stacks - reserved : stacks);
         return StatusReadout.time(remaining);
     }
 
     public String reading(int reserved) {
+        if (lifetime == Status.Lifetime.TURNS) return stacks + (stacks == 1 ? " TURN LEFT" : " TURNS LEFT");
+        if (lifetime == Status.Lifetime.PERSISTENT) return "UNTIL TRIGGERED";
         if (type == StatusType.CHILL) return (stacks - reserved) + " AVAILABLE   /   " + reserved + " RESERVED";
-        if (type == StatusType.POISON || type == StatusType.METABOLIZE)
+        if (lifetime == Status.Lifetime.STACKS)
             return stacks + (stacks == 1 ? " STACK" : " STACKS");
         String time = StatusReadout.time(remaining) + " LEFT";
         return stacks > 0 ? "x" + stacks + "   /   " + time : time;
@@ -66,6 +70,6 @@ public record StatusDetails(StatusType type, int stacks, float remaining, String
             case POWER_UP -> "Your physical power is tripled. Skills that scale with power benefit.";
             case MAGIC_UP -> "Your magic is tripled. Skills that scale with magic benefit.";
         };
-        return new StatusDetails(status.getType(), status.stacks(), status.getRemaining(), text);
+        return new StatusDetails(status.getType(), status.stacks(), status.getRemaining(), status.lifetime(), text);
     }
 }

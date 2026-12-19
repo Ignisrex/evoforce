@@ -23,7 +23,7 @@ public final class FlameClaw {
             .powerScale(0.6f)
             .shapeConfig(new StrikeConfig(1, 2))
             .effect(Effect.damage(22))
-            .effect(Effect.applyStatus(StatusType.COMBUSTION, 0f, 100, 1))
+            .effect(Effect.stacks(StatusType.COMBUSTION, 1))
             .build();
     }
 }

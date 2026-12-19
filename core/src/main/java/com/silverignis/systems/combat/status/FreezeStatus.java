@@ -3,7 +3,7 @@ package com.silverignis.systems.combat.status;
 import com.silverignis.systems.combat.Status;
 import com.silverignis.systems.combat.StatusType;
 
-public class FreezeStatus extends Status {
+public class FreezeStatus extends TimedStatus {
 
     public static final int FREEZE_THRESHOLD = 3;
     public static final float STACK_LIFETIME = 4F;
@@ -18,10 +18,11 @@ public class FreezeStatus extends Status {
         checkFrozen();
     }
 
+    @Override
     public void mergeFrom(Status incoming) {
         if (frozen) return;
-        stacks += incoming.stacks();
-        remaining = STACK_LIFETIME;
+        stacks += incoming.blocksCasting() ? FREEZE_THRESHOLD : incoming.stacks();
+        resetDuration(STACK_LIFETIME);
         checkFrozen();
     }
 
@@ -29,7 +30,7 @@ public class FreezeStatus extends Status {
         if (stacks >= FREEZE_THRESHOLD) {
             frozen = true;
             stacks = 0;
-            remaining = FROZEN_TIME;
+            resetDuration(FROZEN_TIME);
         }
     }
 

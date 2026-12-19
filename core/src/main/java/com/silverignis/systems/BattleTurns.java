@@ -1,6 +1,7 @@
 package com.silverignis.systems;
 
 import com.silverignis.systems.combat.Combatant;
+import com.silverignis.systems.combat.StatusContainer;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.event.TriggerEvent;
@@ -65,7 +66,13 @@ public final class BattleTurns {
         List<Combatant> participants = new ArrayList<>();
         if (battle.player.isAlive()) participants.add(battle.player);
         for (var enemy : battle.enemies) if (enemy.isAlive()) participants.add(enemy);
+        List<StatusContainer.TurnEnd> snapshots = new ArrayList<>();
+        if (trigger == Trigger.ON_TURN_END) {
+            for (var actor : participants) snapshots.add(actor.getStatusContainer().captureTurnEnd());
+            snapshots.forEach(StatusContainer.TurnEnd::resolve);
+        }
         for (var actor : participants) events.fire(new TriggerEvent(trigger, actor, number));
+        snapshots.forEach(StatusContainer.TurnEnd::consumeDurations);
     }
 
     // Outcome presentation may wait for a death fade. A new hand must never wait on that fade.

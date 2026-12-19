@@ -36,6 +36,9 @@ public class StatusIndicator extends Group {
     }
 
     void update(Status s) {
+        boolean persistent = s.lifetime() == Status.Lifetime.PERSISTENT;
+        timer.setVisible(!persistent);
+        if (persistent) return;
         int stacks = s.stacks();
         int ticks = StatusReadout.tenths(s.getRemaining());
         int reading = stacks > 0 ? -stacks : ticks;

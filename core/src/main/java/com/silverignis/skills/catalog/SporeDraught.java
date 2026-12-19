@@ -33,8 +33,7 @@ public final class SporeDraught extends AuraInstance {
         if (!super.applyEffectsTo(target, ctx)) return false;
         target.getStatusContainer().apply(
             new MetabolizeStatus(METABOLIZE_STACKS,
-                target.getTeam() == Team.PLAYER ? ctx.mana : null),
-            ctx.triggerBus);
+                target.getTeam() == Team.PLAYER ? ctx.mana : null));
         return true;
     }
 }

@@ -28,7 +28,7 @@ public final class IceBeam extends BeamInstance {
             .cooldownTurns(2)
             .manaCost(2)
             .effect(Effect.damage(25))
-            .effect(Effect.applyStatus(StatusType.FREEZE, 0, 100, 1))
+            .effect(Effect.stacks(StatusType.FREEZE, 1))
             .instance(IceBeam::new)
             .build();
     }

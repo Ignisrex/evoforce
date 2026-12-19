@@ -2,6 +2,7 @@ package com.silverignis.ui.staging;
 
 import com.silverignis.systems.combat.StatusContainer;
 import com.silverignis.systems.combat.StatusType;
+import com.silverignis.systems.combat.StatusContext;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.status.*;
 import org.junit.jupiter.api.Test;
@@ -24,11 +25,11 @@ class StatusDetailsTest {
     @Test
     void snapshotPrioritizesChillThenHarmfulEffectsAndExcludesExpiredEntries() {
         var statuses = new StatusContainer(null);
-        var bus = new TriggerBus();
-        statuses.apply(new MagicUpStatus(8), bus);
-        statuses.apply(new BurnStatus(3.25f), bus);
-        statuses.apply(new ChillStatus(1), bus);
-        statuses.apply(new StunStatus(0), bus);
+        statuses.bind(new StatusContext(null, null, new TriggerBus(), null, null, null));
+        statuses.apply(new MagicUpStatus(8));
+        statuses.apply(new BurnStatus(3.25f));
+        statuses.apply(new ChillStatus(1));
+        statuses.apply(new StunStatus(0));
         var snapshot = StatusDetails.capture(statuses);
         statuses.remove(StatusType.BURN);
         assertEquals(List.of(StatusType.CHILL, StatusType.BURN, StatusType.MAGIC_UP),

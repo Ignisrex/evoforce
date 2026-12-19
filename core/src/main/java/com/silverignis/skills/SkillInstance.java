@@ -16,7 +16,6 @@ import com.silverignis.skills.visuals.Trigger;
 import com.silverignis.skills.visuals.VisualState;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.StatusContainer;
-import com.silverignis.systems.combat.StatusFactory;
 import com.silverignis.systems.combat.StatusType;
 import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.systems.combat.event.HealEvent;
@@ -135,10 +134,7 @@ public abstract class SkillInstance implements SceneRenderable {
                 case APPLY_STATUS:
                     if (!landed || repeat) break;
                     if (MathUtils.random(99) < e.getChance()) {
-                        target.getStatusContainer().apply(
-                            StatusFactory.create(e.getStatusType(), e.getDuration(), e.getValue()),
-                            ctx.triggerBus
-                        );
+                        target.getStatusContainer().apply(e.createStatus());
                     }
                     break;
                 case KNOCKBACK:

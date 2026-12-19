@@ -22,7 +22,7 @@ public final class VenomBomb {
             .manaCost(1)
             .shapeConfig(ProjectileConfig.lob(2, 2.0f, 3.0f, 0.5f))
             .effect(Effect.damage(12))
-            .effect(Effect.applyStatus(StatusType.POISON, 6f, 100, 3))
+            .effect(Effect.stacks(StatusType.POISON, 3))
             .build();
     }
 }

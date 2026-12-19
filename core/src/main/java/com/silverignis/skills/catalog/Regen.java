@@ -3,7 +3,6 @@ package com.silverignis.skills.catalog;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.effects.Effect;
 import com.silverignis.skills.elements.Element;
-import com.silverignis.systems.combat.StatusType;
 
 public final class Regen {
 
@@ -19,7 +18,7 @@ public final class Regen {
             .element(Element.NONE)
             .cooldownTurns(2)
             .manaCost(1)
-            .effect(Effect.applyStatus(StatusType.REGEN, 4f, 100, 6))
+            .effect(Effect.regen(4f, 6))
             .build();
     }
 }

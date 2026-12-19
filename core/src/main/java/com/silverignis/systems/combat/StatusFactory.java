@@ -2,31 +2,65 @@ package com.silverignis.systems.combat;
 
 import com.silverignis.systems.combat.status.*;
 
-public class StatusFactory {
+import java.util.function.Supplier;
 
+/** Validate the authored application once. Each landed effect creates its own status. */
+public final class StatusFactory {
     private StatusFactory() {}
 
-    public static Status create(StatusType type, float duration, int dotMag){
+    public static Supplier<Status> timed(StatusType type, float seconds) {
+        checkDuration(seconds);
         return switch (type) {
-            case FREEZE -> new FreezeStatus(Math.max(1, dotMag));
-            case BURN -> new BurnStatus(duration);
-            case POISON -> new PoisonStatus(dotMag);
-            case STUN -> new StunStatus(duration);
-            case SHIELD -> new ShieldStatus(duration);
-            case REGEN -> new RegenStatus(duration, dotMag);
-            case POWER_UP -> new PowerUpStatus(duration);
-            case MAGIC_UP -> new MagicUpStatus(duration);
-            case COMBUSTION -> new CombustionStatus(Math.max(1, dotMag));
-            case FROSTBITE -> new FrostbiteStatus(duration);
-            case VENOM -> new VenomStatus(duration);
-            case CONDUCTIVE -> new ConductiveStatus(duration);
-            case GRAVITY -> new GravityStatus(duration);
-            case METABOLIZE -> new MetabolizeStatus(Math.max(1, dotMag), null);
-            case CHILL -> new ChillStatus(Math.max(1, dotMag));
-            case MIASMA -> new MiasmaStatus(duration);
-            // Not null-injected like METABOLIZE: a null heal target is a latent
-            // NPE, not a harmless no-op. Sap comes from skill code only.
-            case SAP -> throw new IllegalStateException("SAP is capability-injected — apply it from skill code");
+            case STUN -> () -> new StunStatus(seconds);
+            case BURN -> () -> new BurnStatus(seconds);
+            case SHIELD -> () -> new ShieldStatus(seconds);
+            case POWER_UP -> () -> new PowerUpStatus(seconds);
+            case MAGIC_UP -> () -> new MagicUpStatus(seconds);
+            case FROSTBITE -> () -> new FrostbiteStatus(seconds);
+            case VENOM -> () -> new VenomStatus(seconds);
+            case CONDUCTIVE -> () -> new ConductiveStatus(seconds);
+            case GRAVITY -> () -> new GravityStatus(seconds);
+            case MIASMA -> () -> new MiasmaStatus(seconds);
+            default -> throw new IllegalArgumentException("Unsupported timed status: " + type);
         };
+    }
+
+    public static Supplier<Status> stacks(StatusType type, int count) {
+        if (count <= 0) throw new IllegalArgumentException("Expected positive stacks");
+        return switch (type) {
+            case FREEZE -> () -> new FreezeStatus(count);
+            case POISON -> () -> new PoisonStatus(count);
+            case COMBUSTION -> () -> new CombustionStatus(count);
+            case CHILL -> () -> new ChillStatus(count);
+            default -> throw new IllegalArgumentException("Unsupported stack application: " + type);
+        };
+    }
+
+    public static Supplier<Status> turns(StatusType type, int count) {
+        if (count <= 0) throw new IllegalArgumentException("Expected positive turn count");
+        return switch (type) {
+            case POWER_UP, MAGIC_UP -> () -> new TurnStatus(type, count);
+            default -> throw new IllegalArgumentException("Unsupported turn status: " + type);
+        };
+    }
+
+    public static Supplier<Status> persistent(StatusType type) {
+        return switch (type) {
+            case SHIELD -> ShieldStatus::new;
+            case GRAVITY -> GravityStatus::new;
+            case CONDUCTIVE -> ConductiveStatus::new;
+            default -> throw new IllegalArgumentException("Unsupported persistent status: " + type);
+        };
+    }
+
+    public static Supplier<Status> regen(float seconds, int healing) {
+        checkDuration(seconds);
+        if (healing <= 0) throw new IllegalArgumentException("Expected positive healing");
+        return () -> new RegenStatus(seconds, healing);
+    }
+
+    private static void checkDuration(float seconds) {
+        if (!Float.isFinite(seconds) || seconds <= 0)
+            throw new IllegalArgumentException("Expected a positive finite duration");
     }
 }

@@ -38,8 +38,7 @@ public final class SeedBomb extends LobInstance {
     protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
         if (!super.applyEffectsTo(target, ctx)) return false;
         target.getStatusContainer().apply(
-            new SapStatus(combatant, target.getTeam() == Team.PLAYER ? ctx.mana : null),
-            ctx.triggerBus);
+            new SapStatus(combatant, target.getTeam() == Team.PLAYER ? ctx.mana : null));
         return true;
     }
 }

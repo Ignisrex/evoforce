@@ -21,7 +21,7 @@ public final class Thunder {
             .manaCost(2)
             .magicScale(0.7f)
             .effect(Effect.damage(28))
-            .effect(Effect.applyStatus(StatusType.STUN, 1.0f, 50, 0))
+            .effect(Effect.timed(StatusType.STUN, 1.0f).chance(50))
             .build();
     }
 }

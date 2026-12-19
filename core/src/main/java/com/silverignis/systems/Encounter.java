@@ -16,6 +16,7 @@ import com.silverignis.systems.ai.EnemyAi;
 import com.silverignis.systems.ai.EnemyIntent;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.DamageSystem;
+import com.silverignis.systems.combat.StatusContext;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.TriggerListener;
@@ -73,7 +74,11 @@ public final class Encounter {
         this.combatSystem   = new CombatSystem(battleState, damageSystem, triggerBus,
                                                movementSystem, particles, mana, skillVars);
 
-        for (Enemy e : enemies) enemyAis.add(new EnemyAi(e));
+        bindStatuses(player, particles);
+        for (Enemy e : enemies) {
+            bindStatuses(e, particles);
+            enemyAis.add(new EnemyAi(e));
+        }
 
         player.getCaster().clearCooldowns();
         TraitsContainer traits = player.getCaster().getTraits();
@@ -94,6 +99,11 @@ public final class Encounter {
     }
 
     // ── accessors ─────────────────────────────────────────────────────────
+
+    private void bindStatuses(Combatant actor, ParticleEngine particles) {
+        actor.getStatusContainer().bind(new StatusContext(actor, damageSystem, triggerBus,
+            battleState.battlefield, turns, particles));
+    }
 
     public BattleState battleState() { return battleState; }
     public Player player()           { return battleState.player; }
@@ -157,7 +167,7 @@ public final class Encounter {
                       skill -> combatSystem.tryCast(ai.getCombatant(), skill));
         }
 
-        combatSystem.tickStatuses(delta);
+        combatSystem.tickStatuses();
         combatSystem.tickPanels(delta);
         combatSystem.update(delta);
         for (EnemyAi ai : enemyAis) ai.cancelIfInvalid();
@@ -236,6 +246,8 @@ public final class Encounter {
     /** Battle-end cleanup: cancel every running skill so its visuals free themselves. */
     public void finish() {
         combatSystem.finishAll();
+        player().getStatusContainer().clear();
+        for (Enemy enemy : enemies()) enemy.getStatusContainer().clear();
     }
 
     /**

@@ -14,6 +14,7 @@ import com.silverignis.systems.Encounter;
 import com.silverignis.systems.FixedStepClock;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.entities.Enemy;
+import com.silverignis.systems.combat.StatusContext;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.status.ChillStatus;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,10 @@ class StagingSessionTest {
     private final Caster caster = new Caster(Team.PLAYER);
     private final Player player = new Player(1, 1, Monster.BEASTKIN, null, caster, new Stats(1, 1, 100, 1, 1));
     private final ManaPool mana = new ManaPool(new ManaStats(10, 1f));
+
+    StagingSessionTest() {
+        player.getStatusContainer().bind(new StatusContext(player, null, new TriggerBus(), null, null, null));
+    }
 
     // Skip only the builder's GL texture and visual registry checks for headless fixtures.
     private Skill card(String id, Element element, int cost, int debt) {
@@ -125,7 +130,7 @@ class StagingSessionTest {
         Skill borrow = card("borrow", Element.FIRE, 7, 2);
         Skill free = card("free", Element.ICE, 2, 0);
         Skill paid = card("paid", Element.FIRE, 1, 2);
-        player.getStatusContainer().apply(new ChillStatus(2), new TriggerBus());
+        player.getStatusContainer().apply(new ChillStatus(2));
         mana.drainAll();
         mana.update(5.25f);
         var session = open();
@@ -157,7 +162,7 @@ class StagingSessionTest {
     void focusedUndoRefundsTheExactPickWithoutRedistributingChill() {
         Skill a = card("a", Element.ICE, 4, 0);
         Skill b = card("b", Element.ICE, 4, 0);
-        player.getStatusContainer().apply(new ChillStatus(3), new TriggerBus());
+        player.getStatusContainer().apply(new ChillStatus(3));
         var session = open();
         assertEquals(NONE, session.assign(session.hand().indexOf(a), X));
         assertEquals(1, session.pendingCost());
@@ -294,7 +299,7 @@ class StagingSessionTest {
         caster.getSlots().get(B).add(bargain);
         encounter.skillVars().set(player, bargain.getId(), "bargainSpent", 1);
         Skill ice = card("ice", Element.ICE, 4, 0);
-        player.getStatusContainer().apply(new ChillStatus(2), new TriggerBus());
+        player.getStatusContainer().apply(new ChillStatus(2));
         assertTrue(encounter.tryBeginPlanning());
         var session = encounter.staging();
         assertTrue(session.stack(B).isEmpty());

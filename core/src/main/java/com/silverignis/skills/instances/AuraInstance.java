@@ -64,6 +64,7 @@ public class AuraInstance extends SkillInstance {
         for (Effect e : def.getEffects()) {
             if (e.getType() == EffectType.APPLY_STATUS) {
                 hasStatusEffect = true;
+                if (e.getDuration() == 0f) return Float.POSITIVE_INFINITY;
                 max = Math.max(e.getDuration(), max);
             }
         }
@@ -75,6 +76,7 @@ public class AuraInstance extends SkillInstance {
 
         boolean hasStatusEffect = false;
         for (Effect effect : def.getEffects()) {
+            if (effect.getType() != EffectType.APPLY_STATUS) continue;
             hasStatusEffect = true;
             if (combatant.getStatusContainer().has(effect.getStatusType())) {
                 return false;

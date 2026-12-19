@@ -57,6 +57,7 @@ public class DamageSystem {
             if(ev.source != null){
                 bus.fire(new TriggerEvent(Trigger.ON_KILL, ev.source, ev));
             }
+            ev.target.getStatusContainer().clear();
             ev.target.getAnimController().enterDeath();
         }
 

@@ -2,7 +2,8 @@
 
 Phase 10A implements the shared clock, entry gates, turn events, draft creation
 and HUD counters. Phase 10B implements player and enemy cooldowns.
-Status timers and Overcharge still use their existing rules.
+Phase 10C adds explicit status applications, fixed-step timing and turn hooks.
+Catalog durations and Overcharge remain on their existing rules until migration.
 
 ## Clock ownership (as built)
 
@@ -25,8 +26,9 @@ field inspection and returning from field inspection never advance turns.
 In Phase 10A each trigger snapshots living participants, player first then
 enemies in roster order. The payload is the integer turn number. The hooks
 are `ON_TURN_END`, `ON_TURN_START` and `ON_COMBAT_PHASE_START`. The last
-runs after the staging exit animation. Status snapshots and duration
-consumption in steps 2 and 4 belong to the later status migration.
+runs after the staging exit animation. Phase 10C snapshots active status types
+and turn durations for all participants. Status end hooks run before turn-end
+listeners. Only unchanged durations from the snapshot are then consumed.
 
 1. Finish the current simulation tick. Check the outcome and entry gates.
    Accept at most one transition and suspend ordinary combat updates.
@@ -63,6 +65,14 @@ the existing recovery factor. Basic attacks recover independently in 0.75s.
 
 Overcharge 6 activates on Turn 6
 and later, including newly drawn cards. Evaluate it when casting.
+
+## Status lifecycle (Phase 10C as built)
+
+Use explicit timed, stacked, turn or persistent applications in skill definitions.
+The factory validates combinations and creates a new status per target. Keep
+one lifetime per status type in the catalog. Reapplication preserves elapsed
+pulse ticks. Poison reapplied at tick 48 still pulses on tick 60 using the full
+merged count. Expiration, removal and death detach event listeners immediately.
 
 ## Status rules (planned)
 

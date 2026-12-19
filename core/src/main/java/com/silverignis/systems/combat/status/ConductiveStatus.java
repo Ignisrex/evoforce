@@ -4,26 +4,26 @@ import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.Anchor;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.Drive;
-import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.systems.combat.*;
 import com.silverignis.systems.combat.event.DamageEvent;
 
-public class ConductiveStatus extends Status {
+public class ConductiveStatus extends TimedStatus {
 
     public static final int BONUS_DMG = 15;
 
-    private TriggerBus.Subscription subscription;
     private boolean primed;
+
+    public ConductiveStatus() { super(StatusType.CONDUCTIVE, Lifetime.PERSISTENT, .1f); }
 
     public ConductiveStatus(float duration) {
         super(StatusType.CONDUCTIVE, duration, 0.1f);
     }
 
     @Override
-    protected void onApply(Combatant owner, TriggerBus bus) {
-        subscription = bus.subscribe(Trigger.ON_DAMAGE_TAKEN, owner, ev -> {
+    protected void onApply(StatusContext ctx) {
+        listen(ctx, Trigger.ON_DAMAGE_TAKEN, ev -> {
             if (primed) return;
             if (!(ev.payload instanceof DamageEvent d)) return;
             if (d.sourceTag != DamageEvent.Source.SKILL) return;
@@ -33,19 +33,14 @@ public class ConductiveStatus extends Status {
     }
 
     @Override
-    protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
+    protected void onTick(StatusContext ctx) {
         if (!primed) return;
-        remaining = 0f;
-        int col = owner.getCol(), row = owner.getRow();
-        dmg.apply(DamageEvent.fromStatus(owner, BONUS_DMG, type));
-        battlefield.setPanel(col, row, Battlefield.PanelType.LIGHTNING);
-        Vfx.conductiveZap().play(particles,
+        expire();
+        int col = ctx.owner().getCol(), row = ctx.owner().getRow();
+        ctx.damageOwner(type, BONUS_DMG);
+        ctx.battlefield().setPanel(col, row, Battlefield.PanelType.LIGHTNING);
+        Vfx.conductiveZap().play(ctx.particles(),
             Anchor.at(Battlefield.floorX(col), 0.4f, Battlefield.floorZ(row)),
             Drive.FULL, Channel.COMBAT);
-    }
-
-    @Override
-    protected void onExpire(Combatant owner, TriggerBus bus) {
-        if (subscription != null) subscription.unsubscribe();
     }
 }

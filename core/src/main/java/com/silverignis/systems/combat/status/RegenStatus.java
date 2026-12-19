@@ -1,11 +1,9 @@
 package com.silverignis.systems.combat.status;
 
-import com.silverignis.entities.Battlefield;
-import com.silverignis.particles.ParticleEngine;
 import com.silverignis.systems.combat.*;
 import com.silverignis.systems.combat.event.HealEvent;
 
-public class RegenStatus extends Status {
+public class RegenStatus extends TimedStatus {
 
     private final int healPerTick;
 
@@ -17,7 +15,7 @@ public class RegenStatus extends Status {
     public int healPerTick() { return healPerTick; }
 
     @Override
-    protected void onTick(Combatant owner, DamageSystem dmg, TriggerBus bus, Battlefield battlefield, ParticleEngine particles) {
-        dmg.heal(new HealEvent(owner, healPerTick));
+    protected void onTick(StatusContext ctx) {
+        ctx.damage().heal(new HealEvent(ctx.owner(), healPerTick));
     }
 }

@@ -19,13 +19,14 @@ class StatusDamageTest {
                 return true;
             }
         };
-        poison.tick(1f, null, damage, bus, null, null);
+        var ctx = new StatusContext(null, damage, bus, null, null, null);
+        for (int i = 0; i < 60; i++) poison.tick(ctx);
         assertTrue(poison.isExpired());
     }
 
     @Test void combustionTakesTwoSingleStackApplications() {
         var ember = new CombustionStatus(1);
-        ember.tick(.11f, null, null, null, null, null);
+        for (int i = 0; i < 7; i++) ember.tick(null);
         assertFalse(ember.isExpired());
         assertTrue(ember.stacks() < CombustionStatus.DETONATE_THRESHOLD);
         ember.mergeFrom(new CombustionStatus(1));
