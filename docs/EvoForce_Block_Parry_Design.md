@@ -5,7 +5,7 @@ Follows `EvoForce_Hitstun_Links_Design.md` and `EvoForce_Continuous_Beams_Design
 
 ## Rules
 
-- **Block** is held on LT / Left Shift. While the guard is up, skill hits deal no damage, do not
+- **Block** is held on LB / Left Shift. While the guard is up, skill hits deal no damage, do not
   stun and apply no statuses. Status and panel damage ignore it.
 - **Block is a commitment.** No moving, attacking or casting while guarding.
 - **Parry** is a block that catches a hit within the parry window after a fresh press. It negates

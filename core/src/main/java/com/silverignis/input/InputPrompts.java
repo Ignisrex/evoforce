@@ -34,7 +34,7 @@ public final class InputPrompts {
             case MOVE_LEFT -> "LEFT";
             case MOVE_RIGHT -> "RIGHT";
             case ATTACK_BASIC, SKILL_SELECT_CONFIRM -> "A";
-            case GUARD -> "LT";
+            case GUARD -> "LB";
             case LOAD_MODIFIER -> "RB";
             case EXECUTE_BURST -> "RT";
             case SKILL_X -> "X";
@@ -43,7 +43,7 @@ public final class InputPrompts {
             case SKILL_SELECT_CANCEL -> "VIEW";
             case SKILL_SELECT_UNDO -> "LB";
             case SKILL_SELECT_TUCK -> "RB";
-            case MENU_OPEN -> "LB";
+            case MENU_OPEN -> "LT";
         };
     }
 }

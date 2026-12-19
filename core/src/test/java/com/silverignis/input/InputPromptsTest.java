@@ -24,7 +24,8 @@ class InputPromptsTest {
         assertEquals("2", prompts.slot(SlotKey.Y));
         assertEquals("3", prompts.slot(SlotKey.B));
         input.set(GAMEPAD, GUARD, true);
-        assertEquals("LB", prompts.label(MENU_OPEN));
+        assertEquals("LT", prompts.label(MENU_OPEN));
+        assertEquals("LB", prompts.label(GUARD));
         assertEquals("RB", prompts.label(SKILL_SELECT_TUCK));
         assertEquals("LB", prompts.label(SKILL_SELECT_UNDO));
         assertEquals("A", prompts.label(ATTACK_BASIC));

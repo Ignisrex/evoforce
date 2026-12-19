@@ -49,6 +49,6 @@ public enum GameAction {
     /** Held: raise the guard. */
     GUARD,
 
-    /** Held: open the skill staging menu. LB on gamepad, Q on keyboard. */
+    /** Held: open the skill staging menu. LT on gamepad, Q on keyboard. */
     MENU_OPEN
 }

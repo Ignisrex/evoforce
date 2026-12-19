@@ -42,10 +42,10 @@ public class GamepadInputSource extends ControllerAdapter {
         manager.set(InputDevice.GAMEPAD, GameAction.MOVE_LEFT,            dpadLeft  || stickLeft);
         manager.set(InputDevice.GAMEPAD, GameAction.MOVE_RIGHT,           dpadRight || stickRight);
         manager.set(InputDevice.GAMEPAD, GameAction.ATTACK_BASIC,         attackA);
-        manager.set(InputDevice.GAMEPAD, GameAction.GUARD,                triggerLeft);
+        manager.set(InputDevice.GAMEPAD, GameAction.GUARD,                bumperL);
         manager.set(InputDevice.GAMEPAD, GameAction.LOAD_MODIFIER,        bumperR);
         manager.set(InputDevice.GAMEPAD, GameAction.EXECUTE_BURST,        triggerRight);
-        manager.set(InputDevice.GAMEPAD, GameAction.MENU_OPEN,            bumperL);
+        manager.set(InputDevice.GAMEPAD, GameAction.MENU_OPEN,            triggerLeft);
         manager.set(InputDevice.GAMEPAD, GameAction.SKILL_SELECT_CONFIRM, confirmA);
         manager.set(InputDevice.GAMEPAD, GameAction.SKILL_SELECT_CANCEL,  cancelBack);
         manager.set(InputDevice.GAMEPAD, GameAction.SKILL_SELECT_UNDO,    bumperL);
