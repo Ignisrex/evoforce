@@ -84,7 +84,7 @@ public class Enemy implements Combatant, SceneRenderable {
 
     /** Same shape as Player.update — deciding what this enemy does is EnemyAi's job. */
     public void update(float delta) {
-        caster.update(delta, statusContainer.recoveryFactor());
+        caster.update(delta);
         gridMovement.update(delta);
         animController.update(delta, actions.inHitstop());
     }

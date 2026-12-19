@@ -63,7 +63,7 @@ public record StatusDetails(StatusType type, int stacks, float remaining, Status
             case POISON -> "Each second you take 3 damage per stack, then lose one stack.";
             case VENOM -> "Take " + VenomStatus.DMG_PER_CAST + " damage each time one of your skills resolves.";
             case FROSTBITE -> "Take " + FrostbiteStatus.DMG_PER_MOVE + " damage each time you move.";
-            case MIASMA -> "Your mana regenerates at " + Math.round(MiasmaStatus.RECOVERY_FACTOR * 100) + "% of its normal rate.";
+            case MIASMA -> "At turn end, take 4 damage per distinct negative effect, including Miasma. Defense cannot reduce the total below 4.";
             case SAP -> "Each second the caster recovers " + SapStatus.HEAL_PER_TICK + " HP and you lose 1 MP if available.";
             case METABOLIZE -> "Each second one stack restores " + MetabolizeStatus.MANA_PER_TICK + " MP. Stacks are consumed even at full mana.";
             case REGEN -> "Recover " + ((RegenStatus) status).healPerTick() + " HP every half second.";

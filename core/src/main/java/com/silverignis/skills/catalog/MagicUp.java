@@ -13,13 +13,13 @@ public final class MagicUp {
         return Skill.builder()
             .id("magic_up")
             .displayName("Magic Up")
-            .description("Triple your magical power for 10 seconds.")
+            .description("Triple your magical power for 3 turns.")
             .icon(SkillCatalog.icon("skills/magic_up.png"))
             .shape(Skill.Shape.AURA)
             .element(Element.NONE)
             .cooldownTurns(3)
             .manaCost(1)
-            .effect(Effect.timed(StatusType.MAGIC_UP, 10f))
+            .effect(Effect.turns(StatusType.MAGIC_UP, 3))
             .build();
     }
 }

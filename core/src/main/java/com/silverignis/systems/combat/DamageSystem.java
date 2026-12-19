@@ -29,7 +29,8 @@ public class DamageSystem {
         // 1. Defense calc — percent reduction with diminishing returns.
         //    mitigated = max (1, raw * 100 / (100 + defense))
         int defense = ev.target.getStats().getDefense();
-        ev.amount = share(applyDefense(ev.amount, defense), ev.part, ev.parts);
+        int mitigated = Math.max(ev.minimumAfterDefense, applyDefense(ev.amount, defense));
+        ev.amount = share(mitigated, ev.part, ev.parts);
         if (ev.amount <= 0) return false;
 
         if (ev.sourceTag == DamageEvent.Source.SKILL && guarded(ev)) return false;

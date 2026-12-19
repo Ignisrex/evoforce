@@ -61,10 +61,6 @@ public abstract class Status {
     public void tick(StatusContext ctx) {}
     protected void onTurnEnd(StatusContext ctx, Set<StatusType> activeAtEnd) {}
 
-    /** Scales the owner's resource recovery — mana regen for the player,
-     *  cooldown recovery for enemies. 1 = unaffected. */
-    public float recoveryFactor() { return 1f; }
-
     public boolean blocksMovement(){ return false; }
     public boolean blocksAttack(){ return false; }
     public boolean blocksCasting(){ return false; }

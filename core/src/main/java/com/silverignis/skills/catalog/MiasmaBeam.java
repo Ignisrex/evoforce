@@ -13,7 +13,7 @@ public final class MiasmaBeam {
         return Skill.builder()
             .id("miasma_beam")
             .displayName("Miasma Beam")
-            .description("A ray of creeping rot.\nApplies Miasma.")
+            .description("A ray of creeping rot.\nApplies Miasma for 2 turns.")
             .icon(SkillCatalog.icon("skills/miasma_beam.png"))
             .shape(Skill.Shape.BEAM)
             .element(Element.DARK)
@@ -21,7 +21,7 @@ public final class MiasmaBeam {
             .manaCost(2)
             .magicScale(0.6f)
             .effect(Effect.damage(12))
-            .effect(Effect.timed(StatusType.MIASMA, 6f))
+            .effect(Effect.turns(StatusType.MIASMA, 2))
             .build();
     }
 }

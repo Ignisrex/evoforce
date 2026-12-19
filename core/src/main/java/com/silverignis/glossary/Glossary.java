@@ -49,7 +49,7 @@ public final class Glossary {
         new Term("Poison",     "Ticks every second for 3 damage per stack, then loses a stack."),
         new Term("Burn",       "5 damage every half second. Halves healing while it lasts."),
         new Term("Stun",       "Blocks movement, basic attacks and skill casts."),
-        new Term("Miasma",     "Slows recovery: mana regen for you, cooldowns for an enemy."),
+        new Term("Miasma",     "At turn end, deals 4 damage per distinct negative effect, including Miasma."),
         new Term("Sap",        "For 3 seconds the victim leaks once a second: each leak heals the caster and, if the victim has mana, drains 1."),
         new Term("Metabolize", "Consumes one stack each second to recover 1 mana, even at full mana.")
     );

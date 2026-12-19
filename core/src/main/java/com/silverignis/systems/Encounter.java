@@ -156,10 +156,7 @@ public final class Encounter {
         battleState.player.update(delta);
         for (Enemy e : battleState.enemies) e.update(delta);
 
-        // Miasma on the player slows the bar; enemy miasma slows their caster
-        // instead (see Enemy.update) — who a recoveryFactor bites is decided
-        // by which tick site reads it.
-        mana.update(delta * battleState.player.getStatusContainer().recoveryFactor());
+        mana.update(delta);
         Keywords.tickStagedTime(skillVars, battleState.player, delta);
 
         for (EnemyAi ai : enemyAis) {

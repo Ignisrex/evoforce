@@ -44,7 +44,8 @@ public class StatusIndicator extends Group {
         int reading = stacks > 0 ? -stacks : ticks;
         if (reading == previous) return;
         previous = reading;
-        timer.setText(stacks > 0 ? "x" + stacks : StatusReadout.time(s.getRemaining()));
+        if (s.lifetime() == Status.Lifetime.TURNS) timer.setText(stacks + "T");
+        else timer.setText(stacks > 0 ? "x" + stacks : StatusReadout.time(s.getRemaining()));
         timer.pack();
         timer.setPosition((WIDTH - timer.getWidth()) / 2f, 0f);
     }

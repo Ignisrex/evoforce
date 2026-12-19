@@ -108,6 +108,24 @@ class StatusLifecycleTest {
         assertEquals(10, hit(DamageEvent.Source.SKILL));
     }
 
+    @Test void turnEffectsRefreshWithoutStackingOrDecayingInCombatTime() {
+        for (var type : List.of(POWER_UP, MAGIC_UP, MIASMA)) {
+            int turns = type == MIASMA ? 2 : 3;
+            var effect = Effect.turns(type, turns);
+            var active = statuses.apply(effect.createStatus());
+            assertThrows(IllegalArgumentException.class, () -> Effect.timed(type, 1));
+            assertSame(active, statuses.apply(effect.createStatus()));
+            advance(1200);
+            assertEquals(turns, active.stacks());
+            for (int i = 1; i < turns; i++) statuses.captureTurnEnd().consumeDurations();
+            assertEquals(1, active.stacks());
+            statuses.apply(effect.createStatus());
+            assertEquals(turns, active.stacks());
+            for (int i = 0; i < turns; i++) statuses.captureTurnEnd().consumeDurations();
+            assertFalse(statuses.has(type));
+        }
+    }
+
     @Test void turnEndUsesOriginalTypesAndSkipsRefreshedReplacedAndNewEffects() {
         statuses.apply(new TurnStatus(POWER_UP, 1));
         statuses.apply(new TurnStatus(MAGIC_UP, 1));

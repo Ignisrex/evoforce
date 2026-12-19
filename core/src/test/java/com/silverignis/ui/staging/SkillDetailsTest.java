@@ -31,8 +31,8 @@ class SkillDetailsTest {
 
     @Test
     void turnAndPersistentApplicationsDoNotShowAZeroSecondDuration() {
-        var info = SkillDetails.describe("", List.of(Effect.turns(POWER_UP, 3), Effect.apply(SHIELD)));
-        assertEquals(List.of("POWER UP  3T", "SHIELD"), info.statuses());
+        var info = SkillDetails.describe("", List.of(Effect.turns(POWER_UP, 3), Effect.turns(MIASMA, 2), Effect.apply(SHIELD)));
+        assertEquals(List.of("POWER UP  3T", "MIASMA  2T", "SHIELD"), info.statuses());
     }
 
     @Test

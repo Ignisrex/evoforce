@@ -90,6 +90,45 @@ class BattleTurnsTest {
         assertEquals(Battlefield.PanelType.LIGHTNING, field.getPanel(enemy.getCol(), enemy.getRow()));
     }
 
+    @Test void miasmaCountsDistinctHarmfulEffectsAndDealsItsLastTickBeforeRemoval() {
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        var effects = enemy.getStatusContainer();
+        effects.apply(Effect.turns(StatusType.MIASMA, 2).createStatus());
+        effects.apply(Effect.turns(StatusType.MAGIC_UP, 3).createStatus());
+        effects.apply(Effect.stacks(StatusType.POISON, 5).createStatus());
+        effects.apply(Effect.timed(StatusType.BURN, 3).createStatus());
+        int hp = enemy.getHealth().getCurrent();
+        battle.mana().recover(5);
+        assertTrue(battle.tryBeginPlanning());
+        // 12 base damage against 1 defense.
+        assertEquals(hp - 11, enemy.getHealth().getCurrent());
+        assertEquals(1, effects.get(StatusType.MIASMA).stacks());
+        pass();
+        effects.remove(StatusType.POISON);
+        effects.remove(StatusType.BURN);
+        battle.mana().recover(5);
+        assertTrue(battle.tryBeginPlanning());
+        assertEquals(hp - 15, enemy.getHealth().getCurrent());
+        assertFalse(effects.has(StatusType.MIASMA));
+    }
+
+    @Test void lethalMiasmaResolvesForBothTeamsWithoutOpeningAnotherHand() {
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        var rot = Effect.turns(StatusType.MIASMA, 2);
+        player.getStatusContainer().apply(rot.createStatus());
+        enemy.getStatusContainer().apply(rot.createStatus());
+        player.getHealth().damage(player.getHealth().getCurrent() - 4);
+        enemy.getHealth().damage(enemy.getHealth().getCurrent() - 4);
+        battle.mana().recover(5);
+        assertFalse(battle.tryBeginPlanning());
+        assertEquals(FINISHED, turns.phase());
+        assertEquals(1, turns.number());
+        assertFalse(enemy.isAlive());
+        assertEquals(Encounter.Outcome.DEFEAT, battle.outcome());
+    }
+
     private void pass() {
         assertTrue(battle.staging().cancel());
         battle.beginCombat();

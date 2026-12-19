@@ -13,11 +13,8 @@ public final class StatusFactory {
         return switch (type) {
             case STUN -> () -> new StunStatus(seconds);
             case BURN -> () -> new BurnStatus(seconds);
-            case POWER_UP -> () -> new PowerUpStatus(seconds);
-            case MAGIC_UP -> () -> new MagicUpStatus(seconds);
             case FROSTBITE -> () -> new FrostbiteStatus(seconds);
             case VENOM -> () -> new VenomStatus(seconds);
-            case MIASMA -> () -> new MiasmaStatus(seconds);
             default -> throw new IllegalArgumentException("Unsupported timed status: " + type);
         };
     }
@@ -36,7 +33,9 @@ public final class StatusFactory {
     public static Supplier<Status> turns(StatusType type, int count) {
         if (count <= 0) throw new IllegalArgumentException("Expected positive turn count");
         return switch (type) {
-            case POWER_UP, MAGIC_UP -> () -> new TurnStatus(type, count);
+            case POWER_UP -> () -> new PowerUpStatus(count);
+            case MAGIC_UP -> () -> new MagicUpStatus(count);
+            case MIASMA -> () -> new MiasmaStatus(count);
             default -> throw new IllegalArgumentException("Unsupported turn status: " + type);
         };
     }

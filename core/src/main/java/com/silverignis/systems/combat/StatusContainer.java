@@ -65,12 +65,6 @@ public final class StatusContainer {
     public boolean blocksAttack() { return anyActive(Status::blocksAttack); }
     public boolean blocksCasting() { return anyActive(Status::blocksCasting); }
 
-    public float recoveryFactor() {
-        float f = 1f;
-        for (Status s : byType.values()) f *= s.recoveryFactor();
-        return f;
-    }
-
     private boolean anyActive(Predicate<Status> p) {
         for (Status s : byType.values()) if (p.test(s)) return true;
         return false;

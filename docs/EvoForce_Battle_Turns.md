@@ -3,7 +3,8 @@
 Phase 10A implements the shared clock, entry gates, turn events, draft creation
 and HUD counters. Phase 10B implements player and enemy cooldowns.
 Phase 10C adds explicit status applications, fixed-step timing and turn hooks.
-Phase 10D migrates buildup and single charges. Overcharge remains time-based.
+Phase 10D migrates buildup and single charges.
+Phase 10E migrates Power Up, Magic Up and Miasma. Overcharge remains time-based.
 
 ## Clock ownership (as built)
 
@@ -58,8 +59,7 @@ Direct casts and burst casts explicitly start cooldowns. Loading alone does not 
 Enemy skills recover continuously at six combat seconds per cooldown turn,
 measured from use. This recovery never triggers shared turn events.
 Both trackers belong to Caster. Player availability updates before turn-start
-listeners and the draw. Neither exit changes cooldowns. Enemy recovery uses
-the existing recovery factor. Basic attacks recover independently in 0.75s.
+listeners and the draw. Neither exit changes cooldowns. Enemy recovery advances with combat time. Basic attacks recover independently in 0.75s.
 
 ## Tempo (planned)
 
@@ -88,18 +88,21 @@ Thresholds resolve on first application and on reapplication.
   for 15 base damage and electrifies the tile.
 - Gravity consumes the next voluntary movement attempt. Chill lasts until spent.
 
-## Status rules (planned)
+## Turn effects (Phase 10E as built)
 
 - Power Up and Magic Up each grant three turns of their existing triple
   multiplier. Reapplication resets that effect to three. Neither duration
   nor strength stacks. The two effects can coexist. Both skills have 3T cooldowns.
-- Miasma Beam grants two Miasma charges. At turn end, deal 4 damage per
+- Miasma Beam applies or refreshes two turns of Miasma. At turn end, deal 4 damage per
   distinct active harmful status on the target, including Miasma itself,
   then spend one charge. Use status classification, independent of HUD
   visibility. Five Poison stacks count once. Miasma alone guarantees at
-  least 4 damage against defense. Proposed mitigation rule: apply normal
+  least 4 damage against defense. Apply normal
   defense to the total with a floor of 4 before other damage reactions.
-  Replace the existing recovery penalty on both teams.
+  Miasma leaves player mana and enemy cooldown recovery unchanged.
+
+## Status rules (planned)
+
 - Venom spends one charge per actual cast, including basics and each executed
   burst skill. A multi-hit cast counts once. Loading, failed inputs and
   individual hits consume nothing. Damage is 6 per charge.
