@@ -19,6 +19,7 @@ import com.silverignis.systems.combat.DamageSystem;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.TriggerListener;
+import com.silverignis.systems.staging.StagingSession;
 import com.silverignis.traits.TraitsContainer;
 import com.silverignis.util.PanelGenerator;
 
@@ -45,6 +46,8 @@ public final class Encounter {
     private final CombatSystem combatSystem;
     private final List<EnemyAi> enemyAis = new ArrayList<>();
     private final ManaPool mana;
+    private final BattleTurns turns;
+    private StagingSession staging;
 
     // Not exposed: nothing outside the encounter has any business publishing
     // trigger events or applying damage directly.
@@ -64,6 +67,7 @@ public final class Encounter {
         this.damageSystem   = new DamageSystem(triggerBus);
         Battlefield battlefield = new Battlefield(PanelGenerator.generateMixedPanels());
         this.battleState    = new BattleState(battlefield, player, enemies);
+        this.turns = new BattleTurns(battleState, triggerBus);
         this.movementSystem = new MovementSystem(battleState, triggerBus);
         this.skillVars      = new SkillVars();
         this.combatSystem   = new CombatSystem(battleState, damageSystem, triggerBus,
@@ -95,6 +99,27 @@ public final class Encounter {
     public Player player()           { return battleState.player; }
     public List<Enemy> enemies()     { return battleState.enemies; }
     public ManaPool mana()           { return mana; }
+    public BattleTurns turns()       { return turns; }
+
+    /** Initial entry starts turn one. Later entries require mana and a clear burst queue. */
+    public boolean tryBeginPlanning() {
+        if (turns.number() > 0 && (!mana.canOpenMenu() || combatSystem.hasPending(player()))) return false;
+        if (!turns.beginPlanning(() -> Keywords.expireBargains(skillVars, player()))) return false;
+        staging = StagingSession.open(player(), mana);
+        return true;
+    }
+
+    public StagingSession staging() {
+        if (staging == null) throw new IllegalStateException("No active staging session");
+        return staging;
+    }
+
+    /** The exit animation has finished. A pass and a committed loadout resume the same turn. */
+    public void beginCombat() {
+        if (staging().state() == StagingSession.State.OPEN) throw new IllegalStateException("Draft still open");
+        staging = null;
+        turns.beginCombat();
+    }
 
     /** Public because presentation submits its renderables and drains its tiles.
      *  Wrapping the whole API in delegates would be ceremony. */
@@ -110,6 +135,14 @@ public final class Encounter {
     /** Order is the legacy PlayState ordering and is load-bearing. Always called
      *  with {@link FixedStepClock#DT}. */
     public void tick(float delta) {
+        if (!turns.inCombat()) {
+            if (turns.phase() == BattleTurns.Phase.FINISHED) {
+                for (Enemy enemy : enemies()) {
+                    if (enemy.isDying()) enemy.getAnimController().update(delta, false);
+                }
+            }
+            return;
+        }
         battleState.player.update(delta);
         for (Enemy e : battleState.enemies) e.update(delta);
 

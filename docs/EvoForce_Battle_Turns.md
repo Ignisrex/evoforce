@@ -1,0 +1,100 @@
+# Phase 10 — Battle turns
+
+Phase 10A implements the shared clock, entry gates, turn events, draft creation
+and HUD counters. Cooldown and status migrations below are design targets.
+The player deck still ticks once when staging closes. Status timers and
+Overcharge still use their existing rules.
+
+## Clock ownership (as built)
+
+Encounter owns the shared turn number and phase. Both teams use this number
+for turn effects. Show it at the top center in combat and during planning.
+Combat time pauses during planning. A player can extend combat past full mana.
+
+Initial entry starts Turn 1 in planning. Run the start-of-turn steps below
+without ending a previous turn. Confirming or leaving with no assignments
+starts combat on that same turn. A pass still spends the planning opportunity
+and empties mana. Leaving cannot undo a turn transition.
+
+The next turn begins when the encounter accepts a request to open skill
+selection from combat. Check the mana gate and pending burst before starting.
+Reject duplicate requests during the transition or planning. Browsing, undo,
+field inspection and returning from field inspection never advance turns.
+
+## Resolution order
+
+In Phase 10A each trigger snapshots living participants, player first then
+enemies in roster order. The payload is the integer turn number. The hooks
+are `ON_TURN_END`, `ON_TURN_START` and `ON_COMBAT_PHASE_START`. The last
+runs after the staging exit animation. Status snapshots and duration
+consumption in steps 2 and 4 belong to the later status migration.
+
+1. Finish the current simulation tick. Check the outcome and entry gates.
+   Accept at most one transition and suspend ordinary combat updates.
+2. Snapshot living combatants, active status types and expiring turn charges.
+   Evaluate end-of-turn effects against this snapshot, including effects with
+   one turn left. Use stable battle order (player, then enemies in roster order).
+3. Resolve end-of-turn damage, healing and triggered reactions. Resolve the
+   whole batch before deciding the outcome.
+4. Consume one duration charge from each eligible turn effect present at
+   step 2. Preserve new applications and refreshes made during resolution.
+   Remove expired effects and run their cleanup once. Expire Bargain returns.
+5. Check the outcome. If the battle is decided, skip the next turn and draw.
+   Use living combatants for this decision even if death animations are pending.
+   Preserve defeat priority if both sides die. Allow death visuals to finish.
+6. Advance the number once and enter planning. Run start-of-turn effects,
+   resolve their consequences and check the outcome again.
+7. Capture the resulting budget, statuses and available skills, then draw
+   the hand once. Start combat on confirmation or pass. Neither path ticks
+   turn durations or advances the number again.
+
+## Cooldowns and tempo (planned)
+
+Define one whole-turn cooldown per skill. For a positive cooldown N, a player
+cast on turn T skips the next N draws and becomes eligible on T + N + 1.
+A 1T cast on Turn 1 skips Turn 2 and can appear on Turn 3, even after a pass.
+Keep cooldown start explicit at cast for now. Loading alone does not count.
+Enemy skills recover continuously at six combat seconds per cooldown turn,
+measured from use. This recovery never triggers shared turn events.
+Basic attack recovery remains real-time. Overcharge 6 activates on Turn 6
+and later, including newly drawn cards. Evaluate it when casting.
+
+## Status rules (planned)
+
+- Power Up and Magic Up each grant three turns of their existing triple
+  multiplier. Reapplication resets that effect to three. Neither duration
+  nor strength stacks. The two effects can coexist. Both skills have 3T cooldowns.
+- Miasma Beam grants two Miasma charges. At turn end, deal 4 damage per
+  distinct active harmful status on the target, including Miasma itself,
+  then spend one charge. Use status classification, independent of HUD
+  visibility. Five Poison stacks count once. Miasma alone guarantees at
+  least 4 damage against defense. Proposed mitigation rule: apply normal
+  defense to the total with a floor of 4 before other damage reactions.
+  Replace the existing recovery penalty on both teams.
+- Venom spends one charge per actual cast, including basics and each executed
+  burst skill. A multi-hit cast counts once. Loading, failed inputs and
+  individual hits consume nothing. Damage is 6 per charge.
+- Frostbite spends one charge for a successful voluntary step or a skill
+  moving its own caster, including an outbound strike dash. Damage is 4 per
+  charge. Count the dash once regardless of distance or hits. Failed steps,
+  zero-distance moves, forced displacement and automatic returns cost nothing.
+  A strike can trigger Venom on cast and Frostbite on movement.
+- Burn consumes one stack per combat second for 5 damage and keeps its
+  healing reduction. Poison consumes one per second and deals 3 times the
+  pre-tick stack count. Regen, Metabolize and Sap use periodic charges.
+- Freeze buildup persists until three stacks trigger a separate timed Frozen
+  status. Combustion persists until two stacks detonate. Clear buildup on
+  consumption or death. Stun and Frozen remain real-time.
+- Shield reapplies a single charge. Conductive persists until a qualifying
+  lightning hit, Gravity until a movement attempt and Chill until spent.
+
+## Boundary checks for implementation
+
+- Reapplying a buff with one turn left restores three. Reapplying at three
+  leaves three. On the next ordinary turn boundary it falls to two.
+- Miasma plus Poison plus Burn yields 12 base damage even when Poison has
+  multiple stacks. A beneficial effect contributes zero. The last Miasma
+  charge still deals damage. A lethal tick must not open an empty battle.
+- Damage from a cast and its movement can each spend one charge. An interrupted
+  strike that never moves spends no Frostbite. No event can spend an already
+  consumed final charge.

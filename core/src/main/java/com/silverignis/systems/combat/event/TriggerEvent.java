@@ -22,6 +22,8 @@ import com.silverignis.systems.combat.TriggerListener;
  *   - HealEvent for ON_HEAL
  *   - null for ON_TICK, ON_MOVE, ON_GRAVITY_CONSUMED, ON_SAP_TICK
  *   - the resolved Skill for ON_SKILL_RESOLVED
+ *   - Integer turn number for ON_TURN_START, ON_TURN_END and ON_COMBAT_PHASE_START
+ *     (one event per living participant at the start of the batch, player first)
  *
  * Listeners cast {@code payload} to the type they expect for the trigger they
  * subscribed to. This is intentionally untyped (Object) to keep the bus small —

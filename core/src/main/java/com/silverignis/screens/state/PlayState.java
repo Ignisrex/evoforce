@@ -159,7 +159,7 @@ public class PlayState implements GameScreenState {
     }
 
     public void fixedUpdate(InputFrame frame, float delta) {
-        input(frame);
+        if (encounter.turns().inCombat()) input(frame);
         encounter.tick(delta);
         if (!checkBattleOver()) handleSkillSelectOpen(frame);
     }
@@ -332,9 +332,7 @@ public class PlayState implements GameScreenState {
 
     private void handleSkillSelectOpen(InputFrame frame) {
         boolean open = frame.pressed(GameAction.MENU_OPEN) || frame.isHeld(GameAction.MENU_OPEN);
-        if (open
-            && encounter.mana().canOpenMenu()
-            && !encounter.combat().hasPending(player)) {
+        if (open && encounter.tryBeginPlanning()) {
             screen.setState(screen.skillSelectState);
         }
     }

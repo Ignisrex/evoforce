@@ -29,10 +29,10 @@ public final class SkillSelectState implements GameScreenState {
 
     @Override
     public void onEnter() {
-        session = StagingSession.open(screen.playState.getPlayer(), screen.encounter.mana(), screen.encounter.skillVars());
+        session = screen.encounter.staging();
         subjects = EffectSubject.capture(screen.encounter);
         navigation = new StagingNavigator(key -> session.stack(key).size(), subjects.size());
-        overlay.onShow();
+        overlay.onShow(screen.encounter.turns().number());
     }
 
     @Override
@@ -81,7 +81,10 @@ public final class SkillSelectState implements GameScreenState {
     }
 
     private void exit() {
-        overlay.onHide(() -> screen.setState(screen.playState));
+        overlay.onHide(() -> {
+            screen.encounter.beginCombat();
+            screen.setState(screen.playState);
+        });
     }
 
     @Override

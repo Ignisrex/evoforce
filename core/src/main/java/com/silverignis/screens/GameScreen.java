@@ -58,7 +58,7 @@ public class GameScreen implements Screen {
         this.playState = new PlayState(this);
         this.skillSelectState = new SkillSelectState(this);
 
-        setState(skillSelectState);
+        setState(encounter.tryBeginPlanning() ? skillSelectState : playState);
     }
 
     public void setState(GameScreenState nextState) {

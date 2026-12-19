@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Disposable;
@@ -43,6 +44,8 @@ public final class BattleHud implements Disposable {
     private final LoadedHud loadedHud;
     private final LifeBarHud lifeBarHud;
     private final StatusHud statusHud;
+    private final Label turnNumber;
+    private int shownTurn;
     private final BasicAttackHud basicAttackHud;
 
     public BattleHud(Main game, Player player, Encounter encounter, InputPrompts prompts) {
@@ -97,6 +100,20 @@ public final class BattleHud implements Disposable {
         root.add(bars).row();
         root.add(statusHud).size(VitalsMeter.WIDTH, StatusHud.BAR_HEIGHT).padTop(0.06f);
         hudStage.addActor(root);
+
+        Table turn = UiUtil.newTable();
+        turn.setBackground(new BezelDrawable(hudShader, UiTheme.PANEL, UiTheme.CYAN_45,
+            UiTheme.BORDER_THIN, UiTheme.CORNER_RADIUS));
+        turn.add(new Label("TURN", keyStyle)).padRight(.11f);
+        turnNumber = new Label("", keyStyle);
+        turnNumber.setColor(UiTheme.CYAN_HI);
+        turn.add(turnNumber);
+        turn.pad(.10f, .18f, .10f, .18f);
+        Table center = UiUtil.newTable();
+        center.setFillParent(true);
+        center.top().padTop(LifeBarHud.MARGIN_TOP - .10f);
+        center.add(turn);
+        hudStage.addActor(center);
     }
 
     // Two samples per pixel at 4K. Mipmaps keep the stroke smooth at smaller
@@ -121,6 +138,14 @@ public final class BattleHud implements Disposable {
     }
 
     public void refresh(boolean tucked) {
+        int current = encounter.turns().number();
+        if (current != shownTurn) {
+            shownTurn = current;
+            turnNumber.setText(Integer.toString(current));
+            turnNumber.clearActions();
+            turnNumber.getColor().a = .5f;
+            turnNumber.addAction(Actions.fadeIn(.14f));
+        }
         numbers.setVisible(!tucked);
         boolean pending = encounter.combat().hasPending(player);
         boolean loading = !tucked && input.isHeld(GameAction.LOAD_MODIFIER);

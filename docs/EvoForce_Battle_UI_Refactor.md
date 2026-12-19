@@ -89,7 +89,7 @@ mint 0 MP. Cyan prices include Chill discounts. Free picks can follow borrowing.
 Paid picks must permit the full new shortfall. Violet projected debt is separate
 from remaining mana. A failed assignment shakes the hand card without changing
 the draft. Leaving defaults to Keep Editing. Confirming either exit spends the bar
-and advances the turn once. Only commit spends Chill and creates debt.
+and begins combat on the current turn. Only commit spends Chill and creates debt.
 
 ### Phase 5. Staging presentation
 
@@ -256,10 +256,8 @@ Keep attack space clear in front. Keep the rearward damage path.
 - Revisit shared status descriptions when the final copy is ready.
 - Revisit Shield consumption feedback, orbiting angular daze stars for Stun,
   and violet outlines on targets that qualify for Virulence.
-- Explore a top-center shared turn counter. Advance on a committed planning
-  decision, including a deliberate pass. Opening, browsing, undo and field
-  inspection do not advance turns. Decide how to prevent indefinite stalling
-  before migrating durations. Keep Stun and Frozen real-time. PvP is separate.
+- See [Phase 10 battle turns](EvoForce_Battle_Turns.md) for the shared
+  turn counter, planning entry rules and planned status lifetimes.
 
 ### Phase 9G. Blocked casting (as built)
 

@@ -27,7 +27,7 @@ public final class StagingHeader extends Group {
         HEIGHT = StagingLayout.HEADER_HEIGHT, SIDE = StagingLayout.SIDE;
     private static final float CENTER = StagingLayout.WIDTH / 2 - X, BAR_WIDTH = 5.82f, BAR_HEIGHT = 0.21f;
     private final RoundedRectShader shader;
-    private final Label traits, slots, mana, forecast;
+    private final Label traits, slots, mana, forecast, turn;
     private final Label[] effects = new Label[4];
     private final Image[] icons = new Image[effects.length];
     private final EnumMap<StatusType, TextureRegionDrawable> statusIcons = new EnumMap<>(StatusType.class);
@@ -54,12 +54,10 @@ public final class StagingHeader extends Group {
         traits = text(small, "", TEXT, 1.36f, 0.17f, 2.7f, Align.left);
 
         mana = text(title, "", CYAN_HI, CENTER - 2.5f, 0.87f, 5f, Align.center);
-        for (int side : new int[]{-1, 1}) {
-            float x = CENTER + side * 2.65f;
-            diamond(pixel, x, 1.02f, 0.15f, CYAN_45);
-            diamond(pixel, x, 1.02f, 0.08f, CYAN_HI);
-            diamond(pixel, x + side * 0.23f, 1.02f, 0.052f, TEXT_DIM);
-        }
+        turn = text(effectStyle, "", TEXT, CENTER - BAR_WIDTH / 2f, .87f, 1.13f, Align.left);
+        diamond(pixel, CENTER + 2.65f, 1.02f, 0.15f, CYAN_45);
+        diamond(pixel, CENTER + 2.65f, 1.02f, 0.08f, CYAN_HI);
+        diamond(pixel, CENTER + 2.88f, 1.02f, 0.052f, TEXT_DIM);
         bar.setPosition(CENTER - BAR_WIDTH / 2f, 0.53f);
         addActor(bar);
         slots = text(small, "", TEXT_DIM, CENTER - BAR_WIDTH / 2f, 0.13f, 1.65f, Align.left);
@@ -101,6 +99,10 @@ public final class StagingHeader extends Group {
         label.setColor(color);
         addActor(label);
         return label;
+    }
+
+    public void showTurn(int number) {
+        turn.setText("TURN " + number);
     }
 
     public void refreshDraft(StagingSession session, int traitCount, List<StatusDetails> active) {

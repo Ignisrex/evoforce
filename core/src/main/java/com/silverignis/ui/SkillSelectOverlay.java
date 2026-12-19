@@ -238,7 +238,8 @@ public class SkillSelectOverlay {
         tray.reject(skill);
     }
 
-    public void onShow() {
+    public void onShow(int turn) {
+        header.showTurn(turn);
         revision = -1;
         targetPreview.show(null);
         footer.reset();
@@ -413,7 +414,7 @@ public class SkillSelectOverlay {
                 box.add(label(tinyStyle, "Take on " + StagingBudget.debtText(session.projectedDebt()) + " MP of debt",
                     UiTheme.DEBT)).padTop(GAP).row();
         }
-        box.add(label(tinyStyle, "The turn ends and your mana bar empties.", TEXT_DIM)).padTop(0.20f).row();
+        box.add(label(tinyStyle, "Combat begins with an empty mana bar.", TEXT_DIM)).padTop(0.20f).row();
         box.add().height(btnH).padTop(0.30f);
         float w = box.getPrefWidth(), h = box.getPrefHeight();
         float x = (worldW - w) / 2f, y = (worldH - h) / 2f;

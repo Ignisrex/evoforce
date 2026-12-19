@@ -7,7 +7,6 @@ import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.skills.slots.ButtonSlot;
 import com.silverignis.skills.slots.SkillSlots;
 import com.silverignis.skills.slots.SlotKey;
-import com.silverignis.systems.SkillVars;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.staging.StagingRules.Failure;
 import com.silverignis.systems.staging.StagingRules.Preview;
@@ -38,9 +37,7 @@ public final class StagingSession {
     private int reservedChill;
     private State state = State.OPEN;
 
-    public static StagingSession open(Combatant player, ManaPool mana, SkillVars vars) {
-        // Expiry is permanent even if the player later leaves without committing.
-        Keywords.expireBargains(vars, player);
+    public static StagingSession open(Combatant player, ManaPool mana) {
         return new StagingSession(player, mana);
     }
 

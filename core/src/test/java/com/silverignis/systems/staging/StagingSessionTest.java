@@ -10,7 +10,8 @@ import com.silverignis.registry.Monster;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.keywords.Keywords;
-import com.silverignis.systems.SkillVars;
+import com.silverignis.systems.Encounter;
+import com.silverignis.entities.Enemy;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.status.ChillStatus;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class StagingSessionTest {
     private final Caster caster = new Caster(Team.PLAYER);
     private final Player player = new Player(1, 1, Monster.BEASTKIN, null, caster, new Stats(1, 1, 100, 1, 1));
-    private final SkillVars vars = new SkillVars();
     private final ManaPool mana = new ManaPool(new ManaStats(10, 1f));
 
     // Skip only the builder's GL texture and visual registry checks for headless fixtures.
@@ -41,7 +41,7 @@ class StagingSessionTest {
         }
     }
 
-    private StagingSession open() { return StagingSession.open(player, mana, vars); }
+    private StagingSession open() { return StagingSession.open(player, mana); }
 
     @Test
     void reservedSkillsSurviveBothExitsWithoutUsingCapacityOrStartingCooldown() {
@@ -167,18 +167,44 @@ class StagingSessionTest {
         assertFalse(session.undoLast());
     }
 
+    private Encounter startCombat() {
+        var enemy = new Enemy(5, 1, Monster.LICH, null, new Stats(1, 1, 100, 1, 1));
+        var encounter = Encounter.create(player, List.of(enemy), new ManaStats(10, 1f), null);
+        assertTrue(encounter.tryBeginPlanning());
+        assertTrue(encounter.staging().commit());
+        encounter.beginCombat();
+        encounter.mana().recover(10);
+        return encounter;
+    }
+
+    @Test
+    void pendingBurstBlocksNextTurnButLoadingAloneDoesNot() {
+        var encounter = startCombat();
+        encounter.loadSkill(player, card("burst", Element.FIRE, 1, 0), X);
+        assertTrue(encounter.tryBeginPlanning());
+        assertTrue(encounter.staging().cancel());
+        encounter.beginCombat();
+        encounter.mana().recover(10);
+        encounter.releaseLoadedSkills(player);
+        assertFalse(encounter.tryBeginPlanning());
+        assertEquals(2, encounter.turns().number());
+    }
+
     @Test
     void cancellationKeepsOriginalLoadoutAndChillWithoutRestoringBargains() {
         Skill kept = card("kept", Element.NONE, 2, 0);
         Skill bargain = card("returned", Element.FIRE, 3, 0);
         Skill cooling = card("cooling", Element.NONE, 1, 0);
+        var encounter = startCombat();
+        var battleMana = encounter.mana();
         caster.onUsed(cooling);
         caster.getSlots().get(X).add(kept);
         caster.getSlots().get(B).add(bargain);
-        vars.set(player, bargain.getId(), "bargainSpent", 1);
+        encounter.skillVars().set(player, bargain.getId(), "bargainSpent", 1);
         Skill ice = card("ice", Element.ICE, 4, 0);
         player.getStatusContainer().apply(new ChillStatus(2), new TriggerBus());
-        var session = open();
+        assertTrue(encounter.tryBeginPlanning());
+        var session = encounter.staging();
         assertTrue(session.stack(B).isEmpty());
         assertTrue(session.undoSlot(X));
         assertEquals(NONE, session.assign(session.hand().indexOf(ice), B));
@@ -189,8 +215,8 @@ class StagingSessionTest {
         assertEquals(List.of(kept), caster.getSlots().get(X).view());
         assertTrue(caster.getSlots().get(B).isEmpty());
         assertEquals(2, Keywords.chillStacks(player));
-        assertEquals(0f, mana.getCurrent());
-        assertEquals(0f, mana.getDebt());
+        assertEquals(0f, battleMana.getCurrent());
+        assertEquals(0f, battleMana.getDebt());
         assertEquals(1f, caster.getDeck().remainingFor(cooling));
     }
 
