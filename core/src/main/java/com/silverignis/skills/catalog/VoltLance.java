@@ -13,7 +13,7 @@ import com.silverignis.systems.combat.status.StunStatus;
 
 public final class VoltLance extends ProjectileInstance {
 
-    private static final Keywords.Overcharge OVERCHARGE = new Keywords.Overcharge(6);
+    private static final Keywords.Overcharge OVERCHARGE = new Keywords.Overcharge(4);
     private static final float STUN_SECONDS = 1.5f;
 
     public static Skill define() {
@@ -28,7 +28,7 @@ public final class VoltLance extends ProjectileInstance {
             .condition(OVERCHARGE)
             .manaCost(1)
             .magicScale(0.6f)
-            .shapeConfig(ProjectileConfig.straight(10f))
+            .shapeConfig(ProjectileConfig.straight(13f))
             .effect(Effect.damage(20))
             .instance(VoltLance::new)
             .build();

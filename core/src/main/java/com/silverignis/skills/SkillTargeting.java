@@ -37,7 +37,7 @@ public final class SkillTargeting {
     }
 
     public static ProjectileConfig projectile(ShapeConfig config) {
-        return config instanceof ProjectileConfig shot ? shot : ProjectileConfig.straight(8f);
+        return config instanceof ProjectileConfig shot ? shot : ProjectileConfig.straight(10f);
     }
 
     private static int farEdge(int dir) { return dir > 0 ? Battlefield.COLS - 1 : 0; }

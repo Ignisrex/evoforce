@@ -53,14 +53,14 @@ class CardEffectTest {
 
     @Test
     void overchargeUsesExecutionTurnForDirectAndLoadedCards() {
-        var charge = new Keywords.Overcharge(6);
+        var charge = new Keywords.Overcharge(4);
         assertThrows(IllegalArgumentException.class, () -> new Keywords.Overcharge(0));
         var pending = new CastInfo(SlotKey.B, 2);
-        var early = CastInfo.DIRECT.onTurn(5);
-        assertEquals(NONE, queued(charge, 2, 5));
-        assertEquals(NONE, next(charge, mana, false, 0, true, 5));
+        var early = CastInfo.DIRECT.onTurn(3);
+        assertEquals(NONE, queued(charge, 2, 3));
+        assertEquals(NONE, next(charge, mana, false, 0, true, 3));
         mana.drainAll();
-        for (int turn : new int[]{6, 7, 12}) {
+        for (int turn : new int[]{4, 5, 12}) {
             assertEquals(OVERCHARGE, next(charge, mana, false, 0, true, turn));
             assertEquals(OVERCHARGE, next(charge, mana, true, 2, true, turn));
             assertEquals(OVERCHARGE, queued(charge, 2, turn));

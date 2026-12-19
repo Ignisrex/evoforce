@@ -18,8 +18,6 @@ import com.silverignis.systems.combat.Combatant;
  *  height above the floor, so both are camera-independent. */
 public class LobInstance extends SkillInstance {
 
-    private static final float LOB_FLIGHT_TIME = 0.50f;
-
     /** Height the ball travels at before the arc is added — it is thrown, not rolled. */
     private static final float BASE_HEIGHT = 0.45f;
 
@@ -67,7 +65,7 @@ public class LobInstance extends SkillInstance {
     }
 
     /** 0 at launch, 1 at landing. */
-    private float progress() { return Math.min(flightElapsed / LOB_FLIGHT_TIME, 1f); }
+    private float progress() { return Math.min(flightElapsed / ProjectileConfig.LOB_FLIGHT_TIME, 1f); }
 
     /** Parabola peaking mid-flight, in world units above the floor. */
     private float arcOffset(float t) { return arcHeight * 4f * t * (1f - t); }

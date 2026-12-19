@@ -65,7 +65,7 @@ listeners and the draw. Neither exit changes cooldowns. Enemy recovery advances 
 
 ## Tempo (Phase 10H as built)
 
-Overcharge 6 activates on Turn 6 and later for both teams. The skill can be
+Overcharge 4 activates on Turn 4 and later for both teams. The skill can be
 newly drawn, already staged or loaded in a previous turn. Each cast captures
 the shared turn before cast reactions. Each burst member receives its own
 execution turn. Projectiles keep that value through impact. Neither waiting

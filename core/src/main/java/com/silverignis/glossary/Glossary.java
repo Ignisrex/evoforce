@@ -60,7 +60,7 @@ public final class Glossary {
         .collect(Collectors.toUnmodifiableMap(t -> t.name().toLowerCase(Locale.ROOT), Function.identity()));
 
     /** Whole-word, case-insensitive, longest name first; an optional trailing
-     *  number ("Surge 3", "Overcharge 6") rides along inside the match. */
+     *  number ("Surge 3", "Overcharge 4") rides along inside the match. */
     private static final Pattern PATTERN = Pattern.compile(
         "(?i)\\b(" + TERMS.stream().map(Term::name)
             .sorted(Comparator.comparingInt(String::length).reversed())
@@ -107,7 +107,7 @@ public final class Glossary {
         List<Term> t = termsIn("Surge 3: x. poison y");
         assert t.size() == 2 && t.get(0).name().equals("Surge") && t.get(1).name().equals("Poison") : t;
         assert markup("Surge 3: bolt").equals("[#ffd81d]Surge 3[ ]: bolt") : markup("Surge 3: bolt");
-        assert markup("Overcharge 6: x").startsWith("[#ffd81d]Overcharge 6[ ]") : markup("Overcharge 6: x");
+        assert markup("Overcharge 4: x").startsWith("[#ffd81d]Overcharge 4[ ]") : markup("Overcharge 4: x");
         assert termsIn("stunning saps").isEmpty();
         assert markup("[x] {y}").equals("[[x] {{y}");
         assert termsIn("Surge 3 then surge").size() == 1;

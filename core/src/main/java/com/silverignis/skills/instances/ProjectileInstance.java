@@ -24,7 +24,7 @@ import com.silverignis.systems.combat.Combatant;
 public class ProjectileInstance extends SkillInstance {
 
 
-    /** Skill JSON carries speed in world units/sec against the legacy 1.25-wide
+    /** ProjectileConfig supplies speed in world units/sec against the legacy 1.25-wide
      *  panel. Converting once here keeps those authored values meaningful. */
     private static final float LEGACY_PANEL_WIDTH = 1.25f;
 

@@ -20,7 +20,7 @@ public final class FireBlast {
             .element(Element.FIRE)
             .cooldownTurns(1)
             .manaCost(1)
-            .shapeConfig(ProjectileConfig.straight(8.0f))
+            .shapeConfig(ProjectileConfig.straight(10f))
             .effect(Effect.damage(20))
             .effect(Effect.stacks(StatusType.BURN, 5).chance(60))
             .build();

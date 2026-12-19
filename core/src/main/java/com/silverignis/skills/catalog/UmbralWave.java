@@ -26,7 +26,7 @@ public final class UmbralWave extends ProjectileInstance {
             .cooldownTurns(2)
             .manaCost(1)
             .magicScale(0.7f)
-            .shapeConfig(ProjectileConfig.straight(8f))
+            .shapeConfig(ProjectileConfig.straight(10f))
             .effect(Effect.damage(22))
             .instance(UmbralWave::new)
             .build();

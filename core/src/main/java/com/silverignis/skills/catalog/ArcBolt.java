@@ -28,7 +28,7 @@ public final class ArcBolt extends ProjectileInstance {
             .cooldownTurns(1)
             .manaCost(1)
             .magicScale(0.5f)
-            .shapeConfig(ProjectileConfig.straight(11f))
+            .shapeConfig(ProjectileConfig.straight(14f))
             .effect(Effect.damage(15))
             .instance(ArcBolt::new)
             .build();

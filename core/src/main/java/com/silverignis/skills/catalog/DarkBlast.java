@@ -21,7 +21,7 @@ public final class DarkBlast {
             .manaCost(1)
             .powerScale(0.1f)
             .magicScale(0.8f)
-            .shapeConfig(ProjectileConfig.straight(8.0f))
+            .shapeConfig(ProjectileConfig.straight(10f))
             .effect(Effect.damage(18))
             .build();
     }

@@ -27,7 +27,7 @@ public final class ToxicSpine extends ProjectileInstance {
             .element(Element.POISON)
             .cooldownTurns(1)
             .manaCost(1)
-            .shapeConfig(ProjectileConfig.straight(9f))
+            .shapeConfig(ProjectileConfig.straight(12f))
             .effect(Effect.damage(14))
             .effect(Effect.stacks(StatusType.POISON, 1))
             .instance(ToxicSpine::new)

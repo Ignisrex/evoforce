@@ -4,6 +4,8 @@ public final class ProjectileConfig implements ShapeConfig {
 
     public enum MovementType { STRAIGHT, LOB }
 
+    public static final float LOB_FLIGHT_TIME = 0.3846154f;
+
     private static final float DEFAULT_ZONE_DURATION = 3.0f;
     private static final float DEFAULT_ZONE_TICK     = 0.5f;
 

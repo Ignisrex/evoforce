@@ -19,7 +19,7 @@ public final class WindSlash {
             .element(Element.NONE)
             .cooldownTurns(0)
             .manaCost(1)
-            .shapeConfig(ProjectileConfig.straight(12.0f))
+            .shapeConfig(ProjectileConfig.straight(16f))
             .effect(Effect.damage(5))
             .frames(4, 1, 4)
             .hit(11, 5)

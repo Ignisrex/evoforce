@@ -21,7 +21,7 @@ public final class VoidCollapse {
             .manaCost(4)
             .debt(2)
             .magicScale(0.8f)
-            .shapeConfig(ProjectileConfig.straight(5.0f, 2))
+            .shapeConfig(ProjectileConfig.straight(7f, 2))
             .effect(Effect.damage(45))
             .build();
     }

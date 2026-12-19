@@ -15,7 +15,7 @@ class SkillDetailsTest {
         var info = SkillDetails.describe("Overheat 3. Burn.", List.of(
             Effect.damage(16), Effect.stacks(BURN, 4).chance(15)));
         assertTrue(info.terms().getFirst().definition().contains("3 mana"));
-        assertTrue(Glossary.inspect("Overcharge 6").getFirst().definition().contains("Turn 6"));
+        assertTrue(Glossary.inspect("Overcharge 4").getFirst().definition().contains("Turn 4"));
         assertEquals(List.of("15% BURN x4"), info.statuses());
         assertEquals(List.of("Overheat", "Burn"), info.terms().stream().map(Glossary.Term::name).toList());
     }
