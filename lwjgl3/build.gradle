@@ -211,10 +211,16 @@ construo {
       // Optional: icon for Windows, as a PNG
       icon.set(project.file("icons/logo.png"))
       jdkUrl.set("https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.2%2B10/OpenJDK25U-jdk_x64_windows_hotspot_25.0.2_10.zip")
-      // Uncomment the next line to show a console when the game runs, to print messages.
-      useConsole.set(true)
+      useConsole.set(false)
     }
   }
+}
+
+// Keep the playtester download stable across version changes.
+tasks.named('packageWinX64') {
+  destinationDirectory.set(rootProject.layout.buildDirectory.dir('playtest'))
+  archiveFileName.set('Evoforce-Windows-x64.zip')
+  into.set('Evoforce')
 }
 
 // Equivalent to the jar task; here for compatibility with gdx-setup.

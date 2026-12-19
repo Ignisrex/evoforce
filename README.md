@@ -9,6 +9,12 @@ This project was generated with a template including simple application launcher
 - `core`: Main module with the application logic shared by all platforms.
 - `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
 
+## Windows playtest ZIP
+
+From the repository root with Java 25, run `.\gradlew.bat lwjgl3:packageWinX64`. Share [Evoforce-Windows-x64.zip](build/playtest/Evoforce-Windows-x64.zip). Rebuilding updates the same file.
+
+On Windows x64, extract the entire archive and run `Evoforce\evoforce.exe`. Java is included. Keep the extracted folder together.
+
 ## Gradle
 
 This project uses [Gradle](https://gradle.org/) to manage dependencies.

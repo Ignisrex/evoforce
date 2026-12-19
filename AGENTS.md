@@ -18,6 +18,12 @@ Run the Gradle wrapper from the repository root with the Java 25 toolchain. On U
 
 Gradle regenerates `assets/assets.txt`. Never edit it manually.
 
+## Windows Playtest Builds
+
+Run `.\gradlew.bat lwjgl3:packageWinX64` from the repository root with Java 25. Give the user the ZIP at `build/playtest/Evoforce-Windows-x64.zip`. The Gradle task owns this path and replaces the existing file when rebuilding. Reuse the same name without asking for overwrite approval or adding dates, versions or numbered copies.
+
+The archive includes a Java runtime. Playtesters should extract the entire ZIP and run `Evoforce/evoforce.exe`. Keep the runtime and game files together.
+
 ## Coding Conventions
 
 Follow `.editorconfig` with UTF-8, LF, four spaces for Java and two for Gradle. Use PascalCase for classes and lowerCamelCase for methods and fields. Keep shader sources ASCII, including comments.
