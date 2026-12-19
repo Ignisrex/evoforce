@@ -6,7 +6,8 @@ import com.badlogic.gdx.controllers.ControllerMapping;
 
 public class GamepadInputSource extends ControllerAdapter {
 
-    private static final float STICK_DEADZONE = 0.5f;
+    private static final float STICK_PRESS = 0.35f;
+    private static final float STICK_RELEASE = 0.25f;
     private static final float TRIGGER_DEADZONE = 0.5f;
 
     /**
@@ -69,15 +70,20 @@ public class GamepadInputSource extends ControllerAdapter {
         return false;
     }
 
+    // A smaller release threshold prevents jitter from registering extra steps.
+    static boolean stickActive(float towardDirection, boolean held) {
+        return towardDirection > (held ? STICK_RELEASE : STICK_PRESS);
+    }
+
     @Override
     public boolean axisMoved(Controller controller, int axisCode, float value) {
         ControllerMapping map = controller.getMapping();
         if (axisCode == map.axisLeftX) {
-            stickLeft  = value < -STICK_DEADZONE;
-            stickRight = value >  STICK_DEADZONE;
+            stickLeft  = stickActive(-value, stickLeft);
+            stickRight = stickActive(value, stickRight);
         } else if (axisCode == map.axisLeftY) {
-            stickUp    = value < -STICK_DEADZONE;
-            stickDown  = value >  STICK_DEADZONE;
+            stickUp   = stickActive(-value, stickUp);
+            stickDown = stickActive(value, stickDown);
         } else if (axisCode == AXIS_LEFT_TRIGGER) {
             // Triggers arrive as an analog axis on most pads; threshold to a boolean.
             triggerLeft = value > TRIGGER_DEADZONE;
