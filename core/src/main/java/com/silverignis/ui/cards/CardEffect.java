@@ -3,7 +3,7 @@ package com.silverignis.ui.cards;
 import com.silverignis.components.ManaPool;
 import com.silverignis.skills.Skill;
 import com.silverignis.systems.Encounter;
-import com.silverignis.skills.keywords.Keywords.Cultivate;
+import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.skills.keywords.Keywords.Condition;
 import com.silverignis.skills.keywords.Keywords.Overheat;
 import com.silverignis.skills.keywords.Keywords.Overcharge;
@@ -14,8 +14,7 @@ public enum CardEffect {
     NONE, OVERHEAT, SURGE, OVERCHARGE, CULTIVATE;
 
     public static boolean cultivated(Skill skill, Encounter battle) {
-        return skill.getCondition() instanceof Cultivate growth
-            && growth.ready(battle.skillVars(), battle.player(), skill.getId());
+        return Keywords.cultivated(skill, battle.skillVars(), battle.player());
     }
 
     public static CardEffect next(Skill skill, Encounter battle, boolean loading,

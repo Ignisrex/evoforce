@@ -175,8 +175,8 @@ Skill descriptions include their mechanic definitions directly underneath.
 StagingTargetPreview stays visible in hand, stack and detail focus. Damage,
 healing, cooldown and status values stay at the bottom of the detail pane.
 Definitions use the description type with spacing between entries. The cyan diamond starts
-in column three, second row from the top. This example omits opponents and
-conditional effects. Empty selections, inspectors and confirmation dialogs hide the miniature.
+in column three, second row from the top. This example omits opponents. Strikes show the maximum dash for the next cast,
+including cultivated range. A nearer occupant shortens the actual dash. Empty selections, inspectors and confirmation dialogs hide the miniature.
 
 SkillTargeting resolves the base pattern from the definition and origin.
 Filled panels indicate beam or strike coverage. Arrows mark projectile paths,

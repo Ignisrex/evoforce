@@ -159,8 +159,7 @@ public final class Encounter {
         mana.update(delta);
 
         for (EnemyAi ai : enemyAis) {
-            ai.update(delta, battleState, movementSystem,
-                      skill -> combatSystem.tryCast(ai.getCombatant(), skill));
+            ai.update(delta, battleState, movementSystem, combatSystem);
         }
 
         combatSystem.tickStatuses();

@@ -15,6 +15,31 @@ class SkillTargetingTest {
         assertEquals(new StrikeGeometry(4, 3, 2, 0), resolve(STRIKE, new StrikeConfig(1, 2), 5, 0, -1));
     }
 
+    @Test void strikeStopsBeforeNearestOccupantAndRetainsSweepWidth() {
+        var claw = new StrikeConfig(2, 2);
+        var adjacent = SkillTargeting.strike(claw, 2, 1, 1, false, c -> c == 3);
+        assertEquals(new StrikeGeometry(2, 3, 2, 1), adjacent);
+        assertTrue(adjacent.hits(3, 1));
+        assertTrue(adjacent.hits(4, 1));
+        assertFalse(adjacent.hits(4, 0));
+        assertFalse(adjacent.hits(2, 1));
+        var west = SkillTargeting.strike(claw, 6, 2, -1, false, c -> c == 4 || c == 3);
+        assertEquals(new StrikeGeometry(5, 4, 2, 2), west);
+        assertEquals(3, west.hitCol(1));
+        assertTrue(west.hits(3, 2));
+        assertFalse(west.hits(2, 2));
+        assertEquals(new StrikeGeometry(4, 5, 2, 1), SkillTargeting.strike(claw, 2, 1, 1, false, c -> false));
+    }
+
+    @Test void dashReservesTheLastTileAndClipsTheSweepAtBothEdges() {
+        var claw = new StrikeConfig(2, 2);
+        assertEquals(new StrikeGeometry(6, 7, 1, 0), resolve(STRIKE, claw, 5, 0, 1));
+        assertEquals(new StrikeGeometry(1, 0, 1, 0), resolve(STRIKE, claw, 1, 0, -1));
+        assertEquals(0, SkillTargeting.strike(claw, 7, 0, 1, false, c -> false).hitTiles());
+        assertEquals(1, new StrikeConfig(1, 2).maxDash(true));
+        assertEquals(0, new StrikeConfig(0, 1).maxDash(false));
+    }
+
     @Test
     void beamsAndTravelLanesRemainDistinct() {
         assertEquals(new Beam(3, 7, 2), resolve(BEAM, null, 2, 2, 1));

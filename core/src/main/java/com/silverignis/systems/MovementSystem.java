@@ -72,12 +72,19 @@ public final class MovementSystem {
         combatant.getGridMovement().teleportTo(c, r);
     }
 
-    public void dash(Combatant combatant, int col, int row) {
+    /** A strike may stay in place, but cannot cross a newly occupied tile. */
+    public boolean dash(Combatant combatant, int col, int row) {
         int fromCol = combatant.getCol(), fromRow = combatant.getRow();
+        if (row != fromRow || col < 0 || col >= Battlefield.COLS) return false;
+        if (col == fromCol) return true;
+        int dir = Integer.compare(col, fromCol);
+        for (int c = fromCol; c != col; c += dir) {
+            if (battleState.tilesOccupied(c + dir, row)) return false;
+        }
         forceGridTeleport(combatant, col, row);
-        if (combatant.getCol() == fromCol && combatant.getRow() == fromRow) return;
         home.putIfAbsent(combatant, new GridPoint2(fromCol, fromRow));
         triggerBus.fire(new TriggerEvent(Trigger.ON_MOVE, combatant, null));
+        return true;
     }
 
     public void returnHome(Combatant combatant) {

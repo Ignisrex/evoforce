@@ -1,26 +1,21 @@
 package com.silverignis.skills;
 
-/**
- * Shape config for {@link Skill.Shape#STRIKE}.
- *
- * <ul>
- *   <li>{@code dashTiles} — how many tiles the caster dashes forward before
- *       striking. {@code 1} matches the original {@code wind_strike} feel.</li>
- *   <li>{@code hitTiles} — how many tiles the strike connects with, starting
- *       one tile beyond the dash position. {@code 1} = single-tile poke (current
- *       wind_strike), {@code 2}+ = a wider sweep.</li>
- * </ul>
- */
-public final class StrikeConfig implements ShapeConfig {
-
-    private final int dashTiles;
-    private final int hitTiles;
-
+/** Maximum forward movement and the independent number of tiles struck beyond it. */
+public record StrikeConfig(int dashTiles, int hitTiles, int cultivatedDashTiles) implements ShapeConfig {
     public StrikeConfig(int dashTiles, int hitTiles) {
-        this.dashTiles = dashTiles;
-        this.hitTiles  = Math.max(1, hitTiles);
+        this(dashTiles, hitTiles, dashTiles);
     }
 
-    public int getDashTiles() { return dashTiles; }
-    public int getHitTiles()  { return hitTiles; }
+    public StrikeConfig {
+        if (dashTiles < 0 || cultivatedDashTiles < 0 || hitTiles < 1)
+            throw new IllegalArgumentException("A strike requires nonnegative dash limits and at least one hit tile");
+    }
+
+    public StrikeConfig whenCultivated(int tiles) {
+        return new StrikeConfig(dashTiles, hitTiles, tiles);
+    }
+
+    public int maxDash(boolean cultivated) {
+        return cultivated ? cultivatedDashTiles : dashTiles;
+    }
 }

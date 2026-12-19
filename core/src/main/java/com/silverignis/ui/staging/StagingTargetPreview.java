@@ -29,6 +29,7 @@ public final class StagingTargetPreview extends Group {
     private final Label caption;
     private final Color wash = new Color();
     private Skill selected;
+    private boolean cultivated;
     private Pattern pattern;
     private Color tint;
     private float age;
@@ -53,19 +54,22 @@ public final class StagingTargetPreview extends Group {
         return label;
     }
 
-    public void show(Skill skill) {
-        if (selected == skill) return;
+    public void show(Skill skill, boolean cultivated) {
+        if (selected == skill && this.cultivated == cultivated) return;
+        this.cultivated = cultivated;
         selected = skill;
         setVisible(skill != null);
         age = 0;
         if (skill == null) return;
-        pattern = SkillTargeting.resolve(skill, COL, ROW, 1);
+        pattern = skill.getShape() == Skill.Shape.STRIKE
+            ? SkillTargeting.strike(skill.getShapeConfig(), COL, ROW, 1, cultivated, c -> false)
+            : SkillTargeting.resolve(skill, COL, ROW, 1);
         tint = StagingCard.elementColor(skill.getElement());
         wash.set(GLOSS).lerp(tint, 0.41f);
         caption.setText(switch (pattern) {
             case Beam b -> "Entire row ahead";
             case Lane lane -> lane.rowSpan() == 1 ? "First impact" : lane.rowSpan() + " rows / first impact";
-            case StrikeGeometry s -> "Dash " + (s.dashCol() - COL) + " / strike " + s.hitTiles();
+            case StrikeGeometry s -> "Dash up to " + (s.dashCol() - COL) + " / strike " + s.hitTiles();
             case Landing l -> "Lob " + (l.col() - COL) + " tiles ahead";
             case Zone z -> z.pull() ? "Pull toward zone" : "Place zone ahead";
             case Self self -> "Self";
@@ -118,8 +122,8 @@ public final class StagingTargetPreview extends Group {
                 color(batch, CYAN_HI, alpha);
                 for (int c = COL + 1; c <= s.dashCol(); c++) arrow(batch, x(c) + 0.05f, base, 1, 0);
                 for (int i = 0; i < s.hitTiles(); i++) {
-                    tile(batch, s.firstHitCol() + i, s.row(), alpha);
-                    spark(batch, x(s.firstHitCol() + i), base, Math.max(0, -MathUtils.sin(t * 2 * MathUtils.PI)), alpha);
+                    tile(batch, s.hitCol(i), s.row(), alpha);
+                    spark(batch, x(s.hitCol(i)), base, Math.max(0, -MathUtils.sin(t * 2 * MathUtils.PI)), alpha);
                 }
                 spark(batch, MathUtils.lerp(start, x(s.dashCol()), Math.min(1, t * 2)), base, pulse, alpha);
             }

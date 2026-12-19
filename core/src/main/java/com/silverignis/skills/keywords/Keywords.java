@@ -40,6 +40,10 @@ public final class Keywords {
         return caster.getTeam() == Team.PLAYER && ctx.mana.trySpend(condition.cost());
     }
 
+    public static boolean cultivated(Skill skill, SkillVars vars, Combatant caster) {
+        return skill.getCondition() instanceof Cultivate growth && growth.ready(vars, caster, skill.getId());
+    }
+
     public record Cultivate(int threshold) implements Condition {
         private static final String COUNTER = "cultivate";
 

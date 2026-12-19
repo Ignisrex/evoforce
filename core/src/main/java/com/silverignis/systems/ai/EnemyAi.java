@@ -6,10 +6,9 @@ import com.silverignis.skills.ProjectileConfig;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillTargeting;
 import com.silverignis.systems.BattleState;
+import com.silverignis.systems.CombatSystem;
 import com.silverignis.systems.MovementSystem;
 import com.silverignis.systems.combat.Combatant;
-
-import java.util.function.Predicate;
 
 /**
  * Placeholder AI: a random step every 0.5-1.5s, and every 1.0-2.0s the first
@@ -60,11 +59,11 @@ public final class EnemyAi {
         return true;
     }
 
-    public void update(float delta, BattleState battle, MovementSystem movement, Predicate<Skill> fire) {
+    public void update(float delta, BattleState battle, MovementSystem movement, CombatSystem combat) {
         if (cancelIfInvalid() || !combatant.isAlive()) return;
         if (intent != null) {
             if (++warningTicks > EnemyIntent.DURATION) {
-                fire.test(intent.skill());
+                combat.tryCast(combatant, intent.skill(), intent.pattern());
                 resetAttack();
             }
             return;
@@ -72,13 +71,12 @@ public final class EnemyAi {
 
         attackTimer += delta;
         if (attackTimer >= attackInterval && combatant.getGridMovement().stepProgress() >= 1f) {
-            Skill chosen = pickAction(battle);
-            if (chosen != null && combatant.canUse(chosen)) {
-                if (chosen.getShape() == Skill.Shape.AURA) {
-                    if (fire.test(chosen)) resetAttack();
+            EnemyIntent chosen = pickAction(battle, combat);
+            if (chosen != null && combatant.canUse(chosen.skill())) {
+                if (chosen.skill().getShape() == Skill.Shape.AURA) {
+                    if (combat.tryCast(combatant, chosen.skill())) resetAttack();
                 } else {
-                    int col = combatant.getCol(), row = combatant.getRow();
-                    intent = new EnemyIntent(chosen, col, row, SkillTargeting.resolve(chosen, col, row, FACING));
+                    intent = chosen;
                 }
                 return;
             }
@@ -103,43 +101,30 @@ public final class EnemyAi {
 
     /** Cooldown is checked here so a cooling skill is skipped in favour of a
      *  usable one, rather than chosen and then refused by the cast gate. */
-    private Skill pickAction(BattleState battle) {
+    private EnemyIntent pickAction(BattleState battle, CombatSystem combat) {
         var caster = combatant.getCaster();
-        for (Skill s : caster.getDeck().all()) {
-            if (caster.isOnCooldown(s)) continue;
-            if (canReachPlayer(battle, s)) return s;
+        for (Skill skill : caster.getDeck().all()) {
+            var candidate = plan(battle, combat, skill);
+            if (candidate != null) return candidate;
         }
-        Skill basic = combatant.getCaster().getBasicAttack();
-        if (basic != null && !caster.isOnCooldown(basic) && canReachPlayer(battle, basic)) {
-            return basic;
-        }
-        return null;
+        return plan(battle, combat, caster.getBasicAttack());
     }
 
-    private boolean canReachPlayer(BattleState battle, Skill skill) {
-        int dr = battle.player.getRow() - combatant.getRow();
-        int dc = battle.player.getCol() - combatant.getCol();
-
-        switch (skill.getShape()) {
-            case AURA:
-                return true;
-            case STRIKE:
-                return dr == 0 && dc == 2 * FACING;
-            case ZONE:
-                return dr == 0 && dc == FACING;
-            case BEAM:
-                return dr == 0 && dc * FACING > 0;
-            case PROJECTILE:
-                if (dr != 0) return false;
-                if (skill.getShapeConfig() instanceof ProjectileConfig) {
-                    ProjectileConfig pc = (ProjectileConfig) skill.getShapeConfig();
-                    if (pc.getMovementType() == ProjectileConfig.MovementType.LOB) {
-                        return dc == pc.getTargetRange() * FACING;
-                    }
-                }
-                return dc * FACING > 0;
-            default:
-                return false;
-        }
+    private EnemyIntent plan(BattleState battle, CombatSystem combat, Skill skill) {
+        if (skill == null || combatant.getCaster().isOnCooldown(skill)) return null;
+        int col = combatant.getCol(), row = combatant.getRow();
+        int targetCol = battle.player.getCol(), targetRow = battle.player.getRow();
+        SkillTargeting.Pattern pattern = skill.getShape() == Skill.Shape.STRIKE
+            ? combat.planStrike(combatant, skill) : SkillTargeting.resolve(skill, col, row, FACING);
+        boolean reaches = switch (pattern) {
+            case SkillTargeting.StrikeGeometry strike -> strike.hits(targetCol, targetRow);
+            case SkillTargeting.Self self -> true;
+            case SkillTargeting.Zone zone -> targetRow == row && targetCol == zone.col();
+            case SkillTargeting.Landing lob -> targetRow == row
+                && targetCol - col == ((ProjectileConfig) skill.getShapeConfig()).getTargetRange() * FACING;
+            case SkillTargeting.Beam beam -> targetRow == row && targetCol < col;
+            case SkillTargeting.Lane lane -> targetRow == row && targetCol < col;
+        };
+        return reaches ? new EnemyIntent(skill, col, row, pattern) : null;
     }
 }

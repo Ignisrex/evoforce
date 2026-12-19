@@ -13,24 +13,11 @@ import java.util.Set;
 
 public class StrikeInstance extends SkillInstance {
 
-    private final int dir;
-    private final int strikeFromCol;
-    private final int firstTargetCol;
-    private final int hitTiles;
-    private final int row;
-
-    private boolean dashed = false;
+    private SkillTargeting.StrikeGeometry strike;
     private final Set<Combatant> hit = new HashSet<>();
 
     public StrikeInstance(Skill def, Combatant combatant) {
         super(def, combatant);
-        this.dir = visualState.dir;
-
-        var strike = SkillTargeting.strike(def.getShapeConfig(), originCol, originRow, dir);
-        this.strikeFromCol = strike.dashCol();
-        this.firstTargetCol = strike.firstHitCol();
-        this.hitTiles = strike.hitTiles();
-        this.row = strike.row();
     }
 
     @Override protected boolean launchOnActive() { return false; }
@@ -42,10 +29,10 @@ public class StrikeInstance extends SkillInstance {
             return;
         }
 
-        if(!dashed) {
-            dashed = true;
-            ctx.movementSystem.dash(combatant, strikeFromCol, row);
-            if (!combatant.isAlive()) {
+        if (strike == null) {
+            strike = castInfo.strike();
+            // Never redirect a telegraphed strike if the path becomes blocked.
+            if (!ctx.movementSystem.dash(combatant, strike.dashCol(), strike.row()) || !combatant.isAlive()) {
                 finish();
                 return;
             }
@@ -69,24 +56,24 @@ public class StrikeInstance extends SkillInstance {
     private void enterHit(SkillContext ctx) {
         setPhase(Phase.ACTIVE, ctx);
         visualState.hitTiles.clear();
-        for(int i = 0; i < hitTiles; i++) {
-            int col = firstTargetCol + dir * i;
+        for(int i = 0; i < strike.hitTiles(); i++) {
+            int col = strike.hitCol(i);
             visualState.hitTiles.add(col);
-            fireImpact(Battlefield.floorX(col), 0f, Battlefield.floorZ(row), ctx);
+            fireImpact(Battlefield.floorX(col), 0f, Battlefield.floorZ(strike.row()), ctx);
         }
     }
 
     private void hitTargets(SkillContext ctx) {
-        for (int i = 0; i < hitTiles; i++) {
-            Combatant target = ctx.battleState.combatantAt(firstTargetCol + dir * i, row);
+        for (int i = 0; i < strike.hitTiles(); i++) {
+            Combatant target = ctx.battleState.combatantAt(strike.hitCol(i), strike.row());
             if (target == null || target.getTeam() == combatant.getTeam()) continue;
             if (hit.add(target)) applyEffectsTo(target, ctx);
         }
     }
-    public void coveredTiles(TileSink sink) {
-        if (visualState.phase == Phase.WINDUP || visualState.phase == Phase.ACTIVE) {
-            for (int i = 0; i < hitTiles; i++) sink.tile(firstTargetCol + dir * i, row);
-        }
 
+    @Override public void coveredTiles(TileSink sink) {
+        if (visualState.phase == Phase.WINDUP || visualState.phase == Phase.ACTIVE) {
+            for (int i = 0; i < strike.hitTiles(); i++) sink.tile(strike.hitCol(i), strike.row());
+        }
     }
 }

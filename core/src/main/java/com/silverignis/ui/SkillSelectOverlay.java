@@ -246,7 +246,7 @@ public class SkillSelectOverlay {
         this.encounter = encounter;
         header.showTurn(encounter.turns().number());
         revision = -1;
-        targetPreview.show(null);
+        targetPreview.show(null, false);
         footer.reset();
         transfers.finish();
         hud.clearActions();
@@ -358,7 +358,8 @@ public class SkillSelectOverlay {
         }
         boolean modalChanged = edited || shownModal != nav.modal() || shownInspection != inspectionIndex
             || shownSubject != nav.subjectIndex() || shownChoice != nav.rightChoice();
-        targetPreview.show(nav.modal() == Modal.NONE ? highlighted : null);
+        Skill previewSkill = nav.modal() == Modal.NONE ? highlighted : null;
+        targetPreview.show(previewSkill, previewSkill != null && CardEffect.cultivated(previewSkill, encounter));
         detail.setVisible(!inspectorOpen);
         stacks.setVisible(!inspectorOpen);
         float stackY = stacks.focus(nav);

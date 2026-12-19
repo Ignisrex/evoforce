@@ -24,7 +24,7 @@ public record EnemyIntent(Skill skill, int col, int row, Pattern pattern) {
                         sink.warn(c, r, strength);
             }
             case StrikeGeometry s -> {
-                for (int i = 0; i < s.hitTiles(); i++) sink.warn(s.firstHitCol() - i, s.row(), strength);
+                for (int i = 0; i < s.hitTiles(); i++) sink.warn(s.hitCol(i), s.row(), strength);
             }
             case Landing l -> sink.warn(l.col(), l.row(), strength);
             case Zone z -> sink.warn(z.col(), z.row(), strength);

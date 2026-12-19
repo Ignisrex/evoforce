@@ -7,6 +7,7 @@ import com.silverignis.particles.ParticleEngine;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.skills.*;
 import com.silverignis.skills.elements.Element;
+import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.skills.instances.ProjectileInstance;
 import com.silverignis.skills.slots.SlotKey;
 import com.silverignis.systems.combat.Combatant;
@@ -219,8 +220,14 @@ public class CombatSystem {
      * @return whether the skill actually fired.
      */
     public boolean tryCast(Combatant combatant, Skill skill) {
+        return tryCast(combatant, skill, null);
+    }
+
+    public boolean tryCast(Combatant combatant, Skill skill, SkillTargeting.Pattern announced) {
         if (!combatant.canUse(skill)) return false;
-        cast(combatant, skill);
+        CastInfo info = announced instanceof SkillTargeting.StrikeGeometry strike
+            ? CastInfo.DIRECT.withStrike(strike) : CastInfo.DIRECT;
+        cast(combatant, skill, info);
         return true;
     }
 
@@ -232,6 +239,9 @@ public class CombatSystem {
      */
     public void cast(Combatant combatant, Skill skill, CastInfo castInfo) {
         CastInfo committed = castInfo.onTurn(turns.number());
+        if (skill.getShape() == Skill.Shape.STRIKE && committed.strike() == null) {
+            committed = committed.withStrike(planStrike(combatant, skill));
+        }
         combatant.getCaster().startCooldown(skill);
         ctx.triggerBus.fire(new TriggerEvent(Trigger.ON_SKILL_RESOLVED, combatant, skill));
         // A lethal cast reaction spends the committed card but stops the windup.
@@ -240,6 +250,14 @@ public class CombatSystem {
 
     public void cast(Combatant combatant, Skill skill){
         cast(combatant, skill, CastInfo.DIRECT);
+    }
+
+    /** Read-only. AI warnings and unannounced casts use the same pre-cast board and growth rules. */
+    public SkillTargeting.StrikeGeometry planStrike(Combatant caster, Skill skill) {
+        int dir = caster.getTeam() == Team.PLAYER ? 1 : -1;
+        int row = caster.getRow();
+        return SkillTargeting.strike(skill.getShapeConfig(), caster.getCol(), row, dir,
+            Keywords.cultivated(skill, ctx.skillVars, caster), col -> battleState.tilesOccupied(col, row));
     }
 
     public void loadSkill(Combatant combatant, Skill skill, SlotKey from) {

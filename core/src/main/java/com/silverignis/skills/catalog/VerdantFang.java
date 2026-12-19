@@ -22,7 +22,7 @@ public final class VerdantFang extends StrikeInstance {
         return Skill.builder()
             .id("verdant_fang")
             .displayName("Verdant Fang")
-            .description("Lunge and bite with thorned fangs.\nCultivate " + CULTIVATE.threshold() + ": grown fangs heal you on every hit.")
+            .description("Dash up to 2 tiles and bite.\nCultivate " + CULTIVATE.threshold() + ": dash up to 3 tiles and heal 6 HP per hit.")
             .icon(SkillCatalog.icon("skills/verdant_fang.png"))
             .shape(Skill.Shape.STRIKE)
             .element(Element.NATURE)
@@ -30,7 +30,7 @@ public final class VerdantFang extends StrikeInstance {
             .condition(CULTIVATE)
             .manaCost(1)
             .powerScale(0.8f)
-            .shapeConfig(new StrikeConfig(1, 1))
+            .shapeConfig(new StrikeConfig(2, 1).whenCultivated(3))
             .effect(Effect.damage(18))
             .instance(VerdantFang::new)
             .build();

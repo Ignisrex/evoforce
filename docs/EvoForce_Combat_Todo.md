@@ -46,11 +46,9 @@ its lockouts are switched off and its numbers are untested in play.
    window on `FrameData`.
 2. **Knockback and walls.** `Effect.KNOCKBACK` is reserved and does nothing. Includes what
    happens when a knocked-back target meets the grid edge or another combatant.
-3. **Strike dash range.** Your idea: a skill's dash distance is a maximum, the dash stops in
-   front of the first enemy, and three tiles is the practical limit. Today every strike dashes
-   a fixed distance.
-4. **Dashing onto an occupied tile.** `forceGridTeleport` only clamps to the grid edge, and a
-   two-strike combo reaches deeper than before.
+3. ~~**Strike dash range.**~~ Implemented per-skill maximums, including cultivated Verdant Fang.
+4. ~~**Dashing onto an occupied tile.**~~ Strikes stop before the first occupant. A new
+   blocker invalidates the committed dash without redirecting the hit.
 5. **Aura and zone durations in turns.** You wanted these measured in turns rather than seconds.
 6. **Juggling.** Discussed as a direction; no rules settled.
 7. **Per-skill beam tick rate.** All beams tick every 7 active frames. A skill-level setting

@@ -1,6 +1,9 @@
 # Combo audit for Phase 9C
 
-## Current timings after the pacing revision
+These measurements predate faster projectiles and variable strike dashes.
+The strike follow-up below is historical. Adjacent strikes now stay in place.
+
+## Timings after the Phase 9C pacing revision
 
 | Shape | Original startup | First 9C pass | Current startup | Restored hitstun |
 | --- | ---: | ---: | ---: | ---: |

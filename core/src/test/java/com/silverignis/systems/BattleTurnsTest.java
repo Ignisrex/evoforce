@@ -16,6 +16,9 @@ import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.entities.Player;
 import com.silverignis.registry.Monster;
 import com.silverignis.skills.Skill;
+import com.silverignis.skills.StrikeConfig;
+import com.silverignis.skills.SkillTargeting;
+import com.silverignis.skills.CastInfo;
 import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.ui.cards.CardEffect;
 import com.silverignis.skills.elements.Element;
@@ -71,11 +74,12 @@ class BattleTurnsTest {
         var constructor = Skill.class.getDeclaredConstructor(Skill.Builder.class);
         constructor.setAccessible(true);
         var fang = constructor.newInstance(Skill.builder().id("verdant_fang").shape(Skill.Shape.STRIKE)
-            .element(Element.NATURE).condition(growth).cooldownTurns(1));
+            .element(Element.NATURE).condition(growth).shapeConfig(new StrikeConfig(2, 1).whenCultivated(3)).cooldownTurns(1));
         var vars = battle.skillVars();
         assertEquals(CardEffect.NONE, CardEffect.next(fang, battle, false, 0, true));
         assertFalse(growth.recordCast(vars, player, fang.getId()));
         assertEquals(CardEffect.NONE, CardEffect.queued(fang, 0, battle));
+        assertEquals(3, battle.combat().planStrike(player, fang).dashCol());
         assertFalse(growth.recordCast(vars, player, fang.getId()));
         assertTrue(battle.tryBeginPlanning());
         pass();
@@ -86,9 +90,45 @@ class BattleTurnsTest {
         assertFalse(growth.ready(vars, enemy, fang.getId()));
         assertFalse(growth.ready(vars, player, "other"));
         assertFalse(growth.ready(new SkillVars(), player, fang.getId()));
+        assertEquals(4, battle.combat().planStrike(player, fang).dashCol());
+        assertEquals(3, battle.combat().planStrike(enemy, fang).dashCol());
         assertEquals(2, vars.get(player, fang.getId(), "cultivate", 0));
         assertTrue(growth.recordCast(vars, player, fang.getId()));
         assertTrue(growth.ready(vars, player, fang.getId()));
+    }
+
+    @Test void secondStrikeStaysAdjacentAndReturnsToOriginalHome() {
+        var movement = new MovementSystem(battle.battleState(), new TriggerBus());
+        movement.forceGridTeleport(player, 2, 1);
+        var config = new StrikeConfig(2, 1);
+        var first = SkillTargeting.strike(config, 2, 1, 1, false,
+            col -> battle.battleState().tilesOccupied(col, 1));
+        assertTrue(movement.dash(player, first.dashCol(), first.row()));
+        assertEquals(4, player.getCol());
+        var next = SkillTargeting.strike(config, 4, 1, 1, false,
+            col -> battle.battleState().tilesOccupied(col, 1));
+        assertTrue(movement.dash(player, next.dashCol(), next.row()));
+        assertTrue(next.hits(enemy.getCol(), enemy.getRow()));
+        movement.returnHome(player);
+        assertEquals(2, player.getCol());
+    }
+
+    @Test void announcedStrikeCannotTrackADodgeOrCrossANewBlocker() throws ReflectiveOperationException {
+        var constructor = Skill.class.getDeclaredConstructor(Skill.Builder.class);
+        constructor.setAccessible(true);
+        var strike = constructor.newInstance(Skill.builder().id("wind_strike").shape(Skill.Shape.STRIKE)
+            .element(Element.NONE).shapeConfig(new StrikeConfig(2, 1)).cooldownTurns(1));
+        var movement = new MovementSystem(battle.battleState(), new TriggerBus());
+        movement.forceGridTeleport(player, 3, 1);
+        var warned = battle.combat().planStrike(enemy, strike);
+        assertTrue(warned.hits(3, 1));
+        movement.forceGridTeleport(player, 2, 1);
+        var committed = CastInfo.DIRECT.withStrike(warned).onTurn(1).strike();
+        assertFalse(committed.hits(2, 1));
+        assertTrue(battle.combat().planStrike(enemy, strike).hits(2, 1));
+        movement.forceGridTeleport(player, 4, 1);
+        assertFalse(movement.dash(enemy, committed.dashCol(), committed.row()));
+        assertEquals(5, enemy.getCol());
     }
 
     private Skill bolt() throws ReflectiveOperationException {
@@ -145,9 +185,9 @@ class BattleTurnsTest {
         assertFalse(movement.tryGridStep(player, Direction.RIGHT));
         movement.applyDisplacement(player, 1, Direction.LEFT);
         assertFalse(movement.tryGridStep(player, Direction.LEFT));
-        movement.dash(player, -1, 1);
+        assertTrue(movement.dash(player, 0, 1));
         assertEquals(3, effects.get(StatusType.FROSTBITE).stacks());
-        movement.dash(player, 5, 1);
+        assertTrue(movement.dash(player, 3, 1));
         movement.returnHome(player);
         assertEquals(0, player.getCol());
         assertEquals(2, effects.get(StatusType.FROSTBITE).stacks());
