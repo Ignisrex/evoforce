@@ -20,6 +20,8 @@ import com.silverignis.skills.elements.Element;
 import com.silverignis.systems.combat.DamageSystem;
 import com.silverignis.systems.combat.StatusContext;
 import com.silverignis.systems.combat.TriggerBus;
+import com.silverignis.systems.combat.status.MetabolizeStatus;
+import com.silverignis.systems.combat.status.SapStatus;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.skills.effects.Effect;
 import com.silverignis.systems.combat.StatusType;
@@ -159,7 +161,7 @@ class BattleTurnsTest {
         effects.apply(Effect.turns(StatusType.MIASMA, 2).createStatus());
         effects.apply(Effect.turns(StatusType.MAGIC_UP, 3).createStatus());
         effects.apply(Effect.stacks(StatusType.POISON, 5).createStatus());
-        effects.apply(Effect.timed(StatusType.BURN, 3).createStatus());
+        effects.apply(Effect.stacks(StatusType.BURN, 3).createStatus());
         int hp = enemy.getHealth().getCurrent();
         battle.mana().recover(5);
         assertTrue(battle.tryBeginPlanning());
@@ -189,6 +191,71 @@ class BattleTurnsTest {
         assertEquals(1, turns.number());
         assertFalse(enemy.isAlive());
         assertEquals(Encounter.Outcome.DEFEAT, battle.outcome());
+    }
+
+    @Test void regenKeepsHalfSecondProgressAndBurnHalvesHealingUntilConsumed() {
+        var effects = player.getStatusContainer();
+        var hp = player.getHealth();
+        hp.damage(60);
+        int before = hp.getCurrent();
+        effects.apply(Effect.stacks(StatusType.BURN, 1).createStatus());
+        effects.apply(Effect.regen(1, 6).createStatus());
+        for (int i = 0; i < 29; i++) effects.tick();
+        assertEquals(before, hp.getCurrent());
+        effects.apply(Effect.regen(7, 6).createStatus());
+        effects.tick();
+        assertEquals(before + 3, hp.getCurrent());
+        assertEquals(7, effects.get(StatusType.REGEN).stacks());
+        for (int i = 30; i < 60; i++) effects.tick();
+        assertFalse(effects.has(StatusType.BURN));
+        int afterBurn = hp.getCurrent();
+        for (int i = 60; i < 240; i++) effects.tick();
+        assertEquals(afterBurn + 36, hp.getCurrent());
+        assertFalse(effects.has(StatusType.REGEN));
+    }
+
+    @Test void strongerRegenKeepsItsOwnHealingWhenQueued() {
+        var effects = player.getStatusContainer();
+        var hp = player.getHealth();
+        hp.damage(30);
+        int before = hp.getCurrent();
+        effects.apply(Effect.regen(1, 6).createStatus());
+        effects.apply(Effect.regen(1, 10).createStatus());
+        for (int i = 0; i < 30; i++) effects.tick();
+        assertEquals(before + 6, hp.getCurrent());
+        for (int i = 0; i < 30; i++) effects.tick();
+        assertEquals(before + 16, hp.getCurrent());
+    }
+
+    @Test void sapPreservesRecipientsAndPulseAcrossApplications() {
+        var effects = player.getStatusContainer();
+        player.getHealth().damage(30);
+        enemy.getHealth().damage(30);
+        int start = enemy.getHealth().getCurrent();
+        effects.apply(new SapStatus(1, enemy, battle.mana()));
+        for (int i = 0; i < 59; i++) effects.tick();
+        effects.apply(new SapStatus(1, player, battle.mana()));
+        effects.tick();
+        assertEquals(start + 15, enemy.getHealth().getCurrent());
+        assertEquals(start, player.getHealth().getCurrent());
+        assertEquals(9, battle.mana().getCurrent());
+        for (int i = 0; i < 60; i++) effects.tick();
+        assertEquals(start + 15, player.getHealth().getCurrent());
+        assertEquals(8, battle.mana().getCurrent());
+        assertFalse(effects.has(StatusType.SAP));
+    }
+
+    @Test void metabolizeSpendsAtFullManaAndPreservesPartialProgress() {
+        var effects = player.getStatusContainer();
+        effects.apply(new MetabolizeStatus(1, battle.mana()));
+        for (int i = 0; i < 59; i++) effects.tick();
+        effects.apply(new MetabolizeStatus(1, battle.mana()));
+        effects.tick();
+        assertEquals(1, effects.get(StatusType.METABOLIZE).stacks());
+        battle.mana().drainAll();
+        for (int i = 0; i < 60; i++) effects.tick();
+        assertEquals(1, battle.mana().getCurrent());
+        assertFalse(effects.has(StatusType.METABOLIZE));
     }
 
     private void pass() {

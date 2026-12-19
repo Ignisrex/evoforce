@@ -13,12 +13,19 @@ public final class Effect {
     private final int value;
     private final float duration;
     private final int chance;
+    private final int hpPerTick;
     private final StatusType statusType;
 
     private final Supplier<Status> factory;
 
     private Effect(EffectType type, int value, float duration, int chance, StatusType statusType,
                    Supplier<Status> factory) {
+        this(type, value, duration, chance, statusType, factory, 0);
+    }
+
+    private Effect(EffectType type, int value, float duration, int chance, StatusType statusType,
+                   Supplier<Status> factory, int hpPerTick) {
+        this.hpPerTick = hpPerTick;
         this.type = type;
         this.value = value;
         this.duration = duration;
@@ -55,15 +62,15 @@ public final class Effect {
         return new Effect(EffectType.APPLY_STATUS, 0, 0, 100, type, StatusFactory.persistent(type));
     }
 
-    public static Effect regen(float seconds, int hpPerTick) {
-        return new Effect(EffectType.APPLY_STATUS, hpPerTick, seconds, 100, StatusType.REGEN,
-            StatusFactory.regen(seconds, hpPerTick));
+    public static Effect regen(int stacks, int hpPerTick) {
+        return new Effect(EffectType.APPLY_STATUS, stacks, 0, 100, StatusType.REGEN,
+            StatusFactory.regen(stacks, hpPerTick), hpPerTick);
     }
 
     public Effect chance(int percent) {
         if (factory == null) throw new IllegalStateException("Only status effects support chance");
         if (percent < 0 || percent > 100) throw new IllegalArgumentException("Chance must be 0..100");
-        return new Effect(type, value, duration, percent, statusType, factory);
+        return new Effect(type, value, duration, percent, statusType, factory, hpPerTick);
     }
 
     public Status createStatus() {
@@ -78,6 +85,8 @@ public final class Effect {
     public int getValue() {
         return value;
     }
+
+    public int getHpPerTick() { return hpPerTick; }
 
     public float getDuration() {
         return duration;

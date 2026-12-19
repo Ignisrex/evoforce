@@ -13,10 +13,10 @@ class SkillDetailsTest {
     @Test
     void conditionalKeywordsComeBeforeStatusTermsAndDuplicatesAppearOnce() {
         var info = SkillDetails.describe("Overheat 3. Burn.", List.of(
-            Effect.damage(16), Effect.timed(BURN, 4f).chance(15)));
+            Effect.damage(16), Effect.stacks(BURN, 4).chance(15)));
         assertTrue(info.terms().getFirst().definition().contains("3 mana"));
         assertTrue(Glossary.inspect("Overcharge 6s").getFirst().definition().contains("6 seconds"));
-        assertEquals(List.of("15% BURN  4s"), info.statuses());
+        assertEquals(List.of("15% BURN x4"), info.statuses());
         assertEquals(List.of("Overheat", "Burn"), info.terms().stream().map(Glossary.Term::name).toList());
     }
 
@@ -44,8 +44,8 @@ class SkillDetailsTest {
 
     @Test
     void regenShowsPerTickValueWithoutPromisingTotalHealing() {
-        var info = SkillDetails.describe("", List.of(Effect.regen(4f, 6)));
-        assertEquals(List.of("REGEN  +6 HP/tick  4s"), info.statuses());
+        var info = SkillDetails.describe("", List.of(Effect.regen(8, 6)));
+        assertEquals(List.of("REGEN x8  +6 HP/tick"), info.statuses());
         assertTrue(SkillDetails.describe("A quick hit.", List.of(Effect.damage(7))).terms().isEmpty());
     }
 }

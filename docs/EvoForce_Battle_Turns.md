@@ -5,7 +5,8 @@ and HUD counters. Phase 10B implements player and enemy cooldowns.
 Phase 10C adds explicit status applications, fixed-step timing and turn hooks.
 Phase 10D migrates buildup and single charges.
 Phase 10E migrates Power Up, Magic Up and Miasma.
-Phase 10F migrates Venom and Frostbite. Overcharge remains time-based.
+Phase 10F migrates Venom and Frostbite.
+Phase 10G migrates periodic stacks. Overcharge remains time-based.
 
 ## Clock ownership (as built)
 
@@ -122,11 +123,19 @@ Damage values below are before defense.
   stops the strike before its hit.
 - No current catalog skill grants either status. Venom Bomb applies Poison.
 
-## Status rules (planned)
+## Periodic stacks (Phase 10G as built)
 
 - Burn consumes one stack per combat second for 5 damage and keeps its
   healing reduction. Poison consumes one per second and deals 3 times the
-  pre-tick stack count. Regen, Metabolize and Sap use periodic charges.
+  pre-tick stack count. Fire Blast grants five Burn stacks on a successful
+  roll and Flame Torrent grants four.
+- Regen grants eight stacks of 6 HP. Each half second consumes one stack.
+  Queued heals retain their original amounts in order of application.
+- Seed Bomb direct hits add three Sap stacks. Each second, one stack heals
+  its living caster for 15 HP and drains 1 MP from the victim if available.
+- Metabolize consumes one stack per second even at full mana, restoring
+  1 MP when possible. Each effect keeps its partial interval on reapplication.
+  Planning pauses all pulse clocks.
 
 ## Boundary checks for implementation
 

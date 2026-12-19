@@ -6,15 +6,21 @@ import com.silverignis.systems.combat.StatusType;
 
 /** A stack pays for each pulse. Adding stacks never postpones the next pulse. */
 public abstract class PeriodicStackStatus extends StackStatus {
-    private static final int INTERVAL = Math.round(1f / FixedStepClock.DT);
+    private final int interval;
     private int elapsed;
 
     protected PeriodicStackStatus(StatusType type, int stacks) {
+        this(type, stacks, 1f);
+    }
+
+    protected PeriodicStackStatus(StatusType type, int stacks, float intervalSeconds) {
         super(type, stacks);
+        interval = Math.round(intervalSeconds / FixedStepClock.DT);
+        if (interval < 1) throw new IllegalArgumentException("Expected positive tick interval");
     }
 
     @Override public final void tick(StatusContext ctx) {
-        if (isExpired() || ++elapsed < INTERVAL) return;
+        if (isExpired() || ++elapsed < interval) return;
         elapsed = 0;
         onTick(ctx);
         consumeStacks(1);

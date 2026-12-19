@@ -20,7 +20,7 @@ public final class SeedBomb extends LobInstance {
         return Skill.builder()
             .id("seed_bomb")
             .displayName("Seed Bomb")
-            .description("Lob a leeching seed.\nDirect hits apply Sap.")
+            .description("Lob a leeching seed.\nDirect hits apply 3 Sap stacks.")
             .icon(SkillCatalog.icon("skills/seed_bomb.png"))
             .shape(Skill.Shape.PROJECTILE)
             .element(Element.NATURE)
@@ -38,7 +38,7 @@ public final class SeedBomb extends LobInstance {
     protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
         if (!super.applyEffectsTo(target, ctx)) return false;
         target.getStatusContainer().apply(
-            new SapStatus(combatant, target.getTeam() == Team.PLAYER ? ctx.mana : null));
+            new SapStatus(3, combatant, target.getTeam() == Team.PLAYER ? ctx.mana : null));
         return true;
     }
 }

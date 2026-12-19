@@ -45,7 +45,9 @@ class StatusLifecycleTest {
         assertThrows(IllegalArgumentException.class, () -> Effect.timed(POISON, 6));
         assertThrows(IllegalArgumentException.class, () -> Effect.timed(STUN, Float.NaN));
         assertThrows(IllegalArgumentException.class, () -> Effect.apply(BURN));
-        assertThrows(IllegalArgumentException.class, () -> Effect.timed(BURN, 1).chance(101));
+        assertThrows(IllegalArgumentException.class, () -> Effect.timed(BURN, 1));
+        assertThrows(IllegalArgumentException.class, () -> Effect.regen(0, 6));
+        assertThrows(IllegalArgumentException.class, () -> Effect.stacks(BURN, 1).chance(101));
         Effect poison = Effect.stacks(POISON, 3);
         assertNotSame(poison.createStatus(), poison.createStatus());
         assertEquals(30, poison.chance(30).getChance());
@@ -81,13 +83,14 @@ class StatusLifecycleTest {
         assertFalse(statuses.has(POISON));
     }
 
-    @Test void timedMergeRetainsPulseAndIncludesTheFinalTick() {
-        statuses.apply(new BurnStatus(.5f));
-        advance(29);
-        statuses.apply(new BurnStatus(.5f));
+    @Test void burnMergePreservesTheOneSecondPulse() {
+        statuses.apply(new BurnStatus(1));
+        advance(59);
+        assertTrue(damage.isEmpty());
+        statuses.apply(new BurnStatus(1));
         advance(1);
         assertEquals(List.of(5), damage);
-        advance(30);
+        advance(60);
         assertEquals(List.of(5, 5), damage);
         assertFalse(statuses.has(BURN));
     }

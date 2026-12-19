@@ -3,19 +3,28 @@ package com.silverignis.systems.combat.status;
 import com.silverignis.systems.combat.*;
 import com.silverignis.systems.combat.event.HealEvent;
 
-public class RegenStatus extends TimedStatus {
+import java.util.ArrayDeque;
 
-    private final int healPerTick;
+public class RegenStatus extends PeriodicStackStatus {
 
-    public RegenStatus(float duration, int healPerTick) {
-        super(StatusType.REGEN, duration, 0.5f);
-        this.healPerTick = healPerTick;
+    private final ArrayDeque<Integer> healing = new ArrayDeque<>();
+
+    public RegenStatus(int stacks, int healPerTick) {
+        super(StatusType.REGEN, stacks, 0.5f);
+        for (int i = 0; i < stacks; i++) healing.addLast(healPerTick);
     }
 
-    public int healPerTick() { return healPerTick; }
+    public int healPerTick() { return healing.getFirst(); }
+
+    @Override
+    public void mergeFrom(Status incoming) {
+        super.mergeFrom(incoming);
+        healing.addAll(((RegenStatus) incoming).healing);
+    }
 
     @Override
     protected void onTick(StatusContext ctx) {
-        ctx.damage().heal(new HealEvent(ctx.owner(), healPerTick));
+        ctx.damage().heal(new HealEvent(ctx.owner(), healPerTick()));
+        healing.removeFirst();
     }
 }

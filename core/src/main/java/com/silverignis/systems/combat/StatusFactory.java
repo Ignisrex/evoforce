@@ -12,7 +12,6 @@ public final class StatusFactory {
         checkDuration(seconds);
         return switch (type) {
             case STUN -> () -> new StunStatus(seconds);
-            case BURN -> () -> new BurnStatus(seconds);
             default -> throw new IllegalArgumentException("Unsupported timed status: " + type);
         };
     }
@@ -23,6 +22,7 @@ public final class StatusFactory {
             case FREEZE -> () -> new FreezeStatus(count);
             case VENOM -> () -> new VenomStatus(count);
             case FROSTBITE -> () -> new FrostbiteStatus(count);
+            case BURN -> () -> new BurnStatus(count);
             case POISON -> () -> new PoisonStatus(count);
             case COMBUSTION -> () -> new CombustionStatus(count);
             case CHILL -> () -> new ChillStatus(count);
@@ -49,10 +49,10 @@ public final class StatusFactory {
         };
     }
 
-    public static Supplier<Status> regen(float seconds, int healing) {
-        checkDuration(seconds);
+    public static Supplier<Status> regen(int stacks, int healing) {
+        if (stacks <= 0) throw new IllegalArgumentException("Expected positive stacks");
         if (healing <= 0) throw new IllegalArgumentException("Expected positive healing");
-        return () -> new RegenStatus(seconds, healing);
+        return () -> new RegenStatus(stacks, healing);
     }
 
     private static void checkDuration(float seconds) {

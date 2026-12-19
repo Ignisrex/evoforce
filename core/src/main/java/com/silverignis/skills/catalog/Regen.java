@@ -18,7 +18,7 @@ public final class Regen {
             .element(Element.NONE)
             .cooldownTurns(2)
             .manaCost(1)
-            .effect(Effect.regen(4f, 6))
+            .effect(Effect.regen(8, 6))
             .build();
     }
 }

@@ -44,15 +44,15 @@ public final class Glossary {
         new Term("Combustion", "At 2 stacks, explodes for 50 damage and ignites the tile."),
         new Term("Conductive", "The next lightning skill hit adds 15 damage and electrifies the tile."),
         new Term("Gravity",    "Consumes the next attempt to move."),
-        new Term("Regen",      "Restores HP every half second."),
+        new Term("Regen",      "Consumes one stack every half second to restore HP."),
         new Term("Shield",     "Blocks one hit. Recasting keeps one charge. Status and panel damage bypass it."),
         new Term("Venom",      "Each cast consumes one stack for 6 damage, including basic attacks and each burst skill."),
         new Term("Frostbite",  "Each voluntary step or skill dash consumes one stack for 4 damage."),
         new Term("Poison",     "Ticks every second for 3 damage per stack, then loses a stack."),
-        new Term("Burn",       "5 damage every half second. Halves healing while it lasts."),
+        new Term("Burn",       "Consumes one stack per second for 5 damage. Halves healing while it lasts."),
         new Term("Stun",       "Blocks movement, basic attacks and skill casts."),
         new Term("Miasma",     "At turn end, deals 4 damage per distinct negative effect, including Miasma."),
-        new Term("Sap",        "For 3 seconds the victim leaks once a second: each leak heals the caster and, if the victim has mana, drains 1."),
+        new Term("Sap",        "Each second one stack heals the caster for 15 HP and drains 1 MP if available."),
         new Term("Metabolize", "Consumes one stack each second to recover 1 mana, even at full mana.")
     );
 

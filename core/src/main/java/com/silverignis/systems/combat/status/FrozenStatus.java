@@ -7,7 +7,7 @@ public final class FrozenStatus extends TimedStatus {
     public static final float SECONDS = 3f;
 
     public FrozenStatus() {
-        super(StatusType.FROZEN, SECONDS, 0f);
+        super(StatusType.FROZEN, SECONDS);
     }
 
     @Override public boolean blocksMovement() { return true; }

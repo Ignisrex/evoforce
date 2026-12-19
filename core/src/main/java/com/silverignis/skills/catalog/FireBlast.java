@@ -22,7 +22,7 @@ public final class FireBlast {
             .manaCost(1)
             .shapeConfig(ProjectileConfig.straight(8.0f))
             .effect(Effect.damage(20))
-            .effect(Effect.timed(StatusType.BURN, 5f).chance(60))
+            .effect(Effect.stacks(StatusType.BURN, 5).chance(60))
             .build();
     }
 }

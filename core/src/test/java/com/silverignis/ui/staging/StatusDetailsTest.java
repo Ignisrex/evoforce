@@ -27,14 +27,14 @@ class StatusDetailsTest {
         var statuses = new StatusContainer(null);
         statuses.bind(new StatusContext(null, null, new TriggerBus(), null, null));
         statuses.apply(new MagicUpStatus(8));
-        statuses.apply(new BurnStatus(3.25f));
+        statuses.apply(new BurnStatus(3));
         statuses.apply(new ChillStatus(1));
         statuses.apply(new StunStatus(0));
         var snapshot = StatusDetails.capture(statuses);
         statuses.remove(StatusType.BURN);
         assertEquals(List.of(StatusType.CHILL, StatusType.BURN, StatusType.MAGIC_UP),
             snapshot.stream().map(StatusDetails::type).toList());
-        assertEquals("3.3s", snapshot.get(1).summary(0));
+        assertEquals("x3", snapshot.get(1).summary(0));
     }
 
     @Test
