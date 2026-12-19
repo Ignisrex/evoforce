@@ -46,8 +46,11 @@ Keyboard labels come from KeyboardInputSource. Controller labels use Xbox conven
 
 ### Phase 2 as built. Reactive cards
 
-CardEffect uses immutable Keywords.Overheat and Keywords.Surge parameters shared
-with combat. ManaPool.canSpend and Surge.matches are the read-only checks.
+CardEffect uses immutable Overheat, Surge and Overcharge parameters shared
+with combat. ManaPool.canSpend, Surge.matches and Overcharge.activeOn are the read-only checks.
+Overcharge uses a pale gold rail with two smooth white currents and a short
+entry sweep on the combat slot and burst queue. Staging keeps frames quiet
+and marks the glossary entry ACTIVE from the threshold turn onward.
 BattleHud owns one shared card effect shader. Persistent CardEffectFrame actors
 track onset and fade, and reset when the underlying skill changes.
 Keep resource spending in the simulation. Show subtle rising fire for Overheat

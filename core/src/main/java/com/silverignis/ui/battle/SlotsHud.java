@@ -36,7 +36,7 @@ public final class SlotsHud extends Group {
     }
 
     public void refresh(SkillSlots slots, InputPrompts prompts, ManaPool mana, boolean loading,
-                        int loadedCount, boolean previewEnabled, boolean tucked, boolean castLocked) {
+                        int loadedCount, boolean previewEnabled, boolean tucked, boolean castLocked, int turn) {
         for (int i = 0; i < keys.length; i++) {
             List<Skill> stack = slots.get(keys[i]).view();
             views[i].refresh(stack, prompts.slot(keys[i]));
@@ -49,7 +49,7 @@ public final class SlotsHud extends Group {
                 continue;
             }
             views[i].top.setEffect(stack.isEmpty() ? CardEffect.NONE
-                : CardEffect.next(stack.getFirst().getCondition(), mana, loading, loadedCount, previewEnabled));
+                : CardEffect.next(stack.getFirst().getCondition(), mana, loading, loadedCount, previewEnabled, turn));
         }
     }
 

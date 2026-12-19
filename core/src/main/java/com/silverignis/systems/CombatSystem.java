@@ -26,6 +26,7 @@ public class CombatSystem {
     private final SkillContext ctx;
 
     private static final float PANEL_BOOST = 1.5f;
+    private final BattleTurns turns;
     private final Map<Combatant, Float> panelStand = new HashMap<>();
 
     private final List<SkillInstance> active = new ArrayList<>();
@@ -39,7 +40,8 @@ public class CombatSystem {
                         MovementSystem movementSystem,
                         ParticleEngine particleEngine,
                         ManaPool mana,
-                        SkillVars skillVars) {
+                        SkillVars skillVars, BattleTurns turns) {
+        this.turns = turns;
         this.battleState    = battleState;
         this.particleEngine = particleEngine;
         this.ctx = new SkillContext(battleState, damageSystem, triggerBus,
@@ -47,7 +49,7 @@ public class CombatSystem {
     }
 
     /** Create and spawn a fresh instance for {@code skill}, cast by {@code combatant}. */
-    public void spawn(Skill skill, Combatant combatant, CastInfo castInfo){
+    private void spawn(Skill skill, Combatant combatant, CastInfo castInfo){
         SkillInstance inst = SkillFactory.create(skill, combatant);
         inst.setCastInfo(castInfo);
         inst.setAction(combatant.getActionController().begin(skill.getFrames(), skill.getPose()));
@@ -229,10 +231,11 @@ public class CombatSystem {
      * instead of refusing it.
      */
     public void cast(Combatant combatant, Skill skill, CastInfo castInfo) {
+        CastInfo committed = castInfo.onTurn(turns.number());
         combatant.getCaster().startCooldown(skill);
         ctx.triggerBus.fire(new TriggerEvent(Trigger.ON_SKILL_RESOLVED, combatant, skill));
         // A lethal cast reaction spends the committed card but stops the windup.
-        if (combatant.isAlive()) spawn(skill, combatant, castInfo);
+        if (combatant.isAlive()) spawn(skill, combatant, committed);
     }
 
     public void cast(Combatant combatant, Skill skill){

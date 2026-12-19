@@ -6,7 +6,7 @@ Phase 10C adds explicit status applications, fixed-step timing and turn hooks.
 Phase 10D migrates buildup and single charges.
 Phase 10E migrates Power Up, Magic Up and Miasma.
 Phase 10F migrates Venom and Frostbite.
-Phase 10G migrates periodic stacks. Overcharge remains time-based.
+Phase 10G migrates periodic stacks. Phase 10H ties Overcharge to the shared turn.
 
 ## Clock ownership (as built)
 
@@ -63,10 +63,16 @@ measured from use. This recovery never triggers shared turn events.
 Both trackers belong to Caster. Player availability updates before turn-start
 listeners and the draw. Neither exit changes cooldowns. Enemy recovery advances with combat time. Basic attacks recover independently in 0.75s.
 
-## Tempo (planned)
+## Tempo (Phase 10H as built)
 
-Overcharge 6 activates on Turn 6
-and later, including newly drawn cards. Evaluate it when casting.
+Overcharge 6 activates on Turn 6 and later for both teams. The skill can be
+newly drawn, already staged or loaded in a previous turn. Each cast captures
+the shared turn before cast reactions. Each burst member receives its own
+execution turn. Projectiles keep that value through impact. Neither waiting
+in combat nor previous casts change the threshold.
+
+Volt Lance uses this condition for its 1.5-second stun and Lightning tile.
+Its normal damage, mana cost and cooldown remain unchanged.
 
 ## Status lifecycle (Phase 10C as built)
 

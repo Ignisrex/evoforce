@@ -8,7 +8,7 @@ uniform sampler2D u_texture;
 uniform vec2 u_size;
 uniform float u_radius;
 uniform float u_age;
-uniform int u_fire;
+uniform int u_effect;
 
 float hash(float x) {
     return fract(sin(x * 71.31) * 4375.83);
@@ -34,7 +34,7 @@ void main() {
     float base = 1.0 - smoothstep(0.018, 0.042, edge);
     float alpha;
     vec3 color;
-    if (u_fire == 1) {
+    if (u_effect == 1) {
         // Rising side wisps and bottom tongues, with a quiet perimeter.
         float y = uv.y - 0.49 * t;
         float wave = noise(y * 9.0 + 5.0 * uv.x);
@@ -49,6 +49,17 @@ void main() {
         float core = 1.0 - smoothstep(0.012, 0.036 + reach * 0.28, edge);
         color = mix(vec3(1.0, 0.095, 0.008), vec3(1.0, 0.59, 0.12), core);
         alpha = max(base * 0.13, flame * smoothstep(0.025, 0.085, reach) * 0.91);
+    } else if (u_effect == 2) {
+        // Two smooth white currents orbit a narrow gold band. One sweep on entry.
+        float angle = atan(p.y, p.x) / 6.2831853;
+        float phase = fract(2.0 * angle + 0.52 * t);
+        float current = smoothstep(0.60, 0.96, phase) * (1.0 - smoothstep(0.96, 1.0, phase));
+        float sweep = (1.0 - smoothstep(0.0, 0.20, abs(uv.x - (3.2 * t - 0.2)))) * intro;
+        float light = max(current, sweep);
+        float rail = 1.0 - smoothstep(0.007, 0.023, abs(edge - 0.025));
+        float halo = 1.0 - smoothstep(0.025, 0.102, edge);
+        color = mix(vec3(1.0, 0.78, 0.35), vec3(1.0, 0.99, 0.91), light);
+        alpha = rail * (0.62 + 0.30 * light) + halo * (0.09 + 0.26 * light);
     } else {
         // A continuous cyan rail and a broken, angular inner arc.
         float path = (uv.x + uv.y * 1.13) * 19.0;

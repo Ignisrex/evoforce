@@ -31,7 +31,12 @@ public final class CardEffectRenderer implements Disposable {
         program.setUniformf("u_size", width, height);
         program.setUniformf("u_radius", UiTheme.CORNER_RADIUS);
         program.setUniformf("u_age", age);
-        program.setUniformi("u_fire", effect == CardEffect.OVERHEAT ? 1 : 0);
+        program.setUniformi("u_effect", switch (effect) {
+            case OVERHEAT -> 1;
+            case OVERCHARGE -> 2;
+            case SURGE -> 0;
+            case NONE -> throw new IllegalArgumentException("No active card effect");
+        });
         batch.draw(pixel, 0f, 0f, width, height);
         batch.setShader(previous);
         batch.setPackedColor(color);

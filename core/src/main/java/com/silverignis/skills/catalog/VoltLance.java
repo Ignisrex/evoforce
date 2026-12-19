@@ -13,21 +13,19 @@ import com.silverignis.systems.combat.status.StunStatus;
 
 public final class VoltLance extends ProjectileInstance {
 
-    private static final float OVERCHARGE_SECONDS = 6f;
+    private static final Keywords.Overcharge OVERCHARGE = new Keywords.Overcharge(6);
     private static final float STUN_SECONDS = 1.5f;
-
-    private boolean checked;
-    private boolean overcharged;
 
     public static Skill define() {
         return Skill.builder()
             .id("volt_lance")
             .displayName("Volt Lance")
-            .description("Hurl a crackling spear down the row.\nOvercharge 6s: the lance applies Stun and electrifies the ground.")
+            .description("Hurl a crackling spear down the row.\nOvercharge " + OVERCHARGE.turn() + ": the lance applies Stun and electrifies the ground.")
             .icon(SkillCatalog.icon("skills/volt_lance.png"))
             .shape(Skill.Shape.PROJECTILE)
             .element(Element.LIGHTNING)
             .cooldownTurns(2)
+            .condition(OVERCHARGE)
             .manaCost(1)
             .magicScale(0.6f)
             .shapeConfig(ProjectileConfig.straight(10f))
@@ -39,18 +37,9 @@ public final class VoltLance extends ProjectileInstance {
     private VoltLance(Skill def, Combatant caster) { super(def, caster); }
 
     @Override
-    public void update(float delta, SkillContext ctx) {
-        if (!checked) {
-            checked = true;
-            overcharged = Keywords.overcharge(ctx, combatant, def, OVERCHARGE_SECONDS);
-        }
-        super.update(delta, ctx);
-    }
-
-    @Override
     protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
         if (!super.applyEffectsTo(target, ctx)) return false;
-        if (overcharged) {
+        if (OVERCHARGE.activeOn(castInfo.turn())) {
             target.getStatusContainer().apply(
                 new StunStatus(STUN_SECONDS));
             ctx.battleState.battlefield.setPanel(target.getCol(), target.getRow(),

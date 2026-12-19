@@ -154,9 +154,9 @@ public final class BattleHud implements Disposable {
         boolean active = !tucked && player.isAlive();
         boolean castLocked = active && player.getStatusContainer().blocksCasting();
         boolean previewEnabled = active && !castLocked && !pending;
-        loadedHud.refresh(player.getCaster(), loading, prompts, tucked);
+        loadedHud.refresh(player.getCaster(), loading, prompts, tucked, current);
         slotsHud.refresh(player.getSlots(), prompts, encounter.mana(), loading,
-            player.getCaster().loadedCount(), previewEnabled, tucked, castLocked);
+            player.getCaster().loadedCount(), previewEnabled, tucked, castLocked, current);
         basicAttackHud.refresh(player, prompts.label(GameAction.ATTACK_BASIC));
         lifeBarHud.refresh(player);
         if (!tucked && player.isAlive()) {

@@ -72,7 +72,7 @@ public final class Encounter {
         this.movementSystem = new MovementSystem(battleState, triggerBus);
         this.skillVars      = new SkillVars();
         this.combatSystem   = new CombatSystem(battleState, damageSystem, triggerBus,
-                                               movementSystem, particles, mana, skillVars);
+                                               movementSystem, particles, mana, skillVars, turns);
 
         bindStatuses(player);
         for (Enemy e : enemies) {
@@ -157,7 +157,6 @@ public final class Encounter {
         for (Enemy e : battleState.enemies) e.update(delta);
 
         mana.update(delta);
-        Keywords.tickStagedTime(skillVars, battleState.player, delta);
 
         for (EnemyAi ai : enemyAis) {
             ai.update(delta, battleState, movementSystem,

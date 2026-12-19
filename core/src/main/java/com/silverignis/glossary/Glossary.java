@@ -36,7 +36,7 @@ public final class Glossary {
         new Term("Cultivate",  "Fully grown from cast X onward."),
         new Term("Virulence",  "Triggers against a target with at least X Poison stacks."),
         new Term("Bargain",    "In a burst, spends X mana if available to return this skill to the end of its stack."),
-        new Term("Overcharge", "Triggers after the skill has been staged for X seconds."),
+        new Term("Overcharge", "Activates on Turn X and stays active for the rest of the encounter."),
         new Term("Chill",      "Each stack discounts an ice card by 1 MP when staged."),
         new Term("Debt",       "You can borrow up to X mana to stage this card. Mana regeneration repays the debt first."),
         // statuses
@@ -60,7 +60,7 @@ public final class Glossary {
         .collect(Collectors.toUnmodifiableMap(t -> t.name().toLowerCase(Locale.ROOT), Function.identity()));
 
     /** Whole-word, case-insensitive, longest name first; an optional trailing
-     *  number ("Surge 3", "Overcharge 6s") rides along inside the match. */
+     *  number ("Surge 3", "Overcharge 6") rides along inside the match. */
     private static final Pattern PATTERN = Pattern.compile(
         "(?i)\\b(" + TERMS.stream().map(Term::name)
             .sorted(Comparator.comparingInt(String::length).reversed())
@@ -107,7 +107,7 @@ public final class Glossary {
         List<Term> t = termsIn("Surge 3: x. poison y");
         assert t.size() == 2 && t.get(0).name().equals("Surge") && t.get(1).name().equals("Poison") : t;
         assert markup("Surge 3: bolt").equals("[#ffd81d]Surge 3[ ]: bolt") : markup("Surge 3: bolt");
-        assert markup("Overcharge 6s: x").startsWith("[#ffd81d]Overcharge 6s[ ]") : markup("Overcharge 6s: x");
+        assert markup("Overcharge 6: x").startsWith("[#ffd81d]Overcharge 6[ ]") : markup("Overcharge 6: x");
         assert termsIn("stunning saps").isEmpty();
         assert markup("[x] {y}").equals("[[x] {{y}");
         assert termsIn("Surge 3 then surge").size() == 1;

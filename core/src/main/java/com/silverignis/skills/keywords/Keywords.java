@@ -13,12 +13,10 @@ import com.silverignis.systems.combat.status.ChillStatus;
 
 public final class Keywords {
 
-    static final String STAGED_TIME = "stagedTime";
-
     private Keywords() {}
 
     /** Immutable parameters shared by cast resolution and read-only previews. */
-    public sealed interface Condition permits Overheat, Surge {}
+    public sealed interface Condition permits Overheat, Surge, Overcharge {}
 
     public record Overheat(int cost) implements Condition {
         public Overheat {
@@ -89,18 +87,13 @@ public final class Keywords {
         }
     }
 
-    /** Overcharge X: the card sat staged and uncast for X+ seconds. Casting
-     *  spends the clock either way — take() clears even under the threshold. */
-    public static boolean overcharge(SkillContext ctx, Combatant caster, Skill def, float x) {
-        return ctx.skillVars.take(caster, def.getId(), STAGED_TIME) >= x;
-    }
-
-    public static void tickStagedTime(SkillVars vars, Combatant player, float delta) {
-        /** Once per frame from Encounter.tick: every staged card gains bench time. */
-        for (SlotKey key : SlotKey.values()) {
-            player.getCaster().getSlots().get(key).forEach(
-                s -> vars.accrue(player, s.getId(), STAGED_TIME, delta));
+    /** Shared encounter threshold, independent of staging and burst position. */
+    public record Overcharge(int turn) implements Condition {
+        public Overcharge {
+            if (turn < 1) throw new IllegalArgumentException("Overcharge turn must be positive");
         }
+
+        public boolean activeOn(int encounterTurn) { return encounterTurn >= turn; }
     }
 
     /** Chill X: bank X chill stacks on the caster. Staging spends them to
