@@ -25,7 +25,7 @@ public final class ArcBolt extends ProjectileInstance {
             .icon(SkillCatalog.icon("skills/arc_bolt.png"))
             .shape(Skill.Shape.PROJECTILE)
             .element(Element.LIGHTNING)
-            .cooldown(1f)
+            .cooldownTurns(1)
             .manaCost(1)
             .magicScale(0.5f)
             .shapeConfig(ProjectileConfig.straight(11f))

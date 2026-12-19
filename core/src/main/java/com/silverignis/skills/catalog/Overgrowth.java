@@ -19,7 +19,7 @@ public final class Overgrowth extends AuraInstance {
             .icon(SkillCatalog.icon("skills/overgrowth.png"))
             .shape(Skill.Shape.AURA)
             .element(Element.NATURE)
-            .cooldown(2f)
+            .cooldownTurns(2)
             .manaCost(1)
             .instance(Overgrowth::new)
             .build();

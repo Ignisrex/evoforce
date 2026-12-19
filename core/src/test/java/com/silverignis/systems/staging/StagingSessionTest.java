@@ -11,6 +11,8 @@ import com.silverignis.skills.Skill;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.systems.Encounter;
+import com.silverignis.systems.FixedStepClock;
+import com.silverignis.systems.combat.Trigger;
 import com.silverignis.entities.Enemy;
 import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.status.ChillStatus;
@@ -29,11 +31,15 @@ class StagingSessionTest {
 
     // Skip only the builder's GL texture and visual registry checks for headless fixtures.
     private Skill card(String id, Element element, int cost, int debt) {
+        return card(id, element, cost, debt, 2);
+    }
+
+    private Skill card(String id, Element element, int cost, int debt, int cooldown) {
         try {
             var constructor = Skill.class.getDeclaredConstructor(Skill.Builder.class);
             constructor.setAccessible(true);
             Skill skill = constructor.newInstance(Skill.builder().id(id).displayName(id).description(id)
-                .element(element).shape(Skill.Shape.BEAM).manaCost(cost).debt(debt).cooldown(2f));
+                .element(element).shape(Skill.Shape.BEAM).manaCost(cost).debt(debt).cooldownTurns(cooldown));
             caster.getDeck().add(skill);
             return skill;
         } catch (ReflectiveOperationException e) {
@@ -62,10 +68,10 @@ class StagingSessionTest {
         assertEquals(List.of(new Caster.LoadedSkill(loaded, X)), caster.loadedView());
         assertFalse(caster.isOnCooldown(loaded));
         caster.releaseLoadedSkills();
-        caster.onUsed(loaded);
+        caster.startCooldown(loaded);
         assertTrue(caster.isOnCooldown(loaded));
         assertTrue(open().hand().isEmpty());
-        caster.tickDeck(2f);
+        caster.onTurnStart(3);
         assertEquals(List.of(loaded), open().hand());
     }
 
@@ -89,7 +95,7 @@ class StagingSessionTest {
         Skill first = card("first", Element.FIRE, 3, 0);
         Skill next = card("next", Element.ICE, 7, 0);
         Skill cooling = card("cooling", Element.NONE, 1, 0);
-        caster.onUsed(cooling);
+        caster.startCooldown(cooling);
         var original = caster.getSlots().get(X);
         var session = open();
         assertEquals(2, session.hand().size());
@@ -109,7 +115,7 @@ class StagingSessionTest {
         assertFalse(session.cancel());
         assertFalse(session.undoLast());
         assertEquals(CLOSED, session.assign(0, B));
-        assertEquals(1f, caster.getDeck().remainingFor(cooling));
+        assertTrue(caster.isOnCooldown(cooling));
     }
 
     @Test
@@ -178,6 +184,92 @@ class StagingSessionTest {
     }
 
     @Test
+    void oneTurnSkipsNextHandAndPassStillAdvancesOnReentry() {
+        Skill skill = card("once", Element.NONE, 1, 0, 1);
+        var encounter = startCombat();
+        caster.startCooldown(skill);
+        caster.update(120f);
+        assertTrue(caster.isOnCooldown(skill));
+        assertTrue(encounter.tryBeginPlanning());
+        assertEquals(2, encounter.turns().number());
+        assertTrue(encounter.staging().hand().isEmpty());
+        assertTrue(encounter.staging().cancel());
+        assertTrue(caster.isOnCooldown(skill));
+        encounter.beginCombat();
+        encounter.mana().recover(5);
+        encounter.listen(Trigger.ON_TURN_START, player, event -> assertFalse(caster.isOnCooldown(skill)));
+        assertTrue(encounter.tryBeginPlanning());
+        assertEquals(3, encounter.turns().number());
+        assertEquals(List.of(skill), encounter.staging().hand());
+    }
+
+    @Test
+    void threeTurnsSkipThreeHandsAndFreshBattleClearsDeadlines() {
+        Skill skill = card("long", Element.NONE, 1, 0, 3);
+        var encounter = startCombat();
+        caster.startCooldown(skill);
+        for (int turn = 2; turn <= 4; turn++) {
+            assertTrue(encounter.tryBeginPlanning());
+            assertTrue(encounter.staging().hand().isEmpty());
+            assertTrue(encounter.staging().commit());
+            encounter.beginCombat();
+            encounter.mana().recover(5);
+        }
+        assertTrue(encounter.tryBeginPlanning());
+        assertEquals(List.of(skill), encounter.staging().hand());
+        encounter.staging().commit();
+        encounter.beginCombat();
+        caster.startCooldown(skill);
+        assertTrue(caster.isOnCooldown(skill));
+        startCombat();
+        assertFalse(caster.isOnCooldown(skill));
+    }
+
+    @Test
+    void enemyCooldownStartsAtCastAndIgnoresPlayerTurns() {
+        Skill skill = card("one", Element.NONE, 1, 0, 1);
+        var encounter = startCombat();
+        Enemy enemy = encounter.enemies().getFirst();
+        var enemyCaster = enemy.getCaster();
+        for (int i = 0; i < 359; i++) enemy.update(FixedStepClock.DT);
+        enemyCaster.startCooldown(skill);
+        assertTrue(encounter.tryBeginPlanning());
+        encounter.tick(6f);
+        assertTrue(encounter.staging().cancel());
+        encounter.beginCombat();
+        for (int i = 0; i < 359; i++) enemy.update(FixedStepClock.DT);
+        assertTrue(enemyCaster.isOnCooldown(skill));
+        enemy.update(FixedStepClock.DT);
+        assertFalse(enemyCaster.isOnCooldown(skill));
+    }
+
+    @Test
+    void recoveryModifierSlowsEnemyDeckButNotBasicAttack() {
+        var enemy = new Caster(Team.ENEMY);
+        Skill skill = card("one", Element.NONE, 1, 0, 1);
+        Skill basic = card("basic", Element.NONE, 0, 0, 0);
+        enemy.setBasicAttack(basic);
+        enemy.startCooldown(basic);
+        enemy.startCooldown(skill);
+        for (int i = 1; i <= 480; i++) {
+            enemy.update(FixedStepClock.DT, .75f);
+            assertEquals(i < 45, enemy.isOnCooldown(basic));
+            assertEquals(i < 480, enemy.isOnCooldown(skill));
+        }
+    }
+
+    @Test
+    void zeroCooldownIsImmediateAndNegativeTurnsAreInvalid() {
+        assertThrows(IllegalArgumentException.class, () -> Skill.builder().cooldownTurns(-1));
+        Skill skill = card("free", Element.NONE, 1, 0, 0);
+        for (Team team : Team.values()) {
+            var owner = new Caster(team);
+            owner.startCooldown(skill);
+            assertFalse(owner.isOnCooldown(skill));
+        }
+    }
+
+    @Test
     void pendingBurstBlocksNextTurnButLoadingAloneDoesNot() {
         var encounter = startCombat();
         encounter.loadSkill(player, card("burst", Element.FIRE, 1, 0), X);
@@ -197,7 +289,7 @@ class StagingSessionTest {
         Skill cooling = card("cooling", Element.NONE, 1, 0);
         var encounter = startCombat();
         var battleMana = encounter.mana();
-        caster.onUsed(cooling);
+        caster.startCooldown(cooling);
         caster.getSlots().get(X).add(kept);
         caster.getSlots().get(B).add(bargain);
         encounter.skillVars().set(player, bargain.getId(), "bargainSpent", 1);
@@ -217,7 +309,7 @@ class StagingSessionTest {
         assertEquals(2, Keywords.chillStacks(player));
         assertEquals(0f, battleMana.getCurrent());
         assertEquals(0f, battleMana.getDebt());
-        assertEquals(1f, caster.getDeck().remainingFor(cooling));
+        assertTrue(caster.isOnCooldown(cooling));
     }
 
     @Test

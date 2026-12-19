@@ -1,9 +1,8 @@
 # Phase 10 — Battle turns
 
 Phase 10A implements the shared clock, entry gates, turn events, draft creation
-and HUD counters. Cooldown and status migrations below are design targets.
-The player deck still ticks once when staging closes. Status timers and
-Overcharge still use their existing rules.
+and HUD counters. Phase 10B implements player and enemy cooldowns.
+Status timers and Overcharge still use their existing rules.
 
 ## Clock ownership (as built)
 
@@ -48,15 +47,21 @@ consumption in steps 2 and 4 belong to the later status migration.
    the hand once. Start combat on confirmation or pass. Neither path ticks
    turn durations or advances the number again.
 
-## Cooldowns and tempo (planned)
+## Cooldowns (Phase 10B as built)
 
-Define one whole-turn cooldown per skill. For a positive cooldown N, a player
+Each skill defines one nonnegative whole-turn cooldown. Zero is immediate. For a positive cooldown N, a player
 cast on turn T skips the next N draws and becomes eligible on T + N + 1.
 A 1T cast on Turn 1 skips Turn 2 and can appear on Turn 3, even after a pass.
-Keep cooldown start explicit at cast for now. Loading alone does not count.
+Direct casts and burst casts explicitly start cooldowns. Loading alone does not count.
 Enemy skills recover continuously at six combat seconds per cooldown turn,
 measured from use. This recovery never triggers shared turn events.
-Basic attack recovery remains real-time. Overcharge 6 activates on Turn 6
+Both trackers belong to Caster. Player availability updates before turn-start
+listeners and the draw. Neither exit changes cooldowns. Enemy recovery uses
+the existing recovery factor. Basic attacks recover independently in 0.75s.
+
+## Tempo (planned)
+
+Overcharge 6 activates on Turn 6
 and later, including newly drawn cards. Evaluate it when casting.
 
 ## Status rules (planned)

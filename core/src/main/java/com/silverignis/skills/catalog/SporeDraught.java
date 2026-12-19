@@ -20,7 +20,7 @@ public final class SporeDraught extends AuraInstance {
             .icon(SkillCatalog.icon("skills/spore_draught.png"))
             .shape(Skill.Shape.AURA)
             .element(Element.POISON)
-            .cooldown(3f)
+            .cooldownTurns(3)
             .manaCost(1)
             .instance(SporeDraught::new)
             .build();

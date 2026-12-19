@@ -17,7 +17,7 @@ public final class WindSlash {
             .icon(SkillCatalog.icon("skills/sprites/wind_slash.png"))
             .shape(Skill.Shape.PROJECTILE)
             .element(Element.NONE)
-            .cooldown(0f)
+            .cooldownTurns(0)
             .manaCost(1)
             .shapeConfig(ProjectileConfig.straight(12.0f))
             .effect(Effect.damage(5))

@@ -16,7 +16,7 @@ public final class Heal {
             .icon(SkillCatalog.icon("skills/heal.png"))
             .shape(Skill.Shape.AURA)
             .element(Element.NONE)
-            .cooldown(2f)
+            .cooldownTurns(2)
             .manaCost(2)
             .effect(Effect.heal(15))
             .build();

@@ -93,7 +93,7 @@ public class LobInstance extends SkillInstance {
                 .shape(Skill.Shape.ZONE)
                 .element(def.getElement())
                 .effects(def.getEffects())
-                .cooldown(0f)
+                .cooldownTurns(0)
                 .shapeConfig(new ZoneConfig(false, config.getZoneDuration(), config.getZoneTickInterval()))
                 .build();
         ZoneInstance cloud = new ZoneInstance(zoneDef, combatant, landCol, row);

@@ -18,7 +18,7 @@ public final class FireBlast {
             .icon(SkillCatalog.icon("skills/fire_blast.png"))
             .shape(Skill.Shape.PROJECTILE)
             .element(Element.FIRE)
-            .cooldown(1f)
+            .cooldownTurns(1)
             .manaCost(1)
             .shapeConfig(ProjectileConfig.straight(8.0f))
             .effect(Effect.damage(20))

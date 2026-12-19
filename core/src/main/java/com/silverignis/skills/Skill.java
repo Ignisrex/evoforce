@@ -36,7 +36,7 @@ public final class Skill {
     private final Element element;
     private final List<Effect> effects;
 
-    private final float cooldown;
+    private final int cooldownTurns;
 
     private final ShapeConfig shapeConfig;
 
@@ -59,7 +59,7 @@ public final class Skill {
         this.shape = b.shape;
         this.element = b.element;
         this.effects = Collections.unmodifiableList(new ArrayList<>(b.effects));
-        this.cooldown = b.cooldown;
+        this.cooldownTurns = b.cooldownTurns;
         this.shapeConfig = b.shapeConfig;
         this.powerScale = b.powerScale;
         this.magicScale = b.magicScale;
@@ -84,7 +84,7 @@ public final class Skill {
     public Shape        getShape()       { return shape; }
     public Element      getElement()     { return element; }
     public List<Effect> getEffects()     { return effects; }
-    public float        getCooldown()    { return cooldown; }
+    public int          getCooldownTurns() { return cooldownTurns; }
     public ShapeConfig  getShapeConfig() { return shapeConfig; }
     public float        getPowerScale() { return powerScale; }
     public float        getMagicScale() { return magicScale; }
@@ -113,8 +113,7 @@ public final class Skill {
         private Shape shape;
         private Element element;
         private final List<Effect> effects = new ArrayList<>();
-        private float cooldown;
-        private boolean cooldownSet;
+        private int cooldownTurns = -1;
         private ShapeConfig shapeConfig;
         private float powerScale = 0f;
         private float magicScale = 0f;
@@ -133,7 +132,11 @@ public final class Skill {
         public Builder icon(Texture v)                              { this.icon = v; return this; }
         public Builder shape(Shape v)                               { this.shape = v; return this; }
         public Builder element(Element v)                           { this.element = v; return this; }
-        public Builder cooldown(float v)                            { this.cooldown = v; this.cooldownSet = true; return this; }
+        public Builder cooldownTurns(int turns) {
+            if (turns < 0) throw new IllegalArgumentException("Cooldown turns must be nonnegative");
+            cooldownTurns = turns;
+            return this;
+        }
         public Builder shapeConfig(ShapeConfig v)                   { this.shapeConfig = v; return this; }
         public Builder powerScale(float v)                          { this.powerScale = v; return this; }
         public Builder magicScale(float v)                          { this.magicScale = v; return this; }
@@ -161,7 +164,7 @@ public final class Skill {
             require(icon,        "icon");
             require(shape,       "shape");
             require(element,     "element");
-            if (!cooldownSet) throw missing("cooldown");
+            if (cooldownTurns < 0) throw missing("cooldownTurns");
             return new Skill(this);
         }
 

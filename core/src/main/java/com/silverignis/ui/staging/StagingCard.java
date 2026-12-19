@@ -42,7 +42,7 @@ public final class StagingCard extends Group {
         String value = damage > 0 ? damage + " DMG" : heal > 0 ? "+" + heal + " HP" : skill.getShape().name();
         Color stat = heal > 0 && damage == 0 ? RECOVERY : TEXT_DIM;
         if (price == null) {
-            text(font, "CD " + (int) skill.getCooldown() + "T", TEXT_DIM, 0.08f, 0.01f, 0.66f, Align.left);
+            text(font, "CD " + skill.getCooldownTurns() + "T", TEXT_DIM, 0.08f, 0.01f, 0.66f, Align.left);
             text(font, value, stat, 0.77f, 0.01f, WIDTH - 0.85f, Align.right);
         } else {
             text(font, value, stat, 0.08f, 0.01f, WIDTH - 0.16f, Align.center);

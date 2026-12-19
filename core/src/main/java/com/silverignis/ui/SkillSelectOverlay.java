@@ -764,7 +764,7 @@ public class SkillSelectOverlay {
 
     /** Cooldowns count staging turns, not seconds. */
     private static String turns(Skill s) {
-        int n = (int) s.getCooldown();
+        int n = s.getCooldownTurns();
         return n + (n == 1 ? " TURN" : " TURNS");
     }
 

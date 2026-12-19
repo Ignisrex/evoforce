@@ -39,6 +39,8 @@ public final class BattleTurns {
             }
             number++;
             phase = Phase.PLANNING;
+            // Turn-start listeners and the following hand draw must see the same availability.
+            battle.player.getCaster().onTurnStart(number);
             publish(Trigger.ON_TURN_START);
             return !battleDecided();
         } finally {

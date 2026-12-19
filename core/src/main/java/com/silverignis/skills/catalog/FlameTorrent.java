@@ -30,7 +30,7 @@ public final class FlameTorrent extends BeamInstance {
             .icon(SkillCatalog.icon("skills/flame_torrent.png"))
             .shape(Skill.Shape.BEAM)
             .element(Element.FIRE)
-            .cooldown(2f)
+            .cooldownTurns(2)
             .manaCost(2)
             .magicScale(0.6f)
             .effect(Effect.damage(16))

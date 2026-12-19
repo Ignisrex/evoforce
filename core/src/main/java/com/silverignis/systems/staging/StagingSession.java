@@ -49,7 +49,7 @@ public final class StagingSession {
         initialChill = Keywords.chillStacks(player);
         draft.setSlotCapacity(caster.getSlots().getSlotCapacity());
         copySlots(caster.getSlots(), draft);
-        hand = new ArrayList<>(caster.getDeck().drawHand(HAND_SIZE, draft, caster::isLoaded));
+        hand = new ArrayList<>(caster.drawHand(HAND_SIZE, draft));
         handView = Collections.unmodifiableList(hand);
         repriceHand();
     }
@@ -144,7 +144,6 @@ public final class StagingSession {
         copySlots(draft, caster.getSlots());
         Keywords.consumeChill(player, reservedChill);
         mana.commitStaged(pendingCost);
-        caster.tickDeck(1f);
         return true;
     }
 
@@ -152,7 +151,6 @@ public final class StagingSession {
         if (state != State.OPEN) return false;
         state = State.CANCELLED;
         mana.drainAll();
-        caster.tickDeck(1f);
         return true;
     }
 }

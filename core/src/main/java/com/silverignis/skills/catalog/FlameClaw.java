@@ -18,7 +18,7 @@ public final class FlameClaw {
             .icon(SkillCatalog.icon("skills/flame_claw.png"))
             .shape(Skill.Shape.STRIKE)
             .element(Element.FIRE)
-            .cooldown(1f)
+            .cooldownTurns(1)
             .manaCost(1)
             .powerScale(0.6f)
             .shapeConfig(new StrikeConfig(1, 2))
