@@ -13,13 +13,10 @@ public final class StatusFactory {
         return switch (type) {
             case STUN -> () -> new StunStatus(seconds);
             case BURN -> () -> new BurnStatus(seconds);
-            case SHIELD -> () -> new ShieldStatus(seconds);
             case POWER_UP -> () -> new PowerUpStatus(seconds);
             case MAGIC_UP -> () -> new MagicUpStatus(seconds);
             case FROSTBITE -> () -> new FrostbiteStatus(seconds);
             case VENOM -> () -> new VenomStatus(seconds);
-            case CONDUCTIVE -> () -> new ConductiveStatus(seconds);
-            case GRAVITY -> () -> new GravityStatus(seconds);
             case MIASMA -> () -> new MiasmaStatus(seconds);
             default -> throw new IllegalArgumentException("Unsupported timed status: " + type);
         };

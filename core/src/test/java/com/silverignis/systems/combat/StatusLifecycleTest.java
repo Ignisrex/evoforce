@@ -26,7 +26,7 @@ class StatusLifecycleTest {
                 return true;
             }
         };
-        statuses.bind(new StatusContext(null, dmg, bus, null, null, null));
+        statuses.bind(new StatusContext(null, dmg, bus, null, null));
     }
 
     private void advance(int ticks) {
@@ -78,16 +78,17 @@ class StatusLifecycleTest {
     }
 
     @Test void shieldOnlyBlocksOneQualifyingHitEvenInTheSameTick() {
-        var shield = statuses.apply(new ShieldStatus(1));
-        assertSame(shield, statuses.apply(new ShieldStatus(2)));
+        var shield = statuses.apply(new ShieldStatus());
+        assertSame(shield, statuses.apply(new ShieldStatus()));
         assertEquals(10, hit(DamageEvent.Source.PANEL));
         assertEquals(10, hit(DamageEvent.Source.STATUS));
         assertEquals(0, hit(DamageEvent.Source.SKILL));
         assertFalse(statuses.has(SHIELD));
         assertEquals(10, hit(DamageEvent.Source.SKILL));
-        var replacement = statuses.apply(new ShieldStatus(1));
+        var replacement = statuses.apply(new ShieldStatus());
         assertNotSame(shield, replacement);
-        advance(60);
+        advance(900);
+        assertEquals(0, hit(DamageEvent.Source.SKILL));
         assertEquals(10, hit(DamageEvent.Source.SKILL));
     }
 
@@ -131,10 +132,27 @@ class StatusLifecycleTest {
         statuses.apply(Effect.stacks(FREEZE, 1).createStatus());
         statuses.apply(Effect.stacks(FREEZE, 3).createStatus());
         assertTrue(statuses.blocksCasting());
+        assertFalse(statuses.has(FREEZE));
+        assertTrue(statuses.has(FROZEN));
         advance(179);
+        statuses.apply(new FreezeStatus(3));
         assertTrue(statuses.blocksMovement());
         advance(1);
         assertFalse(statuses.has(FREEZE));
+        assertFalse(statuses.has(FROZEN));
+        assertFalse(statuses.blocksCasting());
+    }
+
+    @Test void chargesPersistWithoutStacking() {
+        for (var type : List.of(GRAVITY, CONDUCTIVE, SHIELD)) {
+            var effect = Effect.apply(type);
+            assertSame(statuses.apply(effect.createStatus()), statuses.apply(effect.createStatus()));
+            assertThrows(IllegalArgumentException.class, () -> Effect.timed(type, 1));
+        }
+        advance(900);
+        assertTrue(statuses.has(CONDUCTIVE));
+        assertTrue(statuses.consumeMoveAttempt());
+        assertFalse(statuses.consumeMoveAttempt());
     }
 
     @Test void timedAndPersistentLifetimesAreIndependent() {

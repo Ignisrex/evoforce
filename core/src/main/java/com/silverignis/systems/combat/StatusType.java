@@ -2,6 +2,7 @@ package com.silverignis.systems.combat;
 
 public enum StatusType {
     FREEZE(false),
+    FROZEN(false),
     BURN(false),
     POISON(false),
     STUN(false),

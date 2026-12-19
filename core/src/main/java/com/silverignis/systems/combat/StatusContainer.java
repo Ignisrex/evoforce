@@ -35,11 +35,13 @@ public final class StatusContainer {
             if (existing.getClass() != incoming.getClass() || existing.lifetime() != incoming.lifetime())
                 throw new IllegalArgumentException("Conflicting status lifetimes for " + incoming.getType());
             existing.mergeFrom(incoming);
+            existing.afterApplication(this, context);
             return existing;
         }
         byType.put(incoming.getType(), incoming);
         try {
             incoming.attach(this, context);
+            if (!incoming.isExpired()) incoming.afterApplication(this, context);
         } catch (RuntimeException failure) {
             if (byType.get(incoming.getType()) == incoming) remove(incoming.getType());
             throw failure;

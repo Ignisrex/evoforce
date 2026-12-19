@@ -31,7 +31,7 @@ class StagingSessionTest {
     private final ManaPool mana = new ManaPool(new ManaStats(10, 1f));
 
     StagingSessionTest() {
-        player.getStatusContainer().bind(new StatusContext(player, null, new TriggerBus(), null, null, null));
+        player.getStatusContainer().bind(new StatusContext(player, null, new TriggerBus(), null, null));
     }
 
     // Skip only the builder's GL texture and visual registry checks for headless fixtures.

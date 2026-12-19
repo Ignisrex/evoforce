@@ -3,7 +3,7 @@
 Phase 10A implements the shared clock, entry gates, turn events, draft creation
 and HUD counters. Phase 10B implements player and enemy cooldowns.
 Phase 10C adds explicit status applications, fixed-step timing and turn hooks.
-Catalog durations and Overcharge remain on their existing rules until migration.
+Phase 10D migrates buildup and single charges. Overcharge remains time-based.
 
 ## Clock ownership (as built)
 
@@ -74,6 +74,20 @@ one lifetime per status type in the catalog. Reapplication preserves elapsed
 pulse ticks. Poison reapplied at tick 48 still pulses on tick 60 using the full
 merged count. Expiration, removal and death detach event listeners immediately.
 
+## Persistent effects (Phase 10D as built)
+
+Time and turn changes preserve buildup and unspent charges. Death clears both.
+Thresholds resolve on first application and on reapplication.
+
+- Three Freeze stacks become Frozen for 180 combat ticks. Further Freeze
+  applications during Frozen neither extend it nor start new buildup.
+- Two Combustion stacks immediately detonate once for 50 base damage and
+  ignite the tile. The inspector shows progress toward both thresholds.
+- Shield retains one charge on recast. Status and panel damage bypass it.
+- A lightning skill hit primes Conductive. The next status tick consumes it
+  for 15 base damage and electrifies the tile.
+- Gravity consumes the next voluntary movement attempt. Chill lasts until spent.
+
 ## Status rules (planned)
 
 - Power Up and Magic Up each grant three turns of their existing triple
@@ -97,11 +111,6 @@ merged count. Expiration, removal and death detach event listeners immediately.
 - Burn consumes one stack per combat second for 5 damage and keeps its
   healing reduction. Poison consumes one per second and deals 3 times the
   pre-tick stack count. Regen, Metabolize and Sap use periodic charges.
-- Freeze buildup persists until three stacks trigger a separate timed Frozen
-  status. Combustion persists until two stacks detonate. Clear buildup on
-  consumption or death. Stun and Frozen remain real-time.
-- Shield reapplies a single charge. Conductive persists until a qualifying
-  lightning hit, Gravity until a movement attempt and Chill until spent.
 
 ## Boundary checks for implementation
 

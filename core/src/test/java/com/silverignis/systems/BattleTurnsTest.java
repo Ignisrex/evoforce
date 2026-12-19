@@ -9,8 +9,15 @@ import com.silverignis.components.ManaStats;
 import com.silverignis.components.Stats;
 import com.silverignis.components.Team;
 import com.silverignis.entities.Enemy;
+import com.silverignis.entities.Battlefield;
+import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.entities.Player;
 import com.silverignis.registry.Monster;
+import com.silverignis.skills.Skill;
+import com.silverignis.skills.elements.Element;
+import com.silverignis.systems.combat.DamageSystem;
+import com.silverignis.systems.combat.StatusContext;
+import com.silverignis.systems.combat.TriggerBus;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.skills.effects.Effect;
 import com.silverignis.systems.combat.StatusType;
@@ -30,6 +37,58 @@ class BattleTurnsTest {
     private final Enemy enemy = new Enemy(5, 1, Monster.LICH, idle, stats);
     private final Encounter battle = Encounter.create(player, List.of(enemy), new ManaStats(10, 1f), null);
     private final BattleTurns turns = battle.turns();
+
+    @Test void buildupSurvivesTimeAndPlanningUntilThreshold() {
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        var statuses = enemy.getStatusContainer();
+        var hits = new ArrayList<StatusType>();
+        battle.listen(ON_DAMAGE_TAKEN, enemy, event -> hits.add(((DamageEvent) event.payload).sourceStatus));
+        var ember = Effect.stacks(StatusType.COMBUSTION, 1);
+        statuses.apply(ember.createStatus());
+        statuses.apply(Effect.stacks(StatusType.FREEZE, 2).createStatus());
+        for (int i = 0; i < 900; i++) statuses.tick();
+        battle.mana().recover(5);
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        assertTrue(hits.isEmpty());
+        statuses.apply(ember.createStatus());
+        assertEquals(List.of(StatusType.COMBUSTION), hits);
+        assertFalse(statuses.has(StatusType.COMBUSTION));
+        assertEquals(Battlefield.PanelType.FIRE, battle.battleState().battlefield.getPanel(enemy.getCol(), enemy.getRow()));
+        statuses.apply(Effect.stacks(StatusType.FREEZE, 1).createStatus());
+        assertTrue(statuses.has(StatusType.FROZEN));
+    }
+
+    @Test void conductiveDischargesOnceOnTheNextStatusTick() throws ReflectiveOperationException {
+        // Skip the asset-backed visual validation in this headless fixture.
+        var constructor = Skill.class.getDeclaredConstructor(Skill.Builder.class);
+        constructor.setAccessible(true);
+        var lightning = constructor.newInstance(Skill.builder().id("bolt").shape(Skill.Shape.BEAM)
+            .element(Element.LIGHTNING).cooldownTurns(1));
+        var bus = new TriggerBus();
+        var damage = new DamageSystem(bus);
+        var field = battle.battleState().battlefield;
+        var statuses = enemy.getStatusContainer();
+        statuses.bind(new StatusContext(enemy, damage, bus, field, turns));
+        var procs = new ArrayList<StatusType>();
+        bus.subscribe(ON_DAMAGE_TAKEN, enemy, event -> {
+            var hit = (DamageEvent) event.payload;
+            if (hit.sourceStatus != null) procs.add(hit.sourceStatus);
+        });
+        statuses.apply(Effect.apply(StatusType.CONDUCTIVE).createStatus());
+        damage.apply(new DamageEvent(player, enemy, 5, DamageEvent.Source.SKILL, null));
+        statuses.tick();
+        assertTrue(statuses.has(StatusType.CONDUCTIVE));
+        for (int i = 0; i < 2; i++)
+            damage.apply(new DamageEvent(player, enemy, 5, DamageEvent.Source.SKILL, lightning));
+        assertTrue(procs.isEmpty());
+        statuses.tick();
+        statuses.tick();
+        assertEquals(List.of(StatusType.CONDUCTIVE), procs);
+        assertFalse(statuses.has(StatusType.CONDUCTIVE));
+        assertEquals(Battlefield.PanelType.LIGHTNING, field.getPanel(enemy.getCol(), enemy.getRow()));
+    }
 
     private void pass() {
         assertTrue(battle.staging().cancel());

@@ -3,13 +3,9 @@ package com.silverignis.systems.combat.status;
 import com.silverignis.systems.combat.*;
 import com.silverignis.systems.combat.event.DamageEvent;
 
-public class ShieldStatus extends TimedStatus {
+public class ShieldStatus extends Status {
 
-    public ShieldStatus() { super(StatusType.SHIELD, Lifetime.PERSISTENT, 0f); }
-
-    public ShieldStatus(float duration) {
-        super(StatusType.SHIELD, duration, 0f);
-    }
+    public ShieldStatus() { super(StatusType.SHIELD); }
 
     @Override
     protected void onApply(StatusContext ctx) {

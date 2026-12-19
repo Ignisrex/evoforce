@@ -8,6 +8,7 @@ import com.silverignis.skills.effects.EffectType;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.Trigger;
+import com.silverignis.systems.combat.StatusType;
 import com.silverignis.systems.combat.event.TriggerEvent;
 
 /** Self-cast aura: expands, applies its effects once, holds for the status
@@ -53,7 +54,11 @@ public class AuraInstance extends SkillInstance {
         activeDuration = computeActiveDuration();
         setPhase(Phase.ACTIVE, ctx);
         if (combatant.isAlive()) {
+            // A repeated Shield cast retains its original dome and its single charge.
+            boolean existingShield = combatant.getStatusContainer().has(StatusType.SHIELD)
+                && def.getEffects().stream().anyMatch(effect -> effect.getStatusType() == StatusType.SHIELD);
             applyEffectsTo(combatant, ctx);
+            if (existingShield) finish();
             ctx.triggerBus.fire(new TriggerEvent(Trigger.ON_TICK, combatant, null)); //might need move to status onTick??
         }
     }

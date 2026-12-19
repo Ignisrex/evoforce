@@ -1,7 +1,6 @@
 package com.silverignis.systems.combat;
 
 import com.silverignis.systems.combat.event.DamageEvent;
-import com.silverignis.systems.combat.status.CombustionStatus;
 import com.silverignis.systems.combat.status.PoisonStatus;
 import org.junit.jupiter.api.Test;
 
@@ -19,17 +18,8 @@ class StatusDamageTest {
                 return true;
             }
         };
-        var ctx = new StatusContext(null, damage, bus, null, null, null);
+        var ctx = new StatusContext(null, damage, bus, null, null);
         for (int i = 0; i < 60; i++) poison.tick(ctx);
         assertTrue(poison.isExpired());
-    }
-
-    @Test void combustionTakesTwoSingleStackApplications() {
-        var ember = new CombustionStatus(1);
-        for (int i = 0; i < 7; i++) ember.tick(null);
-        assertFalse(ember.isExpired());
-        assertTrue(ember.stacks() < CombustionStatus.DETONATE_THRESHOLD);
-        ember.mergeFrom(new CombustionStatus(1));
-        assertEquals(CombustionStatus.DETONATE_THRESHOLD, ember.stacks());
     }
 }

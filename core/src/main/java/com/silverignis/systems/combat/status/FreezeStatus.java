@@ -1,56 +1,23 @@
 package com.silverignis.systems.combat.status;
 
-import com.silverignis.systems.combat.Status;
+import com.silverignis.systems.combat.StatusContainer;
+import com.silverignis.systems.combat.StatusContext;
 import com.silverignis.systems.combat.StatusType;
 
-public class FreezeStatus extends TimedStatus {
-
+/** Buildup persists between turns. Hits during the lockout cannot extend it or bank another freeze. */
+public final class FreezeStatus extends StackStatus {
     public static final int FREEZE_THRESHOLD = 3;
-    public static final float STACK_LIFETIME = 4F;
-    public static final float FROZEN_TIME = 3f;
-
-    private int stacks;
-    private boolean frozen;
 
     public FreezeStatus(int stacks) {
-        super(StatusType.FREEZE, STACK_LIFETIME, 0F);
-        this.stacks = stacks;
-        checkFrozen();
+        super(StatusType.FREEZE, stacks);
     }
 
-    @Override
-    public void mergeFrom(Status incoming) {
-        if (frozen) return;
-        stacks += incoming.blocksCasting() ? FREEZE_THRESHOLD : incoming.stacks();
-        resetDuration(STACK_LIFETIME);
-        checkFrozen();
-    }
-
-    private void checkFrozen() {
-        if (stacks >= FREEZE_THRESHOLD) {
-            frozen = true;
-            stacks = 0;
-            resetDuration(FROZEN_TIME);
+    @Override protected void afterApplication(StatusContainer statuses, StatusContext ctx) {
+        if (statuses.has(StatusType.FROZEN)) {
+            expire();
+        } else if (stacks >= FREEZE_THRESHOLD) {
+            expire();
+            statuses.apply(new FrozenStatus());
         }
-    }
-
-    @Override
-    public int stacks() {
-        return stacks;
-    }
-
-    @Override
-    public boolean blocksCasting() {
-        return frozen;
-    }
-
-    @Override
-    public boolean blocksAttack() {
-        return frozen;
-    }
-
-    @Override
-    public boolean blocksMovement() {
-        return frozen;
     }
 }

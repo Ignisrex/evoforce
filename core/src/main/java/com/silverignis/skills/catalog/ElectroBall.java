@@ -23,7 +23,7 @@ public final class ElectroBall {
             .shapeConfig(ProjectileConfig.lob(2, 2.0f, 3.0f, 1.0f))
             .effect(Effect.damage(10))
             .effect(Effect.timed(StatusType.STUN, 1.5f).chance(35))
-            .effect(Effect.timed(StatusType.CONDUCTIVE, 10f))
+            .effect(Effect.apply(StatusType.CONDUCTIVE))
             .build();
     }
 }

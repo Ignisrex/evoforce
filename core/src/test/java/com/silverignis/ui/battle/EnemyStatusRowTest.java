@@ -12,12 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class EnemyStatusRowTest {
     private final StatusContainer statuses = new StatusContainer(null);
     EnemyStatusRowTest() {
-        statuses.bind(new StatusContext(null, null, new TriggerBus(), null, null, null));
+        statuses.bind(new StatusContext(null, null, new TriggerBus(), null, null));
     }
     private final EnemyStatusRow row = new EnemyStatusRow();
 
     @Test void characterOnlyAndResourceEffectsDoNotUseSlots() {
-        statuses.apply(new ShieldStatus(2));
+        statuses.apply(new ShieldStatus());
         statuses.apply(new StunStatus(2));
         statuses.apply(new FreezeStatus(3));
         statuses.apply(new MetabolizeStatus(1, null));
@@ -33,7 +33,7 @@ class EnemyStatusRowTest {
         statuses.apply(new FreezeStatus(1));
         statuses.apply(new CombustionStatus(1));
         statuses.apply(new StunStatus(2));
-        statuses.apply(new ShieldStatus(2));
+        statuses.apply(new ShieldStatus());
         row.refresh(statuses);
         assertArrayEquals(new Object[]{FREEZE, COMBUSTION, POISON}, row.visible);
         assertEquals(1, row.overflow);

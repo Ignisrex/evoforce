@@ -246,7 +246,7 @@ feet. Three icons and +N mark eligible effects. Use stable order within groups.
 
 Shield retains its skill visual. Stun uses electrical sparks. Freeze accumulates
 frost along the sprite silhouette. At one and two stacks the combat icon shows the count. At three, frost reaches the upper body and the icon clears on both sides. Mana-only effects stay off enemy rows.
-Flame Claw applies one stack per hit. Two stacks within four seconds detonate.
+Flame Claw applies one stack per hit. Stacks persist until the second stack detonates them.
 Keep attack space clear in front. Keep the rearward damage path.
 
 ### Future status work

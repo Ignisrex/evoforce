@@ -74,9 +74,9 @@ public final class Encounter {
         this.combatSystem   = new CombatSystem(battleState, damageSystem, triggerBus,
                                                movementSystem, particles, mana, skillVars);
 
-        bindStatuses(player, particles);
+        bindStatuses(player);
         for (Enemy e : enemies) {
-            bindStatuses(e, particles);
+            bindStatuses(e);
             enemyAis.add(new EnemyAi(e));
         }
 
@@ -100,9 +100,9 @@ public final class Encounter {
 
     // ── accessors ─────────────────────────────────────────────────────────
 
-    private void bindStatuses(Combatant actor, ParticleEngine particles) {
+    private void bindStatuses(Combatant actor) {
         actor.getStatusContainer().bind(new StatusContext(actor, damageSystem, triggerBus,
-            battleState.battlefield, turns, particles));
+            battleState.battlefield, turns));
     }
 
     public BattleState battleState() { return battleState; }

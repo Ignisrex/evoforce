@@ -22,7 +22,7 @@ public final class VoidPull {
             .manaCost(2)
             .shapeConfig(new ZoneConfig(true, 6.0f, 1.0f))
             .effect(Effect.damage(6))
-            .effect(Effect.timed(StatusType.GRAVITY, 6f))
+            .effect(Effect.apply(StatusType.GRAVITY))
             .build();
     }
 }

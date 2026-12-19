@@ -12,7 +12,7 @@ final class FreezeVisual extends AbstractStatusVisual {
 
     @Override public void update(float delta, Combatant owner) {
         var frost = owner.getStatusContainer().get(StatusType.FREEZE);
-        level = frost.blocksCasting() ? .90f : frost.stacks() == 1 ? .32f : .55f;
+        level = owner.getStatusContainer().has(StatusType.FROZEN) ? .90f : frost.stacks() == 1 ? .32f : .55f;
     }
 
     @Override public void tint(Color inOut) { blend(inOut, ICE, level * .18f); }

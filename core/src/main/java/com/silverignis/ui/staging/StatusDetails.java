@@ -25,11 +25,12 @@ public record StatusDetails(StatusType type, int stacks, float remaining, Status
     }
 
     public String name() {
-        if (type == StatusType.FREEZE && stacks == 0) return "FROZEN";
         return type.name().replace('_', ' ');
     }
 
     public String summary(int reserved) {
+        if (type == StatusType.FREEZE) return stacks + " / " + FreezeStatus.FREEZE_THRESHOLD;
+        if (type == StatusType.COMBUSTION) return stacks + " / " + CombustionStatus.DETONATE_THRESHOLD;
         if (lifetime == Status.Lifetime.TURNS) return stacks + "T";
         if (lifetime == Status.Lifetime.PERSISTENT) return "ACTIVE";
         if (type == StatusType.CHILL && reserved >= stacks) return "RESERVED";
@@ -38,6 +39,7 @@ public record StatusDetails(StatusType type, int stacks, float remaining, Status
     }
 
     public String reading(int reserved) {
+        if (type == StatusType.FREEZE || type == StatusType.COMBUSTION) return summary(reserved) + " STACKS";
         if (lifetime == Status.Lifetime.TURNS) return stacks + (stacks == 1 ? " TURN LEFT" : " TURNS LEFT");
         if (lifetime == Status.Lifetime.PERSISTENT) return "UNTIL TRIGGERED";
         if (type == StatusType.CHILL) return (stacks - reserved) + " AVAILABLE   /   " + reserved + " RESERVED";
@@ -52,9 +54,8 @@ public record StatusDetails(StatusType type, int stacks, float remaining, Status
             case CHILL -> "Each stack saves 1 MP when staging an ice skill. Undo releases reserved stacks. Only committing spends them.";
             case BURN -> "Take 5 damage every half second. Healing is halved.";
             case STUN -> "You cannot move, attack or cast skills until the stun ends.";
-            case FREEZE -> status.stacks() == 0
-                ? "You cannot move, attack or cast skills until you thaw."
-                : "At 3 stacks you freeze for 3 seconds and cannot move, attack or cast skills.";
+            case FROZEN -> "You cannot move, attack or cast skills until you thaw.";
+            case FREEZE -> "At 3 stacks you freeze for 3 seconds and cannot move, attack or cast skills.";
             case GRAVITY -> "Your next movement attempt fails and clears this effect.";
             case CONDUCTIVE -> "The next lightning skill that hits you deals " + ConductiveStatus.BONUS_DMG + " extra damage and electrifies your tile.";
             case COMBUSTION -> "At " + CombustionStatus.DETONATE_THRESHOLD + " stacks you take "

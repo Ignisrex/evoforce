@@ -20,7 +20,6 @@ final class EnemyStatusRow {
         count = overflow = 0;
         for (var type : ORDER) {
             if (!statuses.has(type)) continue;
-            if (type == FREEZE && statuses.get(type).blocksCasting()) continue;
             if (count < visible.length) visible[count++] = type;
             else overflow++;
         }

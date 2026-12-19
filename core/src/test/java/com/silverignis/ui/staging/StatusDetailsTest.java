@@ -25,7 +25,7 @@ class StatusDetailsTest {
     @Test
     void snapshotPrioritizesChillThenHarmfulEffectsAndExcludesExpiredEntries() {
         var statuses = new StatusContainer(null);
-        statuses.bind(new StatusContext(null, null, new TriggerBus(), null, null, null));
+        statuses.bind(new StatusContext(null, null, new TriggerBus(), null, null));
         statuses.apply(new MagicUpStatus(8));
         statuses.apply(new BurnStatus(3.25f));
         statuses.apply(new ChillStatus(1));
@@ -39,8 +39,8 @@ class StatusDetailsTest {
 
     @Test
     void frozenAndBuildingFreezeHaveDistinctReadings() {
-        assertEquals("FROZEN", StatusDetails.from(new FreezeStatus(3)).name());
-        assertEquals("x2   /   4.0s LEFT", StatusDetails.from(new FreezeStatus(2)).reading(0));
+        assertEquals("FROZEN", StatusDetails.from(new FrozenStatus()).name());
+        assertEquals("2 / 3 STACKS", StatusDetails.from(new FreezeStatus(2)).reading(0));
         assertTrue(StatusDetails.from(new RegenStatus(4, 7)).description().contains("7 HP"));
     }
 }

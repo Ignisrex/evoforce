@@ -149,11 +149,14 @@ public final class GameAssets implements Disposable {
     }
 
     public Texture statusIcon(StatusType type) {
+        if (type == StatusType.FROZEN) type = StatusType.FREEZE;
         return statusIcons.computeIfAbsent(type, t -> mgr.get(statusPath(t), Texture.class));
     }
 
     public void queueLoad() {
-        for (StatusType type : StatusType.values()) mgr.load(statusPath(type), Texture.class);
+        for (StatusType type : StatusType.values()) {
+            if (type != StatusType.FROZEN) mgr.load(statusPath(type), Texture.class);
+        }
         mgr.load(SELECT_READY, Sound.class);
         mgr.load(MANA_FULL, Sound.class);
         TextureLoader.TextureParameter tiledParams = new TextureLoader.TextureParameter();

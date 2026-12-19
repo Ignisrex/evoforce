@@ -3,6 +3,8 @@ package com.silverignis.systems.combat.status.visuals;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.silverignis.render.RenderContext;
+import com.silverignis.entities.Battlefield;
+import com.silverignis.particles.Drive;
 import com.silverignis.particles.Anchor;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
@@ -34,6 +36,13 @@ public final class StatusFx {
 
     public static void damage(DamageEvent event, ParticleEngine particles) {
         if (event.resolved <= 0 || event.sourceStatus == null) return;
+        if (event.sourceStatus == StatusType.COMBUSTION || event.sourceStatus == StatusType.CONDUCTIVE) {
+            boolean fire = event.sourceStatus == StatusType.COMBUSTION;
+            var burst = fire ? Vfx.combustionExplosion() : Vfx.conductiveZap();
+            burst.play(particles, Anchor.at(Battlefield.floorX(event.target.getCol()), fire ? .50f : .40f,
+                Battlefield.floorZ(event.target.getRow())), Drive.FULL, Channel.COMBAT);
+            return;
+        }
         var effect = switch (event.sourceStatus) {
             case BURN -> Vfx.burnTick();
             case POISON -> Vfx.poisonBubbles();
@@ -46,11 +55,10 @@ public final class StatusFx {
 
     public void update(float delta, ParticleEngine particles) {
         var statuses = owner.getStatusContainer();
-        boolean frozen = statuses.has(StatusType.FREEZE) && statuses.get(StatusType.FREEZE).blocksCasting();
+        boolean frozen = statuses.has(StatusType.FROZEN);
         for (Map.Entry<StatusType, Supplier<StatusVisual>> reg : REGISTRY.entrySet()) {
             StatusType type = reg.getKey();
-            boolean active = owner.isAlive() && statuses.has(type)
-                && (!frozen || type == StatusType.FREEZE)
+            boolean active = owner.isAlive() && (frozen ? type == StatusType.FREEZE : statuses.has(type))
                 && (type != StatusType.COMBUSTION || !statuses.has(StatusType.STUN));
             StatusVisual v = live.get(type);
             if (active && v == null) {

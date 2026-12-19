@@ -60,10 +60,10 @@ public class StatusHud extends Group {
         active.clear();
         for (StatusType type : TYPES) {
             if (!statuses.has(type)) continue;
-            if (type == StatusType.FREEZE && statuses.get(type).blocksCasting()) {
+            if (type == StatusType.FROZEN) {
                 // Clear the last stack immediately even when the whole tray is fading.
-                if (displayed.contains(type)) {
-                    indicators.get(type).setVisible(false);
+                if (displayed.contains(StatusType.FREEZE)) {
+                    indicators.get(StatusType.FREEZE).setVisible(false);
                     displayed.clear();
                 }
                 continue;

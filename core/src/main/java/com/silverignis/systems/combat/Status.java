@@ -52,7 +52,10 @@ public abstract class Status {
         }));
     }
 
+    /** Called once for subscriptions. */
     protected void onApply(StatusContext ctx) {}
+    /** Evaluate thresholds after both initial application and subsequent merges. */
+    protected void afterApplication(StatusContainer statuses, StatusContext ctx) {}
     protected void onRemove(StatusContext ctx) {}
     public void mergeFrom(Status incoming) {}
     public void tick(StatusContext ctx) {}
