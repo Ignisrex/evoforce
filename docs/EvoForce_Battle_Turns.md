@@ -4,7 +4,8 @@ Phase 10A implements the shared clock, entry gates, turn events, draft creation
 and HUD counters. Phase 10B implements player and enemy cooldowns.
 Phase 10C adds explicit status applications, fixed-step timing and turn hooks.
 Phase 10D migrates buildup and single charges.
-Phase 10E migrates Power Up, Magic Up and Miasma. Overcharge remains time-based.
+Phase 10E migrates Power Up, Magic Up and Miasma.
+Phase 10F migrates Venom and Frostbite. Overcharge remains time-based.
 
 ## Clock ownership (as built)
 
@@ -101,7 +102,12 @@ Thresholds resolve on first application and on reapplication.
   defense to the total with a floor of 4 before other damage reactions.
   Miasma leaves player mana and enemy cooldown recovery unchanged.
 
-## Status rules (planned)
+## Action charges (Phase 10F as built)
+
+Both effects accept explicit stack counts. Reapplication adds stacks.
+Time and turn changes leave them intact. Each action consumes a charge
+before immediate damage so a reaction cannot reuse the last stack.
+Damage values below are before defense.
 
 - Venom spends one charge per actual cast, including basics and each executed
   burst skill. A multi-hit cast counts once. Loading, failed inputs and
@@ -111,6 +117,13 @@ Thresholds resolve on first application and on reapplication.
   charge. Count the dash once regardless of distance or hits. Failed steps,
   zero-distance moves, forced displacement and automatic returns cost nothing.
   A strike can trigger Venom on cast and Frostbite on movement.
+- Lethal Venom stops the skill before spawn and cancels pending burst casts.
+  The committed card and cooldown are spent. Lethal Frostbite on a dash
+  stops the strike before its hit.
+- No current catalog skill grants either status. Venom Bomb applies Poison.
+
+## Status rules (planned)
+
 - Burn consumes one stack per combat second for 5 damage and keeps its
   healing reduction. Poison consumes one per second and deals 3 times the
   pre-tick stack count. Regen, Metabolize and Sap use periodic charges.

@@ -61,8 +61,8 @@ public record StatusDetails(StatusType type, int stacks, float remaining, Status
             case COMBUSTION -> "At " + CombustionStatus.DETONATE_THRESHOLD + " stacks you take "
                 + CombustionStatus.EXPLOSION_DMG + " damage and your tile catches fire.";
             case POISON -> "Each second you take 3 damage per stack, then lose one stack.";
-            case VENOM -> "Take " + VenomStatus.DMG_PER_CAST + " damage each time one of your skills resolves.";
-            case FROSTBITE -> "Take " + FrostbiteStatus.DMG_PER_MOVE + " damage each time you move.";
+            case VENOM -> "Take " + VenomStatus.DMG_PER_CAST + " damage and lose one stack per cast, including basic attacks and each burst skill.";
+            case FROSTBITE -> "Take " + FrostbiteStatus.DMG_PER_MOVE + " damage and lose one stack per step or skill dash. Forced movement and returns are exempt.";
             case MIASMA -> "At turn end, take 4 damage per distinct negative effect, including Miasma. Defense cannot reduce the total below 4.";
             case SAP -> "Each second the caster recovers " + SapStatus.HEAL_PER_TICK + " HP and you lose 1 MP if available.";
             case METABOLIZE -> "Each second one stack restores " + MetabolizeStatus.MANA_PER_TICK + " MP. Stacks are consumed even at full mana.";

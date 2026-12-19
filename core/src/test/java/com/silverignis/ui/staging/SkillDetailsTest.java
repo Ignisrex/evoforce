@@ -36,6 +36,13 @@ class SkillDetailsTest {
     }
 
     @Test
+    void actionChargesShowStackCountsAndGlossaryTerms() {
+        var info = SkillDetails.describe("", List.of(Effect.stacks(VENOM, 3), Effect.stacks(FROSTBITE, 2)));
+        assertEquals(List.of("VENOM x3", "FROSTBITE x2"), info.statuses());
+        assertEquals(2, info.terms().size());
+    }
+
+    @Test
     void regenShowsPerTickValueWithoutPromisingTotalHealing() {
         var info = SkillDetails.describe("", List.of(Effect.regen(4f, 6)));
         assertEquals(List.of("REGEN  +6 HP/tick  4s"), info.statuses());

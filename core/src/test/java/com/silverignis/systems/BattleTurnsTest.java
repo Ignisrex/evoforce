@@ -5,6 +5,8 @@ import com.badlogic.gdx.utils.Array;
 import com.silverignis.animation.AnimSet;
 import com.silverignis.animation.FrameClip;
 import com.silverignis.components.Caster;
+import com.silverignis.components.Direction;
+import com.silverignis.skills.slots.SlotKey;
 import com.silverignis.components.ManaStats;
 import com.silverignis.components.Stats;
 import com.silverignis.components.Team;
@@ -60,12 +62,72 @@ class BattleTurnsTest {
         assertTrue(statuses.has(StatusType.FROZEN));
     }
 
-    @Test void conductiveDischargesOnceOnTheNextStatusTick() throws ReflectiveOperationException {
+    private Skill bolt() throws ReflectiveOperationException {
         // Skip the asset-backed visual validation in this headless fixture.
         var constructor = Skill.class.getDeclaredConstructor(Skill.Builder.class);
         constructor.setAccessible(true);
-        var lightning = constructor.newInstance(Skill.builder().id("bolt").shape(Skill.Shape.BEAM)
+        return constructor.newInstance(Skill.builder().id("bolt").shape(Skill.Shape.BEAM)
             .element(Element.LIGHTNING).cooldownTurns(1));
+    }
+
+    @Test void lethalVenomStopsBasicBeforeSpawn() throws ReflectiveOperationException {
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        var basic = bolt();
+        player.getCaster().setBasicAttack(basic);
+        var effects = player.getStatusContainer();
+        effects.apply(Effect.stacks(StatusType.VENOM, 1).createStatus());
+        player.getHealth().damage(player.getHealth().getCurrent() - 1);
+        assertFalse(battle.combat().tryCast(player, null));
+        assertTrue(effects.has(StatusType.VENOM));
+        assertTrue(battle.combat().tryCast(player, basic));
+        assertFalse(player.isAlive());
+        assertFalse(battle.combat().hasActive());
+    }
+
+    @Test void loadingDoesNotSpendVenomAndLethalFirstCastStopsBurst() throws ReflectiveOperationException {
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        var skill = bolt();
+        var effects = player.getStatusContainer();
+        effects.apply(Effect.stacks(StatusType.VENOM, 1).createStatus());
+        player.getHealth().damage(player.getHealth().getCurrent() - 1);
+        var casts = new ArrayList<Object>();
+        battle.listen(ON_SKILL_RESOLVED, player, event -> casts.add(event.payload));
+        var combat = battle.combat();
+        combat.loadSkill(player, skill, SlotKey.X);
+        combat.loadSkill(player, skill, SlotKey.Y);
+        combat.resolveLoadedSkills(player);
+        assertTrue(effects.has(StatusType.VENOM));
+        combat.update(FixedStepClock.DT);
+        assertEquals(List.of(skill), casts);
+        assertFalse(player.isAlive());
+        assertFalse(combat.hasPending(player));
+        assertFalse(combat.hasActive());
+    }
+
+    @Test void frostbiteOnlyChargesSuccessfulStepsAndOutboundDashes() {
+        var bus = new TriggerBus();
+        var movement = new MovementSystem(battle.battleState(), bus);
+        var effects = player.getStatusContainer();
+        effects.bind(new StatusContext(player, new DamageSystem(bus), bus, battle.battleState().battlefield, turns));
+        effects.apply(Effect.stacks(StatusType.FROSTBITE, 3).createStatus());
+        effects.apply(Effect.apply(StatusType.GRAVITY).createStatus());
+        assertFalse(movement.tryGridStep(player, Direction.RIGHT));
+        movement.applyDisplacement(player, 1, Direction.LEFT);
+        assertFalse(movement.tryGridStep(player, Direction.LEFT));
+        movement.dash(player, -1, 1);
+        assertEquals(3, effects.get(StatusType.FROSTBITE).stacks());
+        movement.dash(player, 5, 1);
+        movement.returnHome(player);
+        assertEquals(0, player.getCol());
+        assertEquals(2, effects.get(StatusType.FROSTBITE).stacks());
+        assertTrue(movement.tryGridStep(player, Direction.RIGHT));
+        assertEquals(1, effects.get(StatusType.FROSTBITE).stacks());
+    }
+
+    @Test void conductiveDischargesOnceOnTheNextStatusTick() throws ReflectiveOperationException {
+        var lightning = bolt();
         var bus = new TriggerBus();
         var damage = new DamageSystem(bus);
         var field = battle.battleState().battlefield;

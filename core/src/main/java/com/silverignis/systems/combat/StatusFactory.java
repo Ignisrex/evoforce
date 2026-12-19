@@ -13,8 +13,6 @@ public final class StatusFactory {
         return switch (type) {
             case STUN -> () -> new StunStatus(seconds);
             case BURN -> () -> new BurnStatus(seconds);
-            case FROSTBITE -> () -> new FrostbiteStatus(seconds);
-            case VENOM -> () -> new VenomStatus(seconds);
             default -> throw new IllegalArgumentException("Unsupported timed status: " + type);
         };
     }
@@ -23,6 +21,8 @@ public final class StatusFactory {
         if (count <= 0) throw new IllegalArgumentException("Expected positive stacks");
         return switch (type) {
             case FREEZE -> () -> new FreezeStatus(count);
+            case VENOM -> () -> new VenomStatus(count);
+            case FROSTBITE -> () -> new FrostbiteStatus(count);
             case POISON -> () -> new PoisonStatus(count);
             case COMBUSTION -> () -> new CombustionStatus(count);
             case CHILL -> () -> new ChillStatus(count);

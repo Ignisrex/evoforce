@@ -46,6 +46,8 @@ public final class Glossary {
         new Term("Gravity",    "Consumes the next attempt to move."),
         new Term("Regen",      "Restores HP every half second."),
         new Term("Shield",     "Blocks one hit. Recasting keeps one charge. Status and panel damage bypass it."),
+        new Term("Venom",      "Each cast consumes one stack for 6 damage, including basic attacks and each burst skill."),
+        new Term("Frostbite",  "Each voluntary step or skill dash consumes one stack for 4 damage."),
         new Term("Poison",     "Ticks every second for 3 damage per stack, then loses a stack."),
         new Term("Burn",       "5 damage every half second. Halves healing while it lasts."),
         new Term("Stun",       "Blocks movement, basic attacks and skill casts."),

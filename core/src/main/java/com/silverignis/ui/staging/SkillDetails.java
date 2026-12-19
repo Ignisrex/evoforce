@@ -19,7 +19,7 @@ public record SkillDetails(List<String> statuses, List<Glossary.Term> terms) {
             String time = duration > 0 ? "  " + (duration == (int) duration
                 ? Integer.toString((int) duration) : Float.toString(duration)) + "s" : "";
             String value = switch (effect.getStatusType()) {
-                case POISON, FREEZE, COMBUSTION, CHILL -> " x" + effect.getValue();
+                case POISON, VENOM, FROSTBITE, FREEZE, COMBUSTION, CHILL -> " x" + effect.getValue();
                 case POWER_UP, MAGIC_UP, MIASMA -> "  " + effect.getValue() + "T";
                 case REGEN -> "  +" + effect.getValue() + " HP/tick" + time;
                 default -> time;

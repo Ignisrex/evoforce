@@ -52,6 +52,21 @@ class StatusLifecycleTest {
         assertEquals(100, poison.getChance());
     }
 
+    @Test void actionChargesMergeAndSpendOnceEvenDuringRepeatedEvents() {
+        for (var type : List.of(VENOM, FROSTBITE)) {
+            var trigger = type == VENOM ? Trigger.ON_SKILL_RESOLVED : Trigger.ON_MOVE;
+            var charge = Effect.stacks(type, 1);
+            assertThrows(IllegalArgumentException.class, () -> Effect.timed(type, 1));
+            statuses.apply(charge.createStatus());
+            statuses.apply(charge.createStatus());
+            advance(1200);
+            assertEquals(2, statuses.get(type).stacks());
+            for (int i = 0; i < 3; i++) bus.fire(new TriggerEvent(trigger, null, null));
+            assertFalse(statuses.has(type));
+        }
+        assertEquals(List.of(6, 6, 4, 4), damage);
+    }
+
     @Test void poisonMergePreservesElapsedTicksAndUsesNewStackCount() {
         statuses.apply(new PoisonStatus(3));
         advance(48);

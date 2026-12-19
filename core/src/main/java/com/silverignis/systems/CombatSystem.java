@@ -88,6 +88,7 @@ public class CombatSystem {
                     && !combatant.getStatusContainer().blocksCasting()) {
                 PendingCast next = queue.poll();
                 cast(combatant, next.skill(), next.castInfo());
+                if (!combatant.isAlive()) queue.clear();
             }
         }
     }
@@ -230,7 +231,8 @@ public class CombatSystem {
     public void cast(Combatant combatant, Skill skill, CastInfo castInfo) {
         combatant.getCaster().startCooldown(skill);
         ctx.triggerBus.fire(new TriggerEvent(Trigger.ON_SKILL_RESOLVED, combatant, skill));
-        spawn(skill, combatant, castInfo);
+        // A lethal cast reaction spends the committed card but stops the windup.
+        if (combatant.isAlive()) spawn(skill, combatant, castInfo);
     }
 
     public void cast(Combatant combatant, Skill skill){

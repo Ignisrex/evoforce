@@ -2,25 +2,19 @@ package com.silverignis.systems.combat.status;
 
 import com.silverignis.systems.combat.*;
 
-public class FrostbiteStatus extends TimedStatus {
+public class FrostbiteStatus extends StackStatus {
 
     public static final int DMG_PER_MOVE = 4;
 
-    private int pendingMoves;
-
-    public FrostbiteStatus(float duration) {
-        super(StatusType.FROSTBITE, duration, 0.1f);
+    public FrostbiteStatus(int stacks) {
+        super(StatusType.FROSTBITE, stacks);
     }
 
     @Override
     protected void onApply(StatusContext ctx) {
-        listen(ctx, Trigger.ON_MOVE, ev -> pendingMoves++);
-    }
-
-    @Override
-    protected void onTick(StatusContext ctx) {
-        if (pendingMoves == 0) return;
-        ctx.damageOwner(type, DMG_PER_MOVE * pendingMoves);
-        pendingMoves = 0;
+        listen(ctx, Trigger.ON_MOVE, event -> {
+            consumeStacks(1);
+            ctx.damageOwner(type, DMG_PER_MOVE);
+        });
     }
 }

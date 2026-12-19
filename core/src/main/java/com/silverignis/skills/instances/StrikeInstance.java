@@ -45,6 +45,10 @@ public class StrikeInstance extends SkillInstance {
         if(!dashed) {
             dashed = true;
             ctx.movementSystem.dash(combatant, strikeFromCol, row);
+            if (!combatant.isAlive()) {
+                finish();
+                return;
+            }
             setPhase(Phase.WINDUP, ctx);
         }
 

@@ -73,8 +73,11 @@ public final class MovementSystem {
     }
 
     public void dash(Combatant combatant, int col, int row) {
-        home.putIfAbsent(combatant, new GridPoint2(combatant.getCol(), combatant.getRow()));
+        int fromCol = combatant.getCol(), fromRow = combatant.getRow();
         forceGridTeleport(combatant, col, row);
+        if (combatant.getCol() == fromCol && combatant.getRow() == fromRow) return;
+        home.putIfAbsent(combatant, new GridPoint2(fromCol, fromRow));
+        triggerBus.fire(new TriggerEvent(Trigger.ON_MOVE, combatant, null));
     }
 
     public void returnHome(Combatant combatant) {

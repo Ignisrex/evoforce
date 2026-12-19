@@ -11,7 +11,7 @@ import com.silverignis.systems.combat.TriggerListener;
  *   - ON_HIT_LAND / ON_KILL → the attacker
  *   - ON_DAMAGE_TAKEN(_PRE) / ON_HEAL / ON_DEATH → the target
  *   - ON_TICK → the owner of the status or aura that ticked
- *   - ON_MOVE → the combatant that completed a voluntary step
+ *   - ON_MOVE → the combatant that completed a voluntary step or outbound skill dash
  *   - ON_GRAVITY_CONSUMED, ON_SAP_TICK: affected combatant
  *   - ON_SKILL_RESOLVED → the caster
  *   - ON_BLOCK / ON_PARRY → the defender whose guard stopped the hit
