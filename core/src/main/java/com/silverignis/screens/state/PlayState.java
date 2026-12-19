@@ -126,7 +126,7 @@ public class PlayState implements GameScreenState {
 
     @Override
     public void input(InputFrame frame) {
-        presses.accept(frame);
+        presses.accept(frame, player.getActionController().inHitstop());
         holdGuard(frame.isHeld(GameAction.GUARD));
     }
 

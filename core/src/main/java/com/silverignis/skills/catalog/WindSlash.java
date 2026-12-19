@@ -22,7 +22,7 @@ public final class WindSlash {
             .shapeConfig(ProjectileConfig.straight(16f))
             .effect(Effect.damage(5))
             .frames(4, 1, 4)
-            .hit(11, 5)
+            .hit(11, 8)
             .build();
     }
 }

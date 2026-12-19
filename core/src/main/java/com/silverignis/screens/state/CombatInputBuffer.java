@@ -6,9 +6,9 @@ import com.silverignis.input.InputFrame;
 
 import static com.silverignis.input.GameAction.*;
 
-/** One refused press gets six more ticks. Capture the modifier at the slot edge, even within a tick. */
+/** One refused press gets twelve more ticks outside hitstop. Capture the modifier at the slot edge, even within a tick. */
 final class CombatInputBuffer {
-    private static final int RETRY_TICKS = 6;
+    private static final int RETRY_TICKS = 12;
 
     @FunctionalInterface
     interface Handler {
@@ -25,9 +25,11 @@ final class CombatInputBuffer {
     void clear() { pending = null; }
     boolean freshGuard() { return pending == GUARD; }
 
-    void accept(InputFrame frame) {
+    void accept(InputFrame frame, boolean inHitstop) {
         boolean loading = frame.heldBefore().contains(LOAD_MODIFIER);
-        if (pending != null && (handler.perform(pending, pendingLoad) || --remaining == 0)) clear();
+        // Guard is resolved after accept, so keep the last retry visible through that tick.
+        if (remaining == 0) clear();
+        boolean freshPress = false;
         for (InputEvent event : frame.events()) {
             boolean pressed = event.type() == InputEvent.Type.PRESSED;
             GameAction action = event.action();
@@ -43,6 +45,7 @@ final class CombatInputBuffer {
                 }
                 default -> { }
             }
+            freshPress = true;
             if (handler.perform(action, loading)) {
                 clear();
             } else {
@@ -50,6 +53,10 @@ final class CombatInputBuffer {
                 pendingLoad = loading;
                 remaining = RETRY_TICKS;
             }
+        }
+        if (!freshPress && pending != null && !inHitstop) {
+            remaining--;
+            if (handler.perform(pending, pendingLoad)) clear();
         }
     }
 }

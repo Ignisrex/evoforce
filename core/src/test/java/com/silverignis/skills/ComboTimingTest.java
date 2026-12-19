@@ -47,11 +47,11 @@ class ComboTimingTest {
         assertEquals(7, remaining - FrameData.defaultFor(BEAM, false).startup());
     }
 
-    @Test void projectileToBeamAtPointBlankHasFivePossibleStarts() {
+    @Test void projectileToBeamAtPointBlankHasSevenPossibleStarts() {
         var hit = HitData.defaultFor(PROJECTILE, false);
         int firstFree = hit.hitstun() + hit.hitstop();
         int beamHit = FrameData.defaultFor(PROJECTILE, false).active()
             + FrameData.defaultFor(BEAM, false).startup();
-        assertEquals(5, firstFree - beamHit);
+        assertEquals(7, firstFree - beamHit);
     }
 }

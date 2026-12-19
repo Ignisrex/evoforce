@@ -26,7 +26,7 @@ public final class ActionController {
     // Lockouts are switched off for playtesting; they were 10 and 40 frames.
     public static final int GUARD_LOCKOUT = 0;
     public static final int GUARD_BREAK_LOCKOUT = 0;
-    public static final int PARRY_STOP = 8;
+    public static final int PARRY_STOP = 12;
 
     private boolean guarding;
     private int guardMeter = GUARD_MAX;

@@ -23,7 +23,42 @@ class CombatInputBufferTest {
 
     private void press(GameAction action) { input.set(GAMEPAD, action, true); }
     private void release(GameAction action) { input.set(GAMEPAD, action, false); }
-    private void advance() { buffer.accept(input.nextFrame(++tick)); }
+    private void advance() { buffer.accept(input.nextFrame(++tick), false); }
+
+    @Test
+    void newDirectionWinsOnFirstLegalTick() {
+        press(MOVE_LEFT);
+        advance();
+        release(MOVE_LEFT);
+        press(MOVE_RIGHT);
+        ready = true;
+        advance();
+        advance();
+        assertEquals(List.of("MOVE_RIGHT/false"), accepted);
+    }
+
+    @Test
+    void hitstopAllowsReplacementAndPreservesRemainingRetries() {
+        press(MOVE_UP);
+        advance();
+        press(SKILL_X);
+        buffer.accept(input.nextFrame(++tick), true);
+        for (int i = 0; i < 11; i++) advance();
+        for (int i = 0; i < 15; i++) buffer.accept(input.nextFrame(++tick), true);
+        ready = true;
+        advance();
+        assertEquals(List.of("SKILL_X/false"), accepted);
+    }
+
+    @Test
+    void guardIsFreshThroughLastRetryOnly() {
+        press(GUARD);
+        advance();
+        for (int i = 0; i < 12; i++) advance();
+        assertTrue(buffer.freshGuard());
+        advance();
+        assertFalse(buffer.freshGuard());
+    }
 
     @Test
     void releaseDoesNotExecuteAndHeldTriggerDoesNotRepeat() {
@@ -50,7 +85,7 @@ class CombatInputBufferTest {
         press(SKILL_B);
         advance();
         release(LOAD_MODIFIER);
-        for (int i = 0; i < 5; i++) advance();
+        for (int i = 0; i < 11; i++) advance();
         ready = true;
         advance();
         assertEquals(List.of("SKILL_B/true"), accepted);
@@ -69,10 +104,10 @@ class CombatInputBufferTest {
     }
 
     @Test
-    void expiresAfterSixRetriesAndClearsOnExit() {
+    void expiresAfterTwelveRetriesAndClearsOnExit() {
         press(EXECUTE_BURST);
         advance();
-        for (int i = 0; i < 6; i++) advance();
+        for (int i = 0; i < 12; i++) advance();
         ready = true;
         advance();
         assertTrue(accepted.isEmpty());

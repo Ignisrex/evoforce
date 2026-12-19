@@ -25,8 +25,8 @@ Follows `EvoForce_Hitstun_Links_Design.md` and `EvoForce_Continuous_Beams_Design
 | `GUARD_REFILL_TICKS` | 75 | Empty to full in 1.25 s |
 | `GUARD_LOCKOUT` | 0 (was 10) | Frames after a drop with no re-raise and no refill. Off for playtesting |
 | `GUARD_BREAK_LOCKOUT` | 0 (was 40) | The same after the meter empties. Off for playtesting |
-| `PARRY_STOP` | 8 | Hitstop frames on a parry |
-| `INPUT_BUFFER` (`PlayState`) | 6 | Ticks a press stays buffered; a buffered guard press can parry (was a guard-only 8) |
+| `PARRY_STOP` | 12 | Hitstop frames on a parry |
+| `CombatInputBuffer.RETRY_TICKS` | 12 | Retry ticks outside player hitstop, a buffered guard press can parry (was a guard-only 8) |
 
 The parry window was chosen against other games: fighting games use 2 to 10 frames because a
 parry should be a read on a human; action games against AI sit near 12 frames (200 ms).
