@@ -26,8 +26,6 @@ import com.silverignis.ui.components.RoundedRectShader;
 
 public final class BattleHud implements Disposable {
     private final Player player;
-    private final GameAssets assets;
-    private final ManaCues cues = new ManaCues();
     private final Encounter encounter;
     private final InputManager input;
     private final InputPrompts prompts;
@@ -50,7 +48,7 @@ public final class BattleHud implements Disposable {
 
     public BattleHud(Main game, Player player, Encounter encounter, InputPrompts prompts) {
         this.player = player;
-        assets = game.assets;
+        GameAssets assets = game.assets;
         this.encounter = encounter;
         this.input = game.input;
         this.prompts = prompts;
@@ -75,7 +73,7 @@ public final class BattleHud implements Disposable {
         encounter.listen(Trigger.ON_BLOCK, player, event -> guardBarHud.blocked());
         encounter.listen(Trigger.ON_PARRY, player, event -> guardBarHud.parried());
         this.statusHud      = new StatusHud(hudShader, game.viewport, assets);
-        this.basicAttackHud = new BasicAttackHud(game.generated, keyStyle);
+        this.basicAttackHud = new BasicAttackHud(hudShader, keyStyle);
 
         this.hudStage = new Stage(game.viewport, game.batch);
         for (var enemy : encounter.enemies())
@@ -154,18 +152,11 @@ public final class BattleHud implements Disposable {
         boolean active = !tucked && player.isAlive();
         boolean castLocked = active && player.getStatusContainer().blocksCasting();
         boolean previewEnabled = active && !castLocked && !pending;
-        loadedHud.refresh(player.getCaster(), loading, prompts, tucked, current);
-        slotsHud.refresh(player.getSlots(), prompts, encounter.mana(), loading,
-            player.getCaster().loadedCount(), previewEnabled, tucked, castLocked, current);
+        loadedHud.refresh(player.getCaster(), loading, prompts, tucked, encounter);
+        slotsHud.refresh(player.getSlots(), prompts, encounter, loading,
+            player.getCaster().loadedCount(), previewEnabled, tucked, castLocked);
         basicAttackHud.refresh(player, prompts.label(GameAction.ATTACK_BASIC));
         lifeBarHud.refresh(player);
-        if (!tucked && player.isAlive()) {
-            switch (cues.update(encounter.mana(), pending)) {
-                case READY -> assets.playSelectionCue(false);
-                case FULL -> assets.playSelectionCue(true);
-                case NONE -> { }
-            }
-        }
         manaBarHud.refresh(encounter.mana(), pending, tucked,
             prompts.label(GameAction.MENU_OPEN));
         guardBarHud.refresh(player.getActionController());

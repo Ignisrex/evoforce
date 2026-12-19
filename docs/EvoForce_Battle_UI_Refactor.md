@@ -13,9 +13,10 @@ SlotsHud keeps three stacks with the existing raised middle slot. Each stack kee
 its front card and reuses deeper cards. ButtonSlot caches an immutable snapshot
 until its contents change. LoadedHud keeps the vertical queue beside the attacks.
 Released cards animate in their own group, leaving the next queue independent.
-SkillCard layers the bezel, artwork and prompt. BasicAttackHud retains its own
-frame and cooldown veil. Staging uses the prompt component while retaining its
-existing card layout and refresh behavior.
+SkillCard uses an opaque face for the top card and a dark keycap for its prompt.
+BasicAttackHud shares that frame. During cooldown only the icon dims, and a thin
+cyan bar fills across the top inset before disappearing at readiness.
+The stack count uses the same keycap treatment. Staging retains its layout.
 
 InputPrompts defaults to keyboard and follows new presses. Switching devices while
 holding the same logical action updates prompts without generating a second press.
@@ -27,9 +28,9 @@ Keyboard labels come from KeyboardInputSource. Controller labels use Xbox conven
 | Basic attack | J | A |
 | Hold to load | E | RB |
 | Execute burst | R | RT |
-| Open staging | Q | LB |
+| Open staging | Q | LT |
 | View field | Tab | RB |
-| Guard | Left Shift | LT |
+| Guard | Left Shift | LB |
 | Confirm / cancel / undo | Enter / Escape / Backspace | A / Back / LB |
 
 ## Regression checks
@@ -46,11 +47,14 @@ Keyboard labels come from KeyboardInputSource. Controller labels use Xbox conven
 
 ### Phase 2 as built. Reactive cards
 
-CardEffect uses immutable Overheat, Surge and Overcharge parameters shared
+CardEffect uses immutable Overheat, Surge, Cultivate and Overcharge parameters shared
 with combat. ManaPool.canSpend, Surge.matches and Overcharge.activeOn are the read-only checks.
 Overcharge uses a pale gold rail with two smooth white currents and a short
 entry sweep on the combat slot and burst queue. Staging keeps frames quiet
 and marks the glossary entry ACTIVE from the threshold turn onward.
+Cultivate.ready reads the caster's use count for that skill. When the next
+cast qualifies, two vines grow up the sides of the combat or loaded card and
+settle after 0.64 seconds. Staging marks the glossary term ACTIVE.
 BattleHud owns one shared card effect shader. Persistent CardEffectFrame actors
 track onset and fade, and reset when the underlying skill changes.
 Keep resource spending in the simulation. Show subtle rising fire for Overheat
@@ -296,11 +300,7 @@ A blue rim follows the player silhouette at full mana. A strong beat and a
 softer echo repeat every two seconds. White hurt flashes take priority.
 The rim disappears on spending and stays off while the bar refills.
 
-## Selection audio
-
-SELECT READY plays two soft synth notes at half mana (240 ms) and a slightly louder
-rising figure at full mana (360 ms). Only one cue can play at a time.
-Leaving battle, pausing or quitting stops the cue. An initial full bar or a return from field inspection stays quiet.
+The half- and full-mana readiness indicators are silent.
 
 ## Deferred audio
 

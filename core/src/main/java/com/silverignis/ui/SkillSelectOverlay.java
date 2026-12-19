@@ -21,6 +21,8 @@ import com.github.tommyettinger.textra.Font;
 import com.silverignis.assets.GeneratedAssets;
 import com.silverignis.glossary.Glossary;
 import com.silverignis.skills.keywords.Keywords;
+import com.silverignis.systems.Encounter;
+import com.silverignis.ui.cards.CardEffect;
 import com.silverignis.input.InputDevice;
 import com.silverignis.ui.staging.StagingFooter;
 import com.silverignis.ui.staging.StagingTransfers;
@@ -123,7 +125,7 @@ public class SkillSelectOverlay {
     private final Group detail = new Group();
     private final StagingStacks stacks;
     private final Group dialogs = new Group();
-    private int currentTurn;
+    private Encounter encounter;
     private int revision = -1;
     private Skill shownSkill;
     private Zone shownZone;
@@ -240,9 +242,9 @@ public class SkillSelectOverlay {
         tray.reject(skill);
     }
 
-    public void onShow(int turn) {
-        currentTurn = turn;
-        header.showTurn(turn);
+    public void onShow(Encounter encounter) {
+        this.encounter = encounter;
+        header.showTurn(encounter.turns().number());
         revision = -1;
         targetPreview.show(null);
         footer.reset();
@@ -491,9 +493,12 @@ public class SkillSelectOverlay {
         boolean first = true;
         for (Glossary.Term term : info.terms()) {
             boolean charged = term.name().equals("Overcharge")
-                && s.getCondition() instanceof Keywords.Overcharge charge && charge.activeOn(currentTurn);
+                && s.getCondition() instanceof Keywords.Overcharge charge && charge.activeOn(encounter.turns().number());
+            boolean grown = term.name().equals("Cultivate") && CardEffect.cultivated(s, encounter);
+            String title = grown ? "[#a9ef86]Cultivate  ACTIVE[ ]"
+                : charged ? "[#fff1bd]Overcharge  ACTIVE[ ]" : Glossary.markup(term.name());
             WorldTextLabel explanation = markupLabel(
-                (charged ? "[#fff1bd]Overcharge  ACTIVE[ ]" : Glossary.markup(term.name())) + "  " + term.definition(), detailMarkup);
+                title + "  " + term.definition(), detailMarkup);
             explanation.setWidth(textWidth);
             panel.add(explanation).width(textWidth).padTop(first ? 0.15f : 0.10f).row();
             first = false;

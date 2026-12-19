@@ -34,6 +34,7 @@ public final class CardEffectRenderer implements Disposable {
         program.setUniformi("u_effect", switch (effect) {
             case OVERHEAT -> 1;
             case OVERCHARGE -> 2;
+            case CULTIVATE -> 3;
             case SURGE -> 0;
             case NONE -> throw new IllegalArgumentException("No active card effect");
         });

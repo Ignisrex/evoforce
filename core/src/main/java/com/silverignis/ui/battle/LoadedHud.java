@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.silverignis.components.Caster;
+import com.silverignis.systems.Encounter;
 import com.silverignis.input.GameAction;
 import com.silverignis.input.InputPrompts;
 import com.silverignis.ui.UiUtil;
@@ -81,7 +82,7 @@ public class LoadedHud extends Group {
     }
 
     /** Sync with the caster's loaded queue; call once per frame before the stage acts. */
-    public void refresh(Caster caster, boolean loading, InputPrompts prompts, boolean tucked, int turn) {
+    public void refresh(Caster caster, boolean loading, InputPrompts prompts, boolean tucked, Encounter battle) {
         flying.setVisible(!tucked);
         hint.setVisible(!tucked);
         this.loading = loading && !tucked;
@@ -107,7 +108,7 @@ public class LoadedHud extends Group {
         }
         for (int i = 0; i < queue.size(); i++) {
             if (tucked) queue.get(i).clearEffect();
-            else queue.get(i).setEffect(CardEffect.queued(loaded.get(i).skill().getCondition(), i, turn));
+            else queue.get(i).setEffect(CardEffect.queued(loaded.get(i).skill(), i, battle));
             queue.get(i).setPrompt(prompts.slot(loaded.get(i).from()));
         }
     }

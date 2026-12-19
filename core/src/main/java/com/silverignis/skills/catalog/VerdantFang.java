@@ -12,7 +12,7 @@ import com.silverignis.systems.combat.event.HealEvent;
 
 public final class VerdantFang extends StrikeInstance {
 
-    private static final int CULTIVATE_X = 3;
+    private static final Keywords.Cultivate CULTIVATE = new Keywords.Cultivate(3);
     private static final int HEAL_PER_HIT = 6;
 
     private boolean counted;
@@ -22,11 +22,12 @@ public final class VerdantFang extends StrikeInstance {
         return Skill.builder()
             .id("verdant_fang")
             .displayName("Verdant Fang")
-            .description("Lunge and bite with thorned fangs.\nCultivate 3: grown fangs heal you on every hit.")
+            .description("Lunge and bite with thorned fangs.\nCultivate " + CULTIVATE.threshold() + ": grown fangs heal you on every hit.")
             .icon(SkillCatalog.icon("skills/verdant_fang.png"))
             .shape(Skill.Shape.STRIKE)
             .element(Element.NATURE)
             .cooldownTurns(1)
+            .condition(CULTIVATE)
             .manaCost(1)
             .powerScale(0.8f)
             .shapeConfig(new StrikeConfig(1, 1))
@@ -41,7 +42,7 @@ public final class VerdantFang extends StrikeInstance {
     public void update(float delta, SkillContext ctx) {
         if (!counted) {
             counted = true;
-            cultivated = Keywords.cultivate(ctx, combatant, def, CULTIVATE_X);
+            cultivated = CULTIVATE.recordCast(ctx.skillVars, combatant, def.getId());
         }
         super.update(delta, ctx);
     }

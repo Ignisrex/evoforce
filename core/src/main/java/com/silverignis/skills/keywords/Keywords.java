@@ -16,7 +16,7 @@ public final class Keywords {
     private Keywords() {}
 
     /** Immutable parameters shared by cast resolution and read-only previews. */
-    public sealed interface Condition permits Overheat, Surge, Overcharge {}
+    public sealed interface Condition permits Overheat, Surge, Overcharge, Cultivate {}
 
     public record Overheat(int cost) implements Condition {
         public Overheat {
@@ -40,10 +40,20 @@ public final class Keywords {
         return caster.getTeam() == Team.PLAYER && ctx.mana.trySpend(condition.cost());
     }
 
-    /** Cultivate X: counts this use; true once the skill has grown. Once true,
-     *  always true — the counter only climbs. */
-    public static boolean cultivate(SkillContext ctx, Combatant caster, Skill def, int x) {
-        return ctx.skillVars.inc(caster, def.getId(), "cultivate") >= x;
+    public record Cultivate(int threshold) implements Condition {
+        private static final String COUNTER = "cultivate";
+
+        public Cultivate {
+            if (threshold < 1) throw new IllegalArgumentException("Cultivate threshold must be positive");
+        }
+
+        public boolean ready(SkillVars vars, Combatant caster, String skillId) {
+            return vars.get(caster, skillId, COUNTER, 0) >= threshold - 1;
+        }
+
+        public boolean recordCast(SkillVars vars, Combatant caster, String skillId) {
+            return vars.inc(caster, skillId, COUNTER) >= threshold;
+        }
     }
 
     /** Virulence X: the target already carries at least X poison stacks. */

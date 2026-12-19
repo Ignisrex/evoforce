@@ -1,11 +1,13 @@
 package com.silverignis.ui.cards;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.silverignis.skills.Skill;
 import com.silverignis.ui.components.Bezel;
+import com.silverignis.ui.components.BezelDrawable;
 import com.silverignis.ui.components.InputPrompt;
 import com.silverignis.ui.components.RoundedRectShader;
 import com.silverignis.ui.theme.UiTheme;
@@ -14,6 +16,7 @@ import com.silverignis.ui.theme.UiTheme;
 public final class SkillCard extends Group {
     public enum Face { TOP, SLIVER, LOADED }
 
+    private static final Color TOP_FILL = UiTheme.withA(UiTheme.CARD, 1f);
     private final Bezel bezel;
     private final Image icon = new Image();
     private final InputPrompt prompt;
@@ -37,7 +40,17 @@ public final class SkillCard extends Group {
             effect.setSize(getWidth(), getHeight());
             addActor(effect);
         }
-        prompt = new InputPrompt(label, getWidth() - style.promptInset(), style.promptBottom());
+        Label.LabelStyle promptStyle = label;
+        if (face == Face.TOP) {
+            promptStyle = new Label.LabelStyle(label);
+            var plate = new BezelDrawable(shader, UiTheme.GLOSS, UiTheme.OUTLINE_60, UiTheme.BORDER_THIN, .05f);
+            plate.setLeftWidth(.078f);
+            plate.setRightWidth(.078f);
+            plate.setTopHeight(.007f);
+            plate.setBottomHeight(.007f);
+            promptStyle.background = plate;
+        }
+        prompt = new InputPrompt(promptStyle, getWidth() - style.promptInset(), style.promptBottom());
         addActor(prompt);
         setSkill(null);
     }
@@ -54,7 +67,12 @@ public final class SkillCard extends Group {
 
     private void updateBezel() {
         boolean highlighted = face == Face.TOP && skill != null && !accented;
-        bezel.fill(skill == null ? UiTheme.SURF_LOW : face == Face.SLIVER ? UiTheme.CARD_70 : UiTheme.CARD)
+        Color fill = switch (face) {
+            case TOP -> TOP_FILL;
+            case LOADED -> UiTheme.CARD;
+            case SLIVER -> UiTheme.CARD_70;
+        };
+        bezel.fill(skill == null ? UiTheme.SURF_LOW : fill)
             .border(highlighted ? UiTheme.SLOT_EDGE : UiTheme.OUTLINE_V_60, UiTheme.BORDER);
     }
 
@@ -71,6 +89,10 @@ public final class SkillCard extends Group {
     public void clearEffect() {
         setEffect(CardEffect.NONE);
         if (effect != null) effect.resetFrame();
+    }
+
+    public void setIconAlpha(float alpha) {
+        icon.getColor().a = alpha;
     }
 
     public void setPrompt(String text) {

@@ -139,9 +139,6 @@ public final class GameAssets implements Disposable {
     private final AssetManager mgr = new AssetManager();
     private final EnumMap<Monster, EnumMap<Team, AnimSet>> animSets = new EnumMap<>(Monster.class);
 
-    public static final String SELECT_READY = "audio/select-ready.wav";
-    public static final String MANA_FULL = "audio/mana-full.wav";
-
     private final java.util.EnumMap<StatusType, Texture> statusIcons = new java.util.EnumMap<>(StatusType.class);
 
     private static String statusPath(StatusType type) {
@@ -157,8 +154,6 @@ public final class GameAssets implements Disposable {
         for (StatusType type : StatusType.values()) {
             if (type != StatusType.FROZEN) mgr.load(statusPath(type), Texture.class);
         }
-        mgr.load(SELECT_READY, Sound.class);
-        mgr.load(MANA_FULL, Sound.class);
         TextureLoader.TextureParameter tiledParams = new TextureLoader.TextureParameter();
         tiledParams.genMipMaps = true;
         mgr.load(CAVE_WALL, Texture.class, tiledParams);
@@ -237,21 +232,6 @@ public final class GameAssets implements Disposable {
     }
 
     public Texture texture(String path) { return mgr.get(path, Texture.class); }
-    // One voice for both thresholds. The manager retains ownership of the samples.
-    private Sound selectionCue;
-
-    public void playSelectionCue(boolean full) {
-        stopSelectionCue();
-        selectionCue = sound(full ? MANA_FULL : SELECT_READY);
-        selectionCue.play();
-    }
-
-    public void stopSelectionCue() {
-        if (selectionCue == null) return;
-        selectionCue.stop();
-        selectionCue = null;
-    }
-
     public Sound   sound(String path)   { return mgr.get(path, Sound.class); }
     public Music   music(String path)   { return mgr.get(path, Music.class); }
 
@@ -283,7 +263,6 @@ public final class GameAssets implements Disposable {
 
     @Override
     public void dispose() {
-        stopSelectionCue();
         statusIcons.clear();
         mgr.dispose();
     }

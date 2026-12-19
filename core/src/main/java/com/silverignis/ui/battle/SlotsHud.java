@@ -3,7 +3,7 @@ package com.silverignis.ui.battle;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
-import com.silverignis.components.ManaPool;
+import com.silverignis.systems.Encounter;
 import com.silverignis.input.InputPrompts;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.slots.SkillSlots;
@@ -35,8 +35,8 @@ public final class SlotsHud extends Group {
         }
     }
 
-    public void refresh(SkillSlots slots, InputPrompts prompts, ManaPool mana, boolean loading,
-                        int loadedCount, boolean previewEnabled, boolean tucked, boolean castLocked, int turn) {
+    public void refresh(SkillSlots slots, InputPrompts prompts, Encounter battle, boolean loading,
+                        int loadedCount, boolean previewEnabled, boolean tucked, boolean castLocked) {
         for (int i = 0; i < keys.length; i++) {
             List<Skill> stack = slots.get(keys[i]).view();
             views[i].refresh(stack, prompts.slot(keys[i]));
@@ -49,7 +49,7 @@ public final class SlotsHud extends Group {
                 continue;
             }
             views[i].top.setEffect(stack.isEmpty() ? CardEffect.NONE
-                : CardEffect.next(stack.getFirst().getCondition(), mana, loading, loadedCount, previewEnabled, turn));
+                : CardEffect.next(stack.getFirst(), battle, loading, loadedCount, previewEnabled));
         }
     }
 
@@ -68,10 +68,12 @@ public final class SlotsHud extends Group {
             this.label = label;
             top = new SkillCard(shader, label, COMBAT, SkillCard.Face.TOP, effects);
             addActor(top);
-            Bezel backing = new Bezel(shader).fill(UiTheme.GLOSS).radius(0.04f);
+            Bezel backing = new Bezel(shader).fill(UiTheme.GLOSS)
+                .border(UiTheme.OUTLINE_60, UiTheme.BORDER_THIN).radius(.05f);
             backing.setBounds(0, 0, 0.32f, 0.22f);
             badge.addActor(backing);
             count = new Label("", label);
+            count.setColor(UiTheme.TEXT);
             count.setAlignment(Align.center);
             count.setBounds(0, 0, 0.32f, 0.22f);
             badge.addActor(count);

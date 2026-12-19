@@ -20,6 +20,34 @@ float noise(float x) {
     return mix(hash(i), hash(i + 1.0), f * f * (3.0 - 2.0 * f));
 }
 
+// Each side grows from the base. A pair of curved edges forms a pointed leaf.
+vec4 vine(vec2 uv, float age) {
+    float side = step(0.5, uv.x);
+    float x = min(uv.x, 1.0 - uv.x);
+    float y = uv.y;
+    float reach = smoothstep(0.0, 0.58, age - 0.06 * side);
+    float stemX = 0.036 + 0.015 * sin(y * 17.0 + side * 2.1);
+    float stem = abs(x - stemX);
+    float a = (1.0 - smoothstep(0.012, 0.026, stem))
+            * smoothstep(y - 0.02, y + 0.04, reach);
+    vec3 c = mix(vec3(0.025, 0.21, 0.16), vec3(0.58, 0.87, 0.31),
+                 1.0 - smoothstep(0.001, 0.016, abs(x - stemX + 0.005)));
+
+    // Stagger the leaves above the prompt and below the stack count.
+    float node = clamp(floor((y - 0.10 - side * 0.18) / 0.23), 0.0, 2.0);
+    float root = 0.13 + node * 0.23 + side * 0.18;
+    float size = smoothstep(root, root + 0.18, reach);
+    vec2 offset = vec2(x - (0.036 + 0.015 * sin(root * 17.0 + side * 2.1)), y - root);
+    vec2 dir = node == 1.0 ? vec2(0.82, 0.572) : vec2(0.57, 0.822);
+    float u = clamp(dot(offset, dir) / max(0.001, 0.15 * size), 0.0, 1.0);
+    float v = dot(offset, vec2(-dir.y, dir.x)) - 0.012 * sin(u * 3.14159);
+    float width = 0.043 * size * 4.0 * u * (1.0 - u);
+    float blade = smoothstep(0.0, 0.012, width - abs(v));
+    vec3 leaf = mix(vec3(0.18, 0.57, 0.30), vec3(0.68, 0.91, 0.34), smoothstep(-0.005, 0.005, v));
+    leaf = mix(vec3(0.025, 0.17, 0.14), leaf, smoothstep(0.003, 0.014, width - abs(v)));
+    return vec4(mix(c, leaf, blade), max(a, blade));
+}
+
 void main() {
     vec2 uv = vec2(v_texCoords.x, 1.0 - v_texCoords.y);
     vec2 p = (uv - 0.5) * u_size;
@@ -34,7 +62,13 @@ void main() {
     float base = 1.0 - smoothstep(0.018, 0.042, edge);
     float alpha;
     vec3 color;
-    if (u_effect == 1) {
+    if (u_effect == 3) {
+        vec4 growth = vine(uv, t);
+        float rimGrowth = smoothstep(0.0, 0.25, t);
+        color = mix(vec3(0.20, 0.60, 0.35), growth.rgb, growth.a);
+        alpha = max(base * 0.52 * rimGrowth, growth.a);
+        intro = 0.0;
+    } else if (u_effect == 1) {
         // Rising side wisps and bottom tongues, with a quiet perimeter.
         float y = uv.y - 0.49 * t;
         float wave = noise(y * 9.0 + 5.0 * uv.x);

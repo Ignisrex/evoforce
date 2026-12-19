@@ -16,6 +16,8 @@ import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.entities.Player;
 import com.silverignis.registry.Monster;
 import com.silverignis.skills.Skill;
+import com.silverignis.skills.keywords.Keywords;
+import com.silverignis.ui.cards.CardEffect;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.systems.combat.DamageSystem;
 import com.silverignis.systems.combat.StatusContext;
@@ -62,6 +64,31 @@ class BattleTurnsTest {
         assertEquals(Battlefield.PanelType.FIRE, battle.battleState().battlefield.getPanel(enemy.getCol(), enemy.getRow()));
         statuses.apply(Effect.stacks(StatusType.FREEZE, 1).createStatus());
         assertTrue(statuses.has(StatusType.FROZEN));
+    }
+
+    @Test void cultivatePreviewsFirstHealingCastWithoutAdvancingProgress() throws ReflectiveOperationException {
+        var growth = new Keywords.Cultivate(3);
+        var constructor = Skill.class.getDeclaredConstructor(Skill.Builder.class);
+        constructor.setAccessible(true);
+        var fang = constructor.newInstance(Skill.builder().id("verdant_fang").shape(Skill.Shape.STRIKE)
+            .element(Element.NATURE).condition(growth).cooldownTurns(1));
+        var vars = battle.skillVars();
+        assertEquals(CardEffect.NONE, CardEffect.next(fang, battle, false, 0, true));
+        assertFalse(growth.recordCast(vars, player, fang.getId()));
+        assertEquals(CardEffect.NONE, CardEffect.queued(fang, 0, battle));
+        assertFalse(growth.recordCast(vars, player, fang.getId()));
+        assertTrue(battle.tryBeginPlanning());
+        pass();
+        assertEquals(CardEffect.CULTIVATE, CardEffect.next(fang, battle, false, 0, true));
+        assertEquals(CardEffect.CULTIVATE, CardEffect.next(fang, battle, true, 1, true));
+        assertEquals(CardEffect.CULTIVATE, CardEffect.queued(fang, 1, battle));
+        assertEquals(CardEffect.NONE, CardEffect.next(fang, battle, false, 0, false));
+        assertFalse(growth.ready(vars, enemy, fang.getId()));
+        assertFalse(growth.ready(vars, player, "other"));
+        assertFalse(growth.ready(new SkillVars(), player, fang.getId()));
+        assertEquals(2, vars.get(player, fang.getId(), "cultivate", 0));
+        assertTrue(growth.recordCast(vars, player, fang.getId()));
+        assertTrue(growth.ready(vars, player, fang.getId()));
     }
 
     private Skill bolt() throws ReflectiveOperationException {

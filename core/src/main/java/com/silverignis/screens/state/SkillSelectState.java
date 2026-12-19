@@ -32,7 +32,7 @@ public final class SkillSelectState implements GameScreenState {
         session = screen.encounter.staging();
         subjects = EffectSubject.capture(screen.encounter);
         navigation = new StagingNavigator(key -> session.stack(key).size(), subjects.size());
-        overlay.onShow(screen.encounter.turns().number());
+        overlay.onShow(screen.encounter);
     }
 
     @Override
