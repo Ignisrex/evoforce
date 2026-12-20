@@ -9,6 +9,7 @@ import com.silverignis.skills.SkillInstance;
 import com.silverignis.skills.SkillTargeting;
 import com.silverignis.skills.ZoneConfig;
 import com.silverignis.skills.visuals.Phase;
+import com.silverignis.systems.FixedStepClock;
 import com.silverignis.systems.combat.Combatant;
 
 public class ZoneInstance extends SkillInstance {
@@ -24,6 +25,8 @@ public class ZoneInstance extends SkillInstance {
     private final float activeTime;
     private final float tickInterval;
     private final boolean pull;
+    private final boolean onContact;
+    private int checksRemaining;
 
     private final int targetCol;
     private final int targetRow;
@@ -43,6 +46,8 @@ public class ZoneInstance extends SkillInstance {
         this.activeTime   = cfg != null ? cfg.duration     : DEFAULT_ACTIVE;
         this.tickInterval = cfg != null ? cfg.tickInterval : DEFAULT_TICK;
         this.pull         = cfg != null && cfg.pull;
+        this.onContact    = cfg != null && cfg.activation == ZoneConfig.Activation.ON_CONTACT;
+        if (onContact) checksRemaining = Math.max(1, Math.round(activeTime / FixedStepClock.DT));
         visualState.bodyPos.set(Battlefield.floorX(targetCol), 0f, Battlefield.floorZ(targetRow));
     }
 
@@ -54,13 +59,25 @@ public class ZoneInstance extends SkillInstance {
         switch(visualState.phase) {
             case WINDUP -> {
                 visualState.phaseProgress = Math.min(phaseTime / APPEAR_TIME, 1f);
-                if (phaseTime >= APPEAR_TIME) { phaseTime = 0f; setPhase(Phase.ACTIVE, ctx); }
+                if (phaseTime >= APPEAR_TIME) {
+                    phaseTime = 0f;
+                    setPhase(Phase.ACTIVE, ctx);
+                    if (onContact) checkTrap(ctx);
+                }
             }
             case ACTIVE -> {
                 visualState.phaseProgress = Math.min(phaseTime/ activeTime, 1f);
-                tickTimer += delta;
-                if (tickTimer >= tickInterval) { tickTimer -= tickInterval; applyTick(ctx); }
-                if (phaseTime >= activeTime) { phaseTime = 0f; setPhase(Phase.RECOVERY, ctx); }
+                if (onContact) {
+                    checkTrap(ctx);
+                } else {
+                    tickTimer += delta;
+                    if (tickTimer >= tickInterval) {
+                        tickTimer -= tickInterval;
+                        if (pull) applyPull(ctx);
+                        else affectOccupant(ctx);
+                    }
+                    if (phaseTime >= activeTime) fade(ctx);
+                }
             }
             case RECOVERY -> {
                 visualState.phaseProgress = Math.min(phaseTime/FADE_TIME, 1f);
@@ -69,15 +86,21 @@ public class ZoneInstance extends SkillInstance {
         }
     }
 
-    private void applyTick(SkillContext ctx) {
-        if (pull) {
-            applyPull(ctx);
-            return;
-        }
+    private void fade(SkillContext ctx) {
+        phaseTime = 0f;
+        setPhase(Phase.RECOVERY, ctx);
+    }
+
+    private void checkTrap(SkillContext ctx) {
+        if (affectOccupant(ctx) || --checksRemaining == 0) fade(ctx);
+    }
+
+    /** Contact consumes a trap even if Shield prevents the damage. */
+    private boolean affectOccupant(SkillContext ctx) {
         Combatant target = ctx.battleState.combatantAt(targetCol, targetRow);
-        if (target == null) return;
-        if (target.getTeam() == combatant.getTeam()) return;
+        if (target == null || target.getTeam() == combatant.getTeam()) return false;
         applyEffectsTo(target, ctx);
+        return true;
     }
 
     /**

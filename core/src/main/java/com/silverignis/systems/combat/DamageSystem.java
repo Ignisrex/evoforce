@@ -1,6 +1,7 @@
 package com.silverignis.systems.combat;
 
 import com.silverignis.components.ActionController;
+import com.silverignis.skills.ZoneConfig;
 import com.silverignis.systems.combat.event.DamageEvent;
 import com.silverignis.systems.combat.event.HealEvent;
 import com.silverignis.systems.combat.event.TriggerEvent;
@@ -95,6 +96,9 @@ public class DamageSystem {
     private boolean guarded(DamageEvent ev) {
         ActionController guard = ev.target.getActionController();
         if (!guard.isGuarding()) return false;
+        // Contact traps bypass block and parry. Shield still reacts in ON_DAMAGE_TAKEN_PRE.
+        if (ev.originalSkill != null && ev.originalSkill.getShapeConfig() instanceof ZoneConfig zone
+                && zone.activation == ZoneConfig.Activation.ON_CONTACT) return false;
 
         if (!guard.canParry()) {
             bus.fire(new TriggerEvent(Trigger.ON_BLOCK, ev.target, ev));

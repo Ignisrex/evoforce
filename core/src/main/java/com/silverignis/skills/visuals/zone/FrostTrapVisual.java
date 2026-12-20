@@ -18,7 +18,7 @@ public final class FrostTrapVisual extends AbstractSkillVisual {
 
     @Override
     protected void react(Trigger t, VisualState vs, ParticleEngine engine) {
-        if (t == Trigger.ACTIVE) play(engine, Vfx.frostFog(), track(vs.bodyPos));
+        if (t == Trigger.ACTIVE && engine != null) play(engine, Vfx.frostFog(), track(vs.bodyPos));
     }
 
     @Override

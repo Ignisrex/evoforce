@@ -11,18 +11,21 @@ public final class FrostTrap {
     private FrostTrap() {}
 
     public static Skill define() {
+        return builder().icon(SkillCatalog.icon("skills/frost_trap.png")).build();
+    }
+
+    static Skill.Builder builder() {
         return Skill.builder()
             .id("frost_trap")
             .displayName("Frost Trap")
-            .description("Place a freezing zone on the tile ahead.")
-            .icon(SkillCatalog.icon("skills/frost_trap.png"))
+            .description("Trap the tile ahead for 5 seconds. The first foe triggers damage and 3 seconds of Frozen. Bypasses guard.")
             .shape(Skill.Shape.ZONE)
             .element(Element.ICE)
             .cooldownTurns(1)
             .manaCost(2)
-            .shapeConfig(new ZoneConfig(false, 5.0f, 0.33f))
+            .shapeConfig(ZoneConfig.trap(5f))
+            .hit(6, 3)
             .effect(Effect.damage(5))
-            .effect(Effect.stacks(StatusType.FREEZE, 3))
-            .build();
+            .effect(Effect.stacks(StatusType.FREEZE, 3));
     }
 }

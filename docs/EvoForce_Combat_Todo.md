@@ -104,3 +104,9 @@ overrides its defaults. That was the original point of the baseline design.
 Evaluate reserving the original tile during a Strike combo. Another combatant can currently occupy
 it before a normal return or interrupted recoil, especially during extended hitstop. Decide how
 reservation should affect pathfinding, displacement and targeting before changing occupancy.
+
+## Electro Ball field interruption
+
+Electro Ball's landing interrupts through lob hitstun. Its periodic cloud copies the Stun chance
+but uses Zone hit data (0/0), so a successful Stun can leave an existing cast running. Decide how
+to interrupt on successful Stun without making every ordinary damage tick interrupt.
