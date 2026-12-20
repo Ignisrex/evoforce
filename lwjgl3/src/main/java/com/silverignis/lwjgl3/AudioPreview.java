@@ -90,7 +90,7 @@ public final class AudioPreview extends ApplicationAdapter {
             if (sample.cue() == STAGE_NAVIGATE) {
                 var attack = SoundBank.get(STAGE_TAP);
                 tap = Gdx.audio.newSound(Gdx.files.internal(attack.paths().getFirst()));
-                tap.play(attack.volume() * gain, pitch, 0f);
+                tap.play(attack.volume() * gain, Math.clamp(attack.pitch() * pitch, 0.5f, 2f), 0f);
             }
             status = id == -1 ? "Playback unavailable" : sample.file().name();
             delay = 2.5f;

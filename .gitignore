@@ -184,5 +184,6 @@ __pycache__/
 ## Local MCP configuration
 /.mcp.json
 
-## Local sound pack
+## Local sound packs
 /JRPG UI Sound Effects Pack \[OGG\]/
+/Anime Epic Combat Sound Effects Pack/
