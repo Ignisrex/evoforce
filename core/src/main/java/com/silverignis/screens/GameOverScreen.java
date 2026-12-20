@@ -1,5 +1,6 @@
 package com.silverignis.screens;
 
+import com.silverignis.audio.SoundCue;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
@@ -59,6 +60,7 @@ public class GameOverScreen implements Screen {
         game.batch.end();
 
         if (game.input.nextFrame(inputTick++).pressed(GameAction.SKILL_SELECT_CONFIRM)) {
+            game.audio.play(SoundCue.UI_CONFIRM);
             game.setScreen(new GameScreen(game));
         }
     }

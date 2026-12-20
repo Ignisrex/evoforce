@@ -1,5 +1,6 @@
 package com.silverignis.screens;
 
+import com.silverignis.audio.SoundCue;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -115,6 +116,7 @@ public class RewardScreen implements Screen {
         // Reveal ceremony: gather vortex → frame trace → materialize, cards cascading
         // left to right (each starts REVEAL_STAGGER after the previous, overlapping).
         ceremonyActive = true;
+        game.audio.play(SoundCue.REWARD_REVEAL);
         for (int i = 0; i < frames.size(); i++) {
             Table frame = frames.get(i);
             RewardOption option = offer.options.get(i);
@@ -175,6 +177,7 @@ public class RewardScreen implements Screen {
     }
 
     private void applySelection(int index, boolean pop) {
+        if (pop && index != selected) game.audio.play(SoundCue.REWARD_NAVIGATE);
         frames.get(selected).setBackground(style.cardBg);
         selected = index;
         Table frame = frames.get(selected);
@@ -274,9 +277,11 @@ public class RewardScreen implements Screen {
 
             if (frame.pressed(GameAction.SKILL_SELECT_CONFIRM)) {
                 offers.get(offerIndex).options.get(selected).apply(game.session);
+                game.audio.play(SoundCue.REWARD_CLAIM);
                 exitOffer(true);
             }
             if (frame.pressed(GameAction.SKILL_SELECT_CANCEL)) {
+                game.audio.play(SoundCue.UI_CANCEL);
                 exitOffer(false);
             }
         }

@@ -1,5 +1,6 @@
 package com.silverignis.screens.state;
 
+import com.silverignis.audio.SoundCue;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.silverignis.input.InputEvent;
 import com.silverignis.input.InputFrame;
@@ -33,6 +34,7 @@ public final class SkillSelectState implements GameScreenState {
         subjects = EffectSubject.capture(screen.encounter);
         navigation = new StagingNavigator(key -> session.stack(key).size(), subjects.size());
         overlay.onShow(screen.encounter);
+        screen.game.audio.play(SoundCue.STAGE_OPEN);
     }
 
     @Override
@@ -49,29 +51,61 @@ public final class SkillSelectState implements GameScreenState {
             if (event.type() != InputEvent.Type.PRESSED) continue;
             int inspectionCount = navigation.modal() == StagingNavigator.Modal.EFFECTS
                 ? subjects.get(navigation.subjectIndex()).effects().size() : screen.playState.getPlayer().getCaster().getTraits().all().size();
+            Focus before = focus();
             switch (navigation.press(event.action(), session.hand().size(), inspectionCount)) {
                 case ASSIGN_X -> assign(SlotKey.X);
                 case ASSIGN_Y -> assign(SlotKey.Y);
                 case ASSIGN_B -> assign(SlotKey.B);
-                case UNDO_LAST -> session.undoLast();
-                case UNDO_SLOT -> session.undoSlot(navigation.slot());
+                case UNDO_LAST -> undoFeedback(session.undoLast());
+                case UNDO_SLOT -> undoFeedback(session.undoSlot(navigation.slot()));
                 case COMMIT -> {
                     if (session.commit()) {
+                        screen.game.audio.play(SoundCue.STAGE_CONFIRM);
                         overlay.confirmFlourish(session);
                         exit();
                     }
                 }
                 case CANCEL -> {
-                    if (session.cancel()) exit();
+                    if (session.cancel()) {
+                        screen.game.audio.play(SoundCue.STAGE_PASS);
+                        exit();
+                    }
                 }
-                case NONE -> {}
+                case NONE -> navigationFeedback(before);
             }
         }
+    }
+
+    private record Focus(StagingNavigator.Zone zone, StagingNavigator.Modal modal, int hand,
+                         int slot, int depth, int subject, int inspection, boolean right, boolean tucked) {}
+
+    private Focus focus() {
+        return new Focus(navigation.zone(), navigation.modal(), navigation.handIndex(),
+            navigation.slotIndex(), navigation.depth(), navigation.subjectIndex(),
+            navigation.inspectionIndex(), navigation.rightChoice(), navigation.tucked());
+    }
+
+    private void navigationFeedback(Focus before) {
+        Focus after = focus();
+        if (before.equals(after)) return;
+        if (before.tucked() != after.tucked()) {
+            screen.game.audio.play(after.tucked() ? SoundCue.FIELD_VIEW : SoundCue.FIELD_RETURN);
+        } else if (before.modal() != after.modal()) {
+            screen.game.audio.play(after.modal() == StagingNavigator.Modal.NONE
+                ? SoundCue.UI_CANCEL : SoundCue.UI_CONFIRM);
+        } else {
+            screen.game.audio.play(SoundCue.STAGE_NAVIGATE);
+        }
+    }
+
+    private void undoFeedback(boolean removed) {
+        screen.game.audio.play(removed ? SoundCue.STAGE_REMOVE : SoundCue.UI_REJECT);
     }
 
     private void assign(SlotKey key) {
         int index = navigation.handIndex();
         Failure failure = session.assign(index, key);
+        screen.game.audio.play(failure == Failure.NONE ? SoundCue.STAGE_SELECT : SoundCue.UI_REJECT);
         switch (failure) {
             case NONE -> navigation.clampHand(session.hand().size());
             case CAPACITY_REACHED, INSUFFICIENT_MANA, DEBT_LIMIT_EXCEEDED ->

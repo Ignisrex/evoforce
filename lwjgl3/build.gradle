@@ -58,6 +58,16 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
+tasks.register('audioPreview', JavaExec) {
+  group = 'verification'
+  description = 'Audition the Evoforce cue bank and local JRPG sound pack.'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'com.silverignis.lwjgl3.AudioPreview'
+  workingDir = rootProject.file('assets')
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+}
+
 tasks.register('arenaPreview', JavaExec) {
   group = 'verification'
   description = 'Preview Crystal Cave. Use -ParenaCapture for two offscreen reference frames.'

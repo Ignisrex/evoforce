@@ -1,8 +1,12 @@
 package com.silverignis.audio;
 
+import com.badlogic.gdx.Preferences;
+
 import java.util.EnumMap;
 
 public final class AudioSettings {
+
+    public static final String PREFERENCES = "evoforce-audio";
 
     private float masterVolume = 1f;
 
@@ -13,6 +17,19 @@ public final class AudioSettings {
         for (AudioBus bus : AudioBus.values()) {
             busVolumes.put(bus, 1f);
         }
+    }
+
+    public void load(Preferences preferences) {
+        setMasterVolume(preferences.getFloat("master", 1f));
+        for (AudioBus bus : AudioBus.values()) {
+            setVolume(bus, preferences.getFloat(bus.name(), 1f));
+        }
+    }
+
+    public void save(Preferences preferences) {
+        preferences.putFloat("master", masterVolume);
+        busVolumes.forEach((bus, gain) -> preferences.putFloat(bus.name(), gain));
+        preferences.flush();
     }
 
     public float masterVolume() {

@@ -13,6 +13,9 @@ import com.crashinvaders.vfx.effects.BloomEffect;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.silverignis.assets.GameAssets;
 import com.silverignis.assets.GeneratedAssets;
+import com.silverignis.audio.AudioService;
+import com.silverignis.audio.AudioSettings;
+import com.silverignis.audio.GameAudio;
 import com.silverignis.environment.CaveTheme;
 import com.silverignis.environment.GameEnvironment;
 import com.silverignis.input.GamepadInputSource;
@@ -49,6 +52,8 @@ public class Main extends Game {
     public BitmapFont font;
     public FitViewport viewport;
     public final GameAssets assets = new GameAssets();
+    public final AudioSettings audioSettings = new AudioSettings();
+    public final AudioService audio = new GameAudio(assets, audioSettings);
     public final MonsterRegistry monsterRegistry = new MonsterRegistry(assets);
     public GeneratedAssets generated;
     public GameEnvironment environment;
@@ -70,6 +75,7 @@ public class Main extends Game {
         font = new BitmapFont();
         viewport = new FitViewport(16, 9);
         loadAssets();
+        audioSettings.load(Gdx.app.getPreferences(AudioSettings.PREFERENCES));
         Vfx.init(assets);
         SkillVisuals.init(assets);
 
@@ -97,6 +103,7 @@ public class Main extends Game {
         font.getData().setScale(viewport.getWorldHeight()/ Gdx.graphics.getHeight());
 
         this.session = new GameSession();
+
         inputMux.addProcessor(new KeyboardInputSource(input));
         Gdx.input.setInputProcessor(inputMux);
         Controllers.addListener(new GamepadInputSource(input));

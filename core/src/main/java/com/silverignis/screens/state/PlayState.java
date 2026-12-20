@@ -1,5 +1,7 @@
 package com.silverignis.screens.state;
 
+import com.silverignis.audio.BattleAudioController;
+import com.silverignis.audio.SoundCue;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -59,6 +61,7 @@ public class PlayState implements GameScreenState {
     private boolean transitionScheduled = false;
 
     private final CombatInputBuffer presses = new CombatInputBuffer(this::perform);
+    private final BattleAudioController audio;
     private boolean wasGuarding;
     private boolean guardSpent;
     private float breakShake;
@@ -96,6 +99,9 @@ public class PlayState implements GameScreenState {
             enemyShadows[i] = enemies.get(i).shadowView(shadowTex);
         }
 
+        audio = new BattleAudioController(screen.game.audio);
+        encounter.listen(Trigger.ON_BLOCK, player, ev -> screen.game.audio.play(SoundCue.GUARD_BLOCK));
+        encounter.listen(Trigger.ON_PARRY, player, ev -> screen.game.audio.play(SoundCue.GUARD_PARRY));
         addCombatantFx(player);
         for (Enemy e : enemies) addCombatantFx(e);
 
@@ -118,7 +124,7 @@ public class PlayState implements GameScreenState {
     public List<Enemy> getEnemies() { return enemies; }
 
     @Override
-    public void onEnter() {}
+    public void onEnter() { audio.beginCombat(encounter.mana()); }
 
     @Override
     public void onExit() { presses.clear(); }
@@ -161,7 +167,12 @@ public class PlayState implements GameScreenState {
     public void fixedUpdate(InputFrame frame, float delta) {
         if (encounter.turns().inCombat()) input(frame);
         encounter.tick(delta);
-        if (!checkBattleOver()) handleSkillSelectOpen(frame);
+        if (checkBattleOver()) return;
+        handleSkillSelectOpen(frame);
+        if (encounter.turns().inCombat()) {
+            audio.tick(encounter.mana(), encounter.combat().hasPending(player),
+                player.getHp(), player.getMaxHp(), player.getActionController().guardBreaks());
+        }
     }
 
     @Override
@@ -196,14 +207,15 @@ public class PlayState implements GameScreenState {
         encounter.finish();
         encounter.resetStaging();
         transitionScheduled = true;
-
         if (outcome == Encounter.Outcome.DEFEAT) {
+            screen.game.audio.play(SoundCue.DEFEAT);
             screen.game.setScreen(new GameOverScreen(screen.game, GameOverScreen.Result.LOST));
             return true;
         }
 
         screen.game.session.playerProfile.progressPlayer();
         List<RewardOffer> offers = RewardScreen.offersFor(screen.game.session);
+        if (offers.isEmpty()) screen.game.audio.play(SoundCue.VICTORY);
         screen.game.setScreen(offers.isEmpty() ? new OverworldScreen(screen.game)
                                                : new RewardScreen(screen.game, offers));
         return true;
@@ -298,7 +310,10 @@ public class PlayState implements GameScreenState {
             encounter.dropGuard(player);
         } else {
             if (wasGuarding && !guarding && player.canStartAttack()) guardSpent = true;
-            if (!guardSpent && encounter.raiseGuard(player, fresh) && fresh) presses.clear();
+            if (!guardSpent && encounter.raiseGuard(player, fresh)) {
+                screen.game.audio.play(SoundCue.GUARD_RAISE);
+                if (fresh) presses.clear();
+            }
         }
         wasGuarding = player.getActionController().isGuarding();
     }
@@ -307,6 +322,7 @@ public class PlayState implements GameScreenState {
         if (!player.getCaster().areSkillsLoaded()) return true;
         if (!player.canStartCast()) return false;
         encounter.releaseLoadedSkills(player);
+        screen.game.audio.play(SoundCue.BURST_RELEASE);
         return true;
     }
 
@@ -324,6 +340,7 @@ public class PlayState implements GameScreenState {
 
         if (loadHeld) {
             encounter.loadSkill(player, skill, key);
+            screen.game.audio.play(SoundCue.BURST_LOAD);
         } else {
             encounter.cast(player, skill);
         }

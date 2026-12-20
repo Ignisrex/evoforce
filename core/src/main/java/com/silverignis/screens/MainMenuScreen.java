@@ -1,5 +1,8 @@
 package com.silverignis.screens;
 
+import com.silverignis.audio.AudioBus;
+import com.silverignis.audio.AudioSettings;
+import com.silverignis.audio.SoundCue;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
@@ -7,6 +10,7 @@ import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -36,6 +40,9 @@ public class MainMenuScreen implements Screen {
     private final List<Runnable> actions = new ArrayList<>();
     private int selected = 0;
     private boolean pressing;
+    private final Table root = UiUtil.newTable();
+    private boolean mixing;
+    private static final List<AudioBus> MIX = List.of(AudioBus.GAMEPLAY, AudioBus.COMBAT, AudioBus.UI);
 
     public MainMenuScreen(Main game){
         this.game = game;
@@ -43,17 +50,77 @@ public class MainMenuScreen implements Screen {
         this.style = new MainMenuStyle(game.generated, game.viewport);
         this.stage = new Stage(game.viewport, game.batch);
 
-        Table root = UiUtil.newTable();
         root.setFillParent(true);
         root.bottom().left().pad(0.4f);
         stage.addActor(root);
 
+        mainButtons();
+    }
+
+    private void resetButtons() {
+        root.clearChildren();
+        buttons.clear();
+        actions.clear();
+        selected = 0;
+    }
+
+    private void mainButtons() {
+        if (mixing) game.audioSettings.save(Gdx.app.getPreferences(AudioSettings.PREFERENCES));
+        resetButtons();
+        mixing = false;
         addButton(root, "New Game", this::startGame);
         addButton(root, "Multiplayer", () -> {}).setDisabled(true);
-        addButton(root, "Settings", () -> {});
+        addButton(root, "Settings", this::audioButtons);
         addButton(root, "Exit", () -> Gdx.app.exit());
         root.add(new Label("v" + version(), style.version)).left().padTop(0.1f);
 
+        prepareButtons();
+    }
+
+    private void audioButtons() {
+        resetButtons();
+        mixing = true;
+        for (int i = 0; i <= MIX.size(); i++) {
+            int row = i;
+            TextButton button = addButton(root, volumeLabel(row), () -> adjust(row, 1));
+            root.getCell(button).width(4.6f);
+            button.addCaptureListener(new InputListener() {
+                @Override public boolean touchDown(InputEvent event, float x, float y, int pointer, int mouse) {
+                    if (x >= button.getWidth() / 2) return false;
+                    focus(row);
+                    adjust(row, -1);
+                    event.cancel();
+                    return false;
+                }
+            });
+        }
+        addButton(root, "Back", this::mainButtons);
+        prepareButtons();
+    }
+
+    private float volume(int row) {
+        return row == 0 ? game.audioSettings.masterVolume() : game.audioSettings.volume(MIX.get(row - 1));
+    }
+
+    private String volumeLabel(int row) {
+        String name = row == 0 ? "Master" : MIX.get(row - 1).name();
+        return String.format("<  %-8s %3d%%  >", name, Math.round(volume(row) * 100));
+    }
+
+    private void adjust(int row, int direction) {
+        if (row > MIX.size()) return;
+        float value = Math.clamp(Math.round(volume(row) * 10) + direction, 0, 10) / 10f;
+        if (row == 0) game.audioSettings.setMasterVolume(value);
+        else game.audioSettings.setVolume(MIX.get(row - 1), value);
+        buttons.get(row).setText(volumeLabel(row));
+        game.audio.play(switch (row) {
+            case 1 -> SoundCue.MANA_READY;
+            case 2 -> SoundCue.GUARD_BLOCK;
+            default -> SoundCue.UI_NAVIGATE;
+        });
+    }
+
+    private void prepareButtons() {
         root.validate();
         for (TextButton b : buttons) {
             b.setTransform(true);
@@ -89,7 +156,12 @@ public class MainMenuScreen implements Screen {
     /** Punch the plate and flash it, then run the button's action. */
     private void press(int index) {
         if (pressing) return;
+        if (mixing && index <= MIX.size()) {
+            actions.get(index).run();
+            return;
+        }
         pressing = true;
+        game.audio.play(SoundCue.UI_CONFIRM);
         TextButton b = buttons.get(index);
         b.setStyle(style.buttonPressed);
         b.addAction(Actions.sequence(
@@ -103,6 +175,7 @@ public class MainMenuScreen implements Screen {
     }
 
     private void focus(int index) {
+        if (selected != index) game.audio.play(SoundCue.UI_NAVIGATE);
         buttons.get(selected).setStyle(style.button);
         selected = index;
         buttons.get(selected).setStyle(style.buttonFocused);
@@ -138,6 +211,13 @@ public class MainMenuScreen implements Screen {
         game.batch.end();
 
         InputFrame frame = game.input.nextFrame(inputTick++);
+        if (mixing && !pressing) {
+            if (frame.pressed(GameAction.SKILL_SELECT_CANCEL)) {
+                game.audio.play(SoundCue.UI_CANCEL);
+                mainButtons();
+            } else if (frame.pressed(GameAction.MOVE_LEFT)) adjust(selected, -1);
+            else if (frame.pressed(GameAction.MOVE_RIGHT)) adjust(selected, 1);
+        }
         if (frame.pressed(GameAction.MOVE_UP))   moveFocus(-1);
         if (frame.pressed(GameAction.MOVE_DOWN)) moveFocus(1);
         if (frame.pressed(GameAction.SKILL_SELECT_CONFIRM)) press(selected);
