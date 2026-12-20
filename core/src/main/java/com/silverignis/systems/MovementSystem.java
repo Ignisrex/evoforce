@@ -92,6 +92,17 @@ public final class MovementSystem {
         if (h!=null) forceGridTeleport(combatant, h.x, h.y);
     }
 
+    void forgetHome(Combatant combatant) {
+        home.remove(combatant);
+    }
+
+    void recoilHome(Combatant combatant) {
+        GridPoint2 origin = home.remove(combatant);
+        if (origin == null) return;
+        combatant.getGridMovement().recoilTo(origin.x, origin.y,
+            combatant.getActionController().remainingHitstun());
+    }
+
     /** A pull or push stops at the edge of the victim's own tiles, and leaves a dashed-out combatant alone. */
     public void applyDisplacement(Combatant combatant, int tiles, Direction dir) {
         if (!inOwnTiles(combatant)) return;
@@ -99,6 +110,8 @@ public final class MovementSystem {
         GridPosition pos = combatant.getGridMovement().getPosition();
         int newCol = MathUtils.clamp(pos.getCol() + dir.dCol * tiles, bounds.minCol, bounds.maxCol);
         int newRow = MathUtils.clamp(pos.getRow() + dir.dRow * tiles, bounds.minRow, bounds.maxRow);
+        if (newCol == pos.getCol() && newRow == pos.getRow()) return;
+        if (combatant.getActionController().isStunned()) forgetHome(combatant);
         combatant.getGridMovement().teleportTo(newCol, newRow);
     }
 

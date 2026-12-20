@@ -102,8 +102,15 @@ public class CombatSystem {
     }
 
     private void settle(Combatant combatant) {
-         if (combatant.getActionController().current() == null)
-             ctx.movementSystem.returnHome(combatant);
+        ActionController actions = combatant.getActionController();
+        if (actions.current() != null) return;
+        if (!combatant.isAlive()) {
+            ctx.movementSystem.forgetHome(combatant);
+        } else if (actions.isStunned()) {
+            if (!actions.inHitstop()) ctx.movementSystem.recoilHome(combatant);
+        } else {
+            ctx.movementSystem.returnHome(combatant);
+        }
     }
 
     public boolean hasPending(Combatant combatant) {

@@ -80,7 +80,7 @@ overrides its defaults. That was the original point of the baseline design.
    The fix, if wanted, is to flash on the first tick only.
 2. **Anything that reacts to a damage event sees six events from one beam.** No trait misbehaves
    today, but a "when damaged" trait would trigger six times.
-3. **The move tween is not frozen during hitstop**, so a combatant hit mid-step finishes sliding
+3. **The voluntary step tween is not frozen during hitstop**, so a combatant hit mid-step finishes sliding
    while otherwise frozen.
 4. **A caster who is frozen or silenced when their action ends goes home**, and the rest of the
    burst fires from there.
@@ -98,3 +98,9 @@ overrides its defaults. That was the original point of the baseline design.
 3. **Sound.** No hit, block or parry sounds exist.
 4. **Lob as its own shape.** It is `Shape.PROJECTILE` with a lob config. Promote it to
    `Shape.LOB` only if it needs more than its own numbers.
+
+## Strike home occupancy
+
+Evaluate reserving the original tile during a Strike combo. Another combatant can currently occupy
+it before a normal return or interrupted recoil, especially during extended hitstop. Decide how
+reservation should affect pathfinding, displacement and targeting before changing occupancy.

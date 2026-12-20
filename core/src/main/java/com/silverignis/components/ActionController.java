@@ -139,6 +139,7 @@ public final class ActionController {
     /** Hits taken in the current stun; 0 once it ends. */
     public int comboHits() { return comboHits; }
 
+    public int remainingHitstun() { return stunFrames; }
     public boolean isStunned() { return stunFrames > 0; }
 
     public boolean isNeutral() { return current == null && stunFrames == 0 && !guarding;}

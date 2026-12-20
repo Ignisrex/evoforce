@@ -11,7 +11,7 @@ package com.silverignis.components;
  * kept it in step by convention; a pose transition refused by animation
  * priority silently dropped a position change and stranded the body.
  *
- * This is also the single writer: {@link #stepTo} and {@link #teleportTo}
+ * This is also the single writer: stepTo, recoilTo and teleportTo
  * update tile and tween together, so they cannot come apart.
  */
 public class GridMovement {
@@ -20,6 +20,11 @@ public class GridMovement {
     public static final float STEP_DURATION = 7f / 60f;
 
     private static final float SETTLED = STEP_DURATION * 2f;
+
+    private static final int RECOIL_TICKS = 5;
+    private int recoilDuration;
+    private int recoilTick;
+    private boolean recoilAdvanced;
 
     private final GridPosition position;
     private final GridBounds bounds;
@@ -45,6 +50,7 @@ public class GridMovement {
         prevRow = visualRow();
         position.setTile(col, row);
         stepElapsed = 0f;
+        recoilDuration = 0;
     }
 
     /** Forced move (skill dash, displacement) — lands immediately, no glide. */
@@ -53,6 +59,29 @@ public class GridMovement {
         prevCol = col;
         prevRow = row;
         stepElapsed = SETTLED;
+        recoilDuration = 0;
+    }
+
+    /** Forced return is vulnerable from the first tick. Never start a dodge tween. */
+    public void recoilTo(int col, int row, int remainingStun) {
+        prevCol = visualCol();
+        prevRow = visualRow();
+        position.setTile(col, row);
+        stepElapsed = SETTLED;
+        recoilDuration = Math.min(RECOIL_TICKS, remainingStun);
+        recoilTick = 0;
+        recoilAdvanced = false;
+    }
+
+    /** Called after hits resolve, before the action controller consumes hitstop or stun. */
+    public void advanceRecoil(boolean paused) {
+        if (recoilDuration == 0) return;
+        if (recoilTick == recoilDuration) {
+            recoilDuration = 0;
+            return;
+        }
+        recoilAdvanced = !paused;
+        if (recoilAdvanced) recoilTick++;
     }
 
     public void update(float delta) {
@@ -75,6 +104,12 @@ public class GridMovement {
 
     /** Ease-out for the drawn glide only; i-frames read the linear {@link #stepProgress}. */
     private float eased(float secondsAgo) {
+        if (recoilDuration > 0) {
+            // A paused tick has identical endpoints, including at high render rates.
+            float lagTicks = recoilAdvanced ? Math.clamp(secondsAgo * 60f, 0f, 1f) : 0f;
+            float rest = 1f - (recoilTick - lagTicks) / recoilDuration;
+            return 1f - rest * rest;
+        }
         float rest = 1f - progressAt(secondsAgo);
         return 1f - rest * rest * rest;
     }

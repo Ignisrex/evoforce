@@ -184,6 +184,7 @@ public final class Encounter {
             anim.showAction(action.reached(Action.Phase.ACTIVE) ? action.pose().release : action.pose().windup);
             if (actions.inHitstop() && action.reached(Action.Phase.ACTIVE)) anim.skipToEnd();
         }
+        combatant.getGridMovement().advanceRecoil(!combatant.isAlive() || actions.inHitstop());
         actions.advance();
     }
 
