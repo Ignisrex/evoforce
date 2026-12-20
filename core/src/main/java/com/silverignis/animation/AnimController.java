@@ -4,7 +4,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 /**
  * Per-combatant animation and hit feedback: which clip is showing, for how long, and what may
- * interrupt what. It owns no position — where the body *is* belongs to
+ * interrupt what. It owns no position â€” where the body *is* belongs to
  * GridMovement, which derives it from the authoritative tile.
  *
  * That separation is deliberate. While this class owned the visual position,
@@ -14,19 +14,14 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
  */
 public final class AnimController {
 
-    private static final int FLASH_TICKS = 3;
-    private static final int REPEAT_WINDOW = 12;
-    private static final float REPEAT_PEAK = 0.18f;
-    private static final float HURT_FLASH_PEAK = 0.6f;
+    private static final float HURT_FLASH_SECONDS = 0.25f;
+    private static final float HURT_FLASH_PEAK = 0.7f;
     private static final float HURT_MIN = 0.25f;
 
     private final AnimSet animSet;
 
     private AnimState current = AnimState.IDLE;
     private boolean hold = false;
-    private int flashTicks;
-    private int repeatTicks;
-    private float flashPeak;
     private boolean hurtHeld = false;
     private float stateTime = 0f;
     private boolean locked = false;
@@ -47,12 +42,6 @@ public final class AnimController {
     public void enterHurt() {
         if (current == AnimState.DEATH) return;
         setState(AnimState.HURT);
-        // A simultaneous or overlapping hit must not restart an active pulse.
-        if (flashTicks == 0) {
-            flashPeak = repeatTicks > 0 ? REPEAT_PEAK : HURT_FLASH_PEAK;
-            flashTicks = FLASH_TICKS;
-        }
-        repeatTicks = REPEAT_WINDOW;
     }
 
     public void enterDeath()  { setState(AnimState.DEATH); }
@@ -76,8 +65,6 @@ public final class AnimController {
 
     /** One fixed combat tick. Hitstop freezes the pose, including its minimum hold. */
     public void update(float delta, boolean inHitstop) {
-        if (flashTicks > 0) flashTicks--;
-        if (repeatTicks > 0) repeatTicks--;
         if (inHitstop) return;
 
         stateTime += delta;
@@ -116,10 +103,10 @@ public final class AnimController {
         return animSet.get(current).frame(stateTime);
     }
 
-    /** Whiteness of the sprite, 0..1: one flash at the start of HURT that fades out. */
+    /** Impact holds through hitstop and restarts with each new hurt pose. */
     public float hurtFlash() {
         if (current != AnimState.HURT) return 0f;
-        return flashPeak * flashTicks / FLASH_TICKS;
+        return Math.max(0f, HURT_FLASH_PEAK * (1f - stateTime / HURT_FLASH_SECONDS));
     }
 
     public float getRenderAlpha() {
