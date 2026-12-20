@@ -318,6 +318,8 @@ Event-driven; nothing polls `Gdx.input`. Design and rationale: `docs/EvoForce_In
 - `InputManagerTest` (`core/src/test`, JUnit 5, no libGDX backend) covers the manager's rules; run with `./gradlew core:test`.
 
 ### Resource ownership & disposal
+`Main` owns `GameAssets` for the application lifetime. Its `queueSounds()` method queues each distinct sound path in `SoundBank` once through the shared `AssetManager`. Playback code borrows each loaded `Sound` through `GameAssets.sound(path)`. The manager releases all sounds when `GameAssets.dispose()` runs.
+
 GPU resources have **four central owners**, loaded once and disposed once; everything else *borrows* and never disposes what it borrows:
 
 - **`GameAssets` (package `assets/`, owned by `Main`)** wraps a single libGDX `AssetManager` and owns every file-loaded texture: cave wall/floor, the **particle effect sheets** (16 texture sets — SPARK/STAR/SMOKE/CIRCLE/FLARE/FLAME/MAGIC/LIGHT/SYMBOL/TWIRL plus `_a` variants — consumed by the `particles/` engine), **and all monster animation strips** (every declared `(state, facing)` for every `Monster`, sliced in `finishLoading` into `(Monster, Team)`-keyed `AnimSet`s). The overworld avatar isn't a file — it's derived from BEASTKIN's IDLE frame 0. `Main.create()` runs `assets.queueLoad()` then `assets.finishLoading()` (synchronous — `get()` is two-phase, never lazy, so the roster must be known up front; structured so an async loading screen could replace `finishLoading()` later). A typed facade (`caveWall()`, `avatar(species)`, `texture(path)`, …) hands shared instances to callers. `assets.dispose()` frees the whole manager at once.

@@ -5,6 +5,8 @@ import com.badlogic.gdx.assets.AssetManager;
 import com.badlogic.gdx.assets.loaders.TextureLoader;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
+import com.silverignis.audio.SoundBank;
+import com.silverignis.audio.SoundDefinition;
 import com.silverignis.systems.combat.StatusType;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
@@ -19,6 +21,7 @@ import com.silverignis.components.Team;
 import com.silverignis.registry.Monster;
 
 import java.util.EnumMap;
+import java.util.List;
 
 /**
  * Central owner of all file-loaded textures and audio, wrapping one libGDX
@@ -150,7 +153,16 @@ public final class GameAssets implements Disposable {
         return statusIcons.computeIfAbsent(type, t -> mgr.get(statusPath(t), Texture.class));
     }
 
+    private void queueSounds() {
+        SoundBank.all().values().stream()
+            .map(SoundDefinition::paths)
+            .flatMap(List::stream)
+            .distinct()
+            .forEach(path -> mgr.load(path, Sound.class));
+    }
+
     public void queueLoad() {
+        queueSounds();
         for (StatusType type : StatusType.values()) {
             if (type != StatusType.FROZEN) mgr.load(statusPath(type), Texture.class);
         }
