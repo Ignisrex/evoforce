@@ -1,12 +1,18 @@
 package com.silverignis.audio;
 
 import com.silverignis.components.ManaPool;
+import com.silverignis.systems.Encounter;
+import com.silverignis.systems.combat.Combatant;
+import com.silverignis.systems.combat.Trigger;
+import com.silverignis.systems.combat.event.DamageEvent;
 
 import static com.silverignis.audio.SoundCue.*;
 
 /** One per encounter. Only completed combat ticks advance the warning clock. */
 public final class BattleAudioController {
     private final AudioService audio;
+    private Combatant player;
+    private long currentTick;
     private boolean readyAnnounced;
     private boolean fullAnnounced;
     private SoundCue warning;
@@ -17,25 +23,87 @@ public final class BattleAudioController {
         this.audio = audio;
     }
 
+    public void beginTick(long tick) {
+        currentTick = tick;
+    }
+
+    private void request(SoundCue cue, Combatant source, Combatant target) {
+        CombatSoundRequest request = new CombatSoundRequest(cue, currentTick, source, target);
+
+        submit(request);
+    }
+
+    private void submit(CombatSoundRequest request) {
+        audio.play(request.cue());
+    }
+
+    public void attach(Encounter encounter) {
+        this.player = encounter.player();
+
+        encounter.listen(Trigger.ON_BLOCK, player,
+            event -> {
+                DamageEvent damage = (DamageEvent) event.payload;
+                request(GUARD_BLOCK, damage.source, damage.target);
+            });
+
+        encounter.listen(Trigger.ON_PARRY, player,
+            event -> {
+                DamageEvent damage = (DamageEvent) event.payload;
+                request(GUARD_PARRY, damage.source, damage.target);
+            });
+    }
+
+    public void guardRaised() {
+        request(GUARD_RAISE, player, null);
+    }
+
+    public void burstLoaded() {
+        request(BURST_LOAD, player, null);
+    }
+
+    public void burstReleased() {
+        request(BURST_RELEASE, player, null);
+    }
+
+    public void defeat() {
+        request(DEFEAT, null, null);
+    }
+
+    public void victory(boolean rewardsFollow) {
+        if (rewardsFollow) return;
+        request(VICTORY, null, null);
+    }
+
     public void beginCombat(ManaPool mana) {
         readyAnnounced = mana.canOpenMenu();
         fullAnnounced = mana.getCurrent() >= mana.getMax();
+    }
+
+    public void tick(Encounter encounter) {
+        var player = encounter.player();
+        tick(
+            encounter.mana(),
+            encounter.combat().hasPending(player),
+            player.getHp(),
+            player.getMaxHp(),
+            player.getActionController().guardBreaks()
+        );
     }
 
     public void tick(ManaPool mana, boolean pending, int hp, int maxHp, int guardBreaks) {
         if (hp <= 0) return;
         if (breaks != guardBreaks) {
             breaks = guardBreaks;
-            audio.play(GUARD_BREAK);
+            request(GUARD_BREAK, null, player);
         }
         health(hp, maxHp);
         if (pending || !mana.canOpenMenu() || mana.getDebt() > 0) return;
         if (!fullAnnounced && mana.getCurrent() >= mana.getMax()) {
             fullAnnounced = readyAnnounced = true;
-            audio.play(MANA_FULL);
+            request(MANA_FULL, null, player);
         } else if (!readyAnnounced) {
             readyAnnounced = true;
-            audio.play(MANA_READY);
+            request(MANA_READY, null, player);
         }
     }
 
@@ -57,7 +125,7 @@ public final class BattleAudioController {
             reminderTicks = 0;
         }
         if (warning != null && --reminderTicks <= 0) {
-            audio.play(warning);
+            request(warning, null, player);
             reminderTicks = warning == HEALTH_CRITICAL ? 240 : 480;
         }
     }
