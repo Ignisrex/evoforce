@@ -11,6 +11,7 @@ import static com.silverignis.audio.SoundCue.*;
 /** One per encounter. Only completed combat ticks advance the warning clock. */
 public final class BattleAudioController {
     private final AudioService audio;
+    private final CombatSoundResolver resolver = new CombatSoundResolver();
     private Combatant player;
     private long currentTick;
     private boolean readyAnnounced;
@@ -28,13 +29,15 @@ public final class BattleAudioController {
     }
 
     private void request(SoundCue cue, Combatant source, Combatant target) {
-        CombatSoundRequest request = new CombatSoundRequest(cue, currentTick, source, target);
-
-        submit(request);
+        resolver.enqueue(new CombatSoundRequest(cue, currentTick, source, target));
     }
 
     private void submit(CombatSoundRequest request) {
         audio.play(request.cue());
+    }
+
+    public void resolve() {
+        resolver.resolve(this::submit);
     }
 
     public void attach(Encounter encounter) {
@@ -66,12 +69,25 @@ public final class BattleAudioController {
     }
 
     public void defeat() {
-        request(DEFEAT, null, null);
+        resolver.clear();
+        submit(new CombatSoundRequest(DEFEAT, currentTick, null, null));
     }
 
     public void victory(boolean rewardsFollow) {
+        resolver.clear();
+
         if (rewardsFollow) return;
-        request(VICTORY, null, null);
+        submit(new CombatSoundRequest(VICTORY, currentTick, null, null));
+    }
+
+    public void enterPlanning() {
+        resolver.resolve(request -> {
+            if (request.cue() == MANA_READY || request.cue() == MANA_FULL) {
+                return;
+            }
+
+            submit(request);
+        });
     }
 
     public void beginCombat(ManaPool mana) {

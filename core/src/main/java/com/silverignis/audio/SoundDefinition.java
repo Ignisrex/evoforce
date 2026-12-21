@@ -8,10 +8,15 @@ public record SoundDefinition(
     float volume,
     float pitch,
     int intervalMs,
+    int maxVoices,
     List<String> paths
 ) {
 
     public SoundDefinition {
+        if (maxVoices < 1) {
+            throw new IllegalArgumentException("A sound must allow at least one voice");
+        }
+
         Objects.requireNonNull(bus, "Audio bus is required");
 
         if (!Float.isFinite(volume) || volume < 0f || volume > 1f) {

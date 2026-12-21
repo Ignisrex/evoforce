@@ -12,7 +12,7 @@ public final class SoundBank {
     private static final String MANA_CHIME = "audio/cues/mana_full.ogg";
     private static final float MINOR_THIRD_DOWN = 0.8408964f;
 
-    // Bus, linear gain, pitch, minimum interval in milliseconds, sample variations.
+    // Bus, linear gain, pitch, minimum interval in milliseconds, optional voice limit, sample variations.
     private static final Map<SoundCue, SoundDefinition> SOUNDS = Map.ofEntries(
         Map.entry(MANA_READY, sound(GAMEPLAY, 0.52f, MINOR_THIRD_DOWN, 300, MANA_CHIME)),
         Map.entry(MANA_FULL, sound(GAMEPLAY, 0.76f, 1f, 300, MANA_CHIME)),
@@ -46,6 +46,12 @@ public final class SoundBank {
         Map.entry(DEFEAT, sound(GAMEPLAY, 0.63f, 1f, 500, "audio/cues/defeat.ogg"))
     );
 
+    private static final Map<SoundCue, List<SoundCue>> LAYERS = Map.of(STAGE_NAVIGATE, List.of(STAGE_TAP));
+
+    public static List<SoundCue> layers(SoundCue cue) {
+        return LAYERS.getOrDefault(cue, List.of());
+    }
+
     public static SoundDefinition get(SoundCue cue) {
         SoundDefinition definition = SOUNDS.get(cue);
         if (definition == null) {
@@ -59,6 +65,10 @@ public final class SoundBank {
     }
 
     private static SoundDefinition sound(AudioBus bus, float volume, float pitch, int intervalMs, String... paths) {
-        return new SoundDefinition(bus, volume, pitch, intervalMs, List.of(paths));
+        return sound(bus, volume, pitch, intervalMs, 1, paths);
+    }
+
+    private static SoundDefinition sound(AudioBus bus, float volume, float pitch, int intervalMs, int maxVoices, String... paths) {
+        return new SoundDefinition(bus, volume, pitch, intervalMs, maxVoices, List.of(paths));
     }
 }

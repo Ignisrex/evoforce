@@ -58,9 +58,38 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase(Locale.ROOT)
 
-tasks.register('audioPreview', JavaExec) {
+def combatPack = rootProject.file('Anime Epic Combat Sound Effects Pack')
+def pythonCommand = providers.gradleProperty('audioPython').getOrElse(os.contains('windows') ? 'python' : 'python3')
+
+tasks.register('prepareCombatAudio', Exec) {
+  onlyIf { combatPack.isDirectory() }
+  workingDir = rootProject.projectDir
+  commandLine pythonCommand, 'tools/prepare_combat_audio.py', '--preview'
+}
+
+tasks.register('renderMixMusic', Exec) {
+  inputs.file rootProject.file('tools/render_mix_music.py')
+  outputs.file rootProject.file('build/audio-preview/crystal-cave.wav')
+  workingDir = rootProject.projectDir
+  commandLine pythonCommand, 'tools/render_mix_music.py'
+}
+
+tasks.register('audioMix', JavaExec) {
   group = 'verification'
-  description = 'Audition the Evoforce cue bank and local JRPG sound pack.'
+  description = 'Play the game with a temporary ambient music loop during battles.'
+  dependsOn 'renderMixMusic'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'com.silverignis.lwjgl3.AudioMix'
+  workingDir = rootProject.file('assets')
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+}
+
+tasks.register('audioPreview', JavaExec) {
+  dependsOn 'prepareCombatAudio', 'renderMixMusic'
+  systemProperty 'audio.combatPack', combatPack.isDirectory()
+  group = 'verification'
+  description = 'Audition cues and local JRPG and Anime Epic Combat samples with optional music.'
   classpath = sourceSets.main.runtimeClasspath
   mainClass = 'com.silverignis.lwjgl3.AudioPreview'
   workingDir = rootProject.file('assets')

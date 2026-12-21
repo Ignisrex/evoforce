@@ -2,5 +2,9 @@ package com.silverignis.audio;
 
 public interface AudioService {
 
-    void play(SoundCue cue);
+    default void play(SoundCue cue) {
+        play(cue, 1f, 1f);
+    }
+
+    void play(SoundCue cue, float volumeScale, float pitchScale);
 }

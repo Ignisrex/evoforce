@@ -12,10 +12,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BattleAudioControllerTest {
     private final List<SoundCue> heard = new ArrayList<>();
-    private final BattleAudioController audio = new BattleAudioController(heard::add);
+    private final BattleAudioController audio = new BattleAudioController(
+        (cue, volumeScale, pitchScale) -> heard.add(cue));
     private final ManaPool mana = new ManaPool(new ManaStats(10, 2f));
 
-    private void tick(int hp) { audio.tick(mana, false, hp, 100, 0); }
+    private long currentTick;
+
+    private void tick(int hp) { frame(false, hp, 0); }
+
+    private void frame(boolean pending, int hp, int breaks) {
+        audio.beginTick(++currentTick);
+        audio.tick(mana, pending, hp, 100, breaks);
+        audio.resolve();
+    }
 
     @Test void readinessOnlyOncePerThresholdAndTurn() {
         audio.beginCombat(mana);
@@ -25,7 +34,7 @@ class BattleAudioControllerTest {
         mana.recover(4);
         tick(100);
         mana.recover(1);
-        audio.tick(mana, true, 100, 100, 0);
+        frame(true, 100, 0);
         assertTrue(heard.isEmpty());
         tick(100);
         mana.trySpend(1);
@@ -44,7 +53,7 @@ class BattleAudioControllerTest {
         mana.recover(6);
         tick(100);
         mana.recover(6);
-        audio.tick(mana, true, 100, 100, 0);
+        frame(true, 100, 0);
         assertTrue(heard.isEmpty());
         tick(100);
         assertEquals(List.of(MANA_FULL), heard);
@@ -72,7 +81,69 @@ class BattleAudioControllerTest {
 
     @Test void exhaustionOnlyOncePerBreak() {
         audio.beginCombat(mana);
-        for (int breaks : new int[]{0, 1, 1, 1, 2}) audio.tick(mana, false, 100, 100, breaks);
+        for (int breaks : new int[]{0, 1, 1, 1, 2}) frame(false, 100, breaks);
         assertEquals(List.of(GUARD_BREAK, GUARD_BREAK), heard);
+    }
+
+    @Test void requestsWaitForPresentationAndFlushOnlyOnce() {
+        audio.beginTick(100);
+        audio.guardRaised();
+        audio.burstLoaded();
+        assertTrue(heard.isEmpty());
+        audio.resolve();
+        audio.resolve();
+        assertEquals(List.of(GUARD_RAISE, BURST_LOAD), heard);
+    }
+
+    @Test void catchUpTicksResolveTogether() {
+        mana.drainAll();
+        audio.beginCombat(mana);
+        audio.beginTick(100);
+        mana.recover(5);
+        audio.tick(mana, false, 30, 100, 0);
+        audio.beginTick(101);
+        audio.burstReleased();
+        mana.recover(5);
+        audio.tick(mana, false, 15, 100, 0);
+        assertTrue(heard.isEmpty());
+        audio.resolve();
+        assertEquals(List.of(BURST_RELEASE, HEALTH_CRITICAL, MANA_FULL), heard);
+    }
+
+    @Test void planningDropsBothReadinessCuesButPreservesFinalTickFeedback() {
+        for (int charge : new int[]{5, 10}) {
+            mana.drainAll();
+            audio.beginCombat(mana);
+            audio.beginTick(++currentTick);
+            mana.recover(charge);
+            audio.tick(mana, false, 30, 100, 1);
+            audio.enterPlanning();
+            assertEquals(List.of(GUARD_BREAK, HEALTH_LOW), heard);
+            audio.resolve();
+            assertEquals(List.of(GUARD_BREAK, HEALTH_LOW), heard);
+        }
+    }
+
+    @Test void defeatImmediatelyReplacesPendingFeedback() {
+        audio.guardRaised();
+        audio.defeat();
+        assertEquals(List.of(DEFEAT), heard);
+        audio.resolve();
+        assertEquals(List.of(DEFEAT), heard);
+    }
+
+    @Test void victoryImmediatelyReplacesPendingFeedback() {
+        audio.burstReleased();
+        audio.victory(false);
+        assertEquals(List.of(VICTORY), heard);
+        audio.resolve();
+        assertEquals(List.of(VICTORY), heard);
+    }
+
+    @Test void victoryWithRewardsLeavesRoomForTheReveal() {
+        audio.burstReleased();
+        audio.victory(true);
+        audio.resolve();
+        assertTrue(heard.isEmpty());
     }
 }

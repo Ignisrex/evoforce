@@ -170,10 +170,10 @@ public class PlayState implements GameScreenState {
 
         if (checkBattleOver()) return;
 
-        handleSkillSelectOpen(frame);
-
+        // Capture the final tick's feedback before planning filters readiness cues.
         if (encounter.turns().inCombat()) {
             audio.tick(encounter);
+            handleSkillSelectOpen(frame);
         }
     }
 
@@ -196,6 +196,7 @@ public class PlayState implements GameScreenState {
             }
         }
         environment.update(delta);
+        audio.resolve();
     }
 
     /** The encounter reports the result; deciding what a result *means* for the
@@ -352,6 +353,7 @@ public class PlayState implements GameScreenState {
     private void handleSkillSelectOpen(InputFrame frame) {
         boolean open = frame.pressed(GameAction.MENU_OPEN) || frame.isHeld(GameAction.MENU_OPEN);
         if (open && encounter.tryBeginPlanning()) {
+            audio.enterPlanning();
             screen.setState(screen.skillSelectState);
         }
     }
