@@ -6,6 +6,16 @@ import com.silverignis.skills.SkillTargeting.*;
 /** A west-facing threat fixed at decision time. Never follows the player. */
 public record EnemyIntent(Skill skill, int col, int row, Pattern pattern) {
     static final int DURATION = 6;
+    private static final int STRIKE_LEAD_TICKS = 6;
+    public static final int STRIKE_CAST_TICK = 1 + STRIKE_LEAD_TICKS + DURATION;
+
+    int castTick() {
+        return pattern instanceof StrikeGeometry ? STRIKE_CAST_TICK : 1 + DURATION;
+    }
+
+    void emitWarning(int age, Sink sink) {
+        emit(pattern, age - (castTick() - DURATION - 1), sink);
+    }
 
     public interface Sink {
         void warn(int col, int row, float strength);

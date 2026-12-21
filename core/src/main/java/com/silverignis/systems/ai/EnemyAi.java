@@ -33,7 +33,7 @@ public final class EnemyAi {
     private final Combatant combatant;
 
     private EnemyIntent intent;
-    private int warningTicks;
+    private int intentAge;
     private float moveTimer;
     private float moveInterval;
     private float attackTimer;
@@ -47,8 +47,14 @@ public final class EnemyAi {
 
     public Combatant getCombatant() { return combatant; }
 
+    /** Includes the declaration tick before tile warnings. Negative means no committed Strike. */
+    public float strikeWarningProgress(float alpha) {
+        if (intent == null || !(intent.pattern() instanceof SkillTargeting.StrikeGeometry)) return -1f;
+        return (intentAge + alpha) / intent.castTick();
+    }
+
     public void collectWarning(EnemyIntent.Sink sink) {
-        if (intent != null) EnemyIntent.emit(intent.pattern(), warningTicks, sink);
+        if (intent != null) intent.emitWarning(intentAge, sink);
     }
 
     // Also checked after combat resolution so a hit on the last warning tick wins.
@@ -62,7 +68,7 @@ public final class EnemyAi {
     public void update(float delta, BattleState battle, MovementSystem movement, CombatSystem combat) {
         if (cancelIfInvalid() || !combatant.isAlive()) return;
         if (intent != null) {
-            if (++warningTicks > EnemyIntent.DURATION) {
+            if (++intentAge >= intent.castTick()) {
                 combat.tryCast(combatant, intent.skill(), intent.pattern());
                 resetAttack();
             }
@@ -94,7 +100,7 @@ public final class EnemyAi {
 
     private void resetAttack() {
         intent = null;
-        warningTicks = 0;
+        intentAge = 0;
         attackTimer = 0f;
         attackInterval = MathUtils.random(MIN_ATTACK_INTERVAL, MAX_ATTACK_INTERVAL);
     }

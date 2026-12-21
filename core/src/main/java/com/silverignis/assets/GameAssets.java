@@ -161,8 +161,17 @@ public final class GameAssets implements Disposable {
             .forEach(path -> mgr.load(path, Sound.class));
     }
 
+    private static final String STRIKE_WARNING = "ui/strike_warning.png";
+
+    public Texture strikeWarning() { return texture(STRIKE_WARNING); }
+
     public void queueLoad() {
         queueSounds();
+        TextureLoader.TextureParameter warning = new TextureLoader.TextureParameter();
+        warning.genMipMaps = true;
+        warning.minFilter = Texture.TextureFilter.MipMapLinearLinear;
+        warning.magFilter = Texture.TextureFilter.Linear;
+        mgr.load(STRIKE_WARNING, Texture.class, warning);
         for (StatusType type : StatusType.values()) {
             if (type != StatusType.FROZEN) mgr.load(statusPath(type), Texture.class);
         }

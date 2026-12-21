@@ -97,6 +97,47 @@ class BattleTurnsTest {
         assertTrue(growth.ready(vars, player, fang.getId()));
     }
 
+    @Test void strikeMarkLeadsTilesAndClearsOnInterruptionOrCast() throws ReflectiveOperationException {
+        var constructor = Skill.class.getDeclaredConstructor(Skill.Builder.class);
+        constructor.setAccessible(true);
+        // An asset-free visual lets the headless test reach the actual cast.
+        var strike = constructor.newInstance(Skill.builder().id("frost_trap").shape(Skill.Shape.STRIKE)
+            .element(Element.NONE).shapeConfig(new StrikeConfig(2, 1)).cooldownTurns(1));
+        var movement = new MovementSystem(battle.battleState(), new TriggerBus());
+        movement.forceGridTeleport(player, 2, 1);
+        enemy.getCaster().getDeck().add(strike);
+        var ai = new com.silverignis.systems.ai.EnemyAi(enemy);
+        var tiles = new ArrayList<Integer>();
+        assertTrue(ai.strikeWarningProgress(0f) < 0f);
+        ai.update(3f, battle.battleState(), movement, battle.combat());
+        assertEquals(0f, ai.strikeWarningProgress(0f));
+        ai.collectWarning((c, r, s) -> tiles.add(c));
+        assertTrue(tiles.isEmpty());
+        enemy.getActionController().stun(1);
+        assertTrue(ai.cancelIfInvalid());
+        assertTrue(ai.strikeWarningProgress(.5f) < 0f);
+        enemy.getActionController().advance();
+        ai.update(3f, battle.battleState(), movement, battle.combat());
+        for (int tick = 1; tick <= 12; tick++) {
+            ai.update(FixedStepClock.DT, battle.battleState(), movement, battle.combat());
+            assertNull(enemy.getActionController().current());
+            assertEquals((tick + .5f) / 13f, ai.strikeWarningProgress(.5f));
+            ai.collectWarning((c, r, s) -> tiles.add(c));
+            assertEquals(Math.max(0, tick - 6), tiles.size());
+        }
+        ai.update(FixedStepClock.DT, battle.battleState(), movement, battle.combat());
+        assertTrue(ai.strikeWarningProgress(0f) < 0f);
+        var action = enemy.getActionController().current();
+        assertNotNull(action);
+        for (int tick = 13; tick < 21; tick++) {
+            battle.combat().update(FixedStepClock.DT);
+            assertEquals(3, enemy.getCol());
+            assertEquals(com.silverignis.components.Action.Phase.STARTUP, action.phase());
+            enemy.getActionController().advance();
+        }
+        assertEquals(com.silverignis.components.Action.Phase.ACTIVE, action.phase());
+    }
+
     @Test void secondStrikeStaysAdjacentAndReturnsToOriginalHome() {
         var movement = new MovementSystem(battle.battleState(), new TriggerBus());
         movement.forceGridTeleport(player, 2, 1);

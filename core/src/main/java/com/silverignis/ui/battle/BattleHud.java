@@ -77,7 +77,7 @@ public final class BattleHud implements Disposable {
 
         this.hudStage = new Stage(game.viewport, game.batch);
         for (var enemy : encounter.enemies())
-            hudStage.addActor(new EnemyReadout(enemy, game.renderContext, assets, enemyHpFont, enemyCountFont));
+            hudStage.addActor(new EnemyReadout(enemy, encounter, game.renderContext, assets, enemyHpFont, enemyCountFont));
         hudStage.addActor(numbers);
         hudStage.addActor(basicAttackHud);
         hudStage.addActor(slotsHud);

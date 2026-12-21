@@ -10,9 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EnemyIntentTest {
     @Test void warningBeginsAfterDeclarationAndEndsBeforeCast() {
+        var intent = new EnemyIntent(null, 4, 1, new Landing(2, 1));
+        assertEquals(7, intent.castTick());
         List<Float> strengths = new ArrayList<>();
         for (int tick = 0; tick <= 7; tick++) {
-            EnemyIntent.emit(new Landing(2, 1), tick, (c, r, t) -> strengths.add(t));
+            intent.emitWarning(tick, (c, r, t) -> strengths.add(t));
             assertEquals(Math.min(tick, 6), strengths.size());
         }
         assertEquals(0.5f, strengths.getFirst());

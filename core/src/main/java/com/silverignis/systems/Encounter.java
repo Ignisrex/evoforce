@@ -235,6 +235,13 @@ public final class Encounter {
         combatSystem.collectCoveredTiles(sink);
     }
 
+    public float strikeWarningProgress(Enemy enemy, float alpha) {
+        for (EnemyAi ai : enemyAis) {
+            if (ai.getCombatant() == enemy) return ai.strikeWarningProgress(alpha);
+        }
+        return -1f;
+    }
+
     public void collectEnemyWarnings(EnemyIntent.Sink sink) {
         for (EnemyAi ai : enemyAis) ai.collectWarning(sink);
     }

@@ -8,11 +8,14 @@ import com.badlogic.gdx.utils.Align;
 import com.silverignis.assets.GameAssets;
 import com.silverignis.entities.Enemy;
 import com.silverignis.render.RenderContext;
+import com.silverignis.systems.Encounter;
 
 /** Screen-sized labels anchored to the projected idle box, independent of attack frame padding. */
 final class EnemyReadout extends Actor {
     private static final float ICON = .25f, STRIDE = .30f;
     private final Enemy enemy;
+    private final Encounter encounter;
+    private final StrikeWarningVisual warning;
     private final RenderContext context;
     private final GameAssets assets;
     private final BitmapFont hpFont, countFont;
@@ -20,8 +23,10 @@ final class EnemyReadout extends Actor {
     private final EnemyStatusRow row = new EnemyStatusRow();
     private final StringBuilder digits = new StringBuilder(6);
 
-    EnemyReadout(Enemy enemy, RenderContext context, GameAssets assets, BitmapFont hpFont, BitmapFont countFont) {
+    EnemyReadout(Enemy enemy, Encounter encounter, RenderContext context, GameAssets assets, BitmapFont hpFont, BitmapFont countFont) {
         this.enemy = enemy;
+        this.encounter = encounter;
+        this.warning = new StrikeWarningVisual(assets.strikeWarning());
         this.context = context;
         this.assets = assets;
         this.hpFont = hpFont;
@@ -40,7 +45,10 @@ final class EnemyReadout extends Actor {
             countFont.setColor(1f, 1f, 1f, alpha);
             var statuses = enemy.getStatusContainer();
             row.refresh(statuses);
-            float y = feet.y + context.panelWidth() * context.tileDepthScale(r) + .05f;
+            float size = context.panelWidth() * context.tileDepthScale(r);
+            float y = feet.y + size + .05f;
+            float progress = encounter.strikeWarningProgress(enemy, context.alpha);
+            if (progress >= 0f) warning.draw(batch, feet, size, y, progress, alpha);
             float x = feet.x - (row.count - 1) * STRIDE / 2f - (row.overflow > 0 ? .13f : 0f);
             for (int i = 0; i < row.count; i++, x += STRIDE) {
                 var type = row.visible[i];
