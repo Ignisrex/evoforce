@@ -8,6 +8,10 @@ The playable Java/libGDX game lives in `core/src/main/java/com/silverignis/`. St
 
 Read `SPEC.md` before changing gameplay or architecture. Update it when behavior, timing, or resource ownership changes. Check the implementation against the relevant design in `docs/`. Prefer the “as built” sections over earlier plans, especially for guard and parry.
 
+## Running TODO
+
+Use [docs/EvoForce_Combat_Todo.md](docs/EvoForce_Combat_Todo.md) for the running TODO, including tuning and playtest follow-ups. Keep the current review list brief. Deferred ideas are options to revisit, not approved work.
+
 ## Build and Run
 
 Run the Gradle wrapper from the repository root with the Java 25 toolchain. On Unix, substitute `./gradlew` for `.\gradlew.bat`.

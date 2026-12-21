@@ -1,4 +1,27 @@
-# EvoForce — Combat to-do after block and parry
+# EvoForce — Running TODO
+
+## Current review list
+
+**Next — player status indicators.** Make active effects and stack counts easy to read during combat. Check for clutter alongside sprite effects and the HUD.
+
+**Keep enemy indicators as they are.** More than three statuses rarely occur. Revisit icon cycling only if overflow becomes common.
+
+### Review after playtesting
+
+- Check combat pacing, hit flash, Strike recoil, skill balance and combo routes against feedback from the Windows build.
+- Investigate accidental reward claims and input handling across screen transitions.
+- Review [Strike home occupancy](#strike-home-occupancy) and [Electro Ball field interruption](#electro-ball-field-interruption).
+- Check whether Overheat, Surge and Cultivate are clear in battle. Reconsider poison target highlights and the alternate Stun visual.
+- Standardize typography in staging and across the game.
+
+### Longer-term ideas
+
+- Browse the hand in field view and preview targeting on the full battlefield.
+- Review burst capacity and balance, plus Advance Skill recipes, card fusion and cinematic execution.
+- Assess incentives to delay staging under player-controlled turns.
+- Expand traits and explore evolution.
+
+## Earlier combat notes — verify against SPEC.md before acting
 
 Collected from the design discussions for the combat update (steps 1 to 3). Nothing here is
 scheduled. Items are grouped by kind, and within a group roughly by how soon they are likely to
