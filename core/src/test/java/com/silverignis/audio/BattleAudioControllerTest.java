@@ -1,7 +1,22 @@
 package com.silverignis.audio;
 
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Array;
+import com.silverignis.animation.AnimSet;
+import com.silverignis.animation.FrameClip;
+import com.silverignis.components.Caster;
 import com.silverignis.components.ManaPool;
 import com.silverignis.components.ManaStats;
+import com.silverignis.components.Stats;
+import com.silverignis.components.Team;
+import com.silverignis.entities.Enemy;
+import com.silverignis.entities.Player;
+import com.silverignis.registry.Monster;
+import com.silverignis.systems.Encounter;
+import com.silverignis.systems.combat.DamageSystem;
+import com.silverignis.systems.combat.StatusType;
+import com.silverignis.systems.combat.event.DamageEvent;
+import com.silverignis.systems.combat.status.ShieldStatus;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -24,6 +39,32 @@ class BattleAudioControllerTest {
         audio.beginTick(++currentTick);
         audio.tick(mana, pending, hp, 100, breaks);
         audio.resolve();
+    }
+
+    @Test void hpLossQueuesOneCuePerTargetAndIgnoresAbsorbedHits() throws ReflectiveOperationException {
+        var stats = new Stats(1, 1, 100, 1, 1);
+        var idle = new AnimSet(new FrameClip(Array.with(new TextureRegion()), 7f, true));
+        var player = new Player(1, 1, Monster.BEASTKIN, idle, new Caster(Team.PLAYER), stats);
+        var enemy = new Enemy(6, 1, Monster.LICH, idle, stats);
+        var encounter = Encounter.create(player, List.of(enemy), new ManaStats(10, 1f), null);
+        audio.attach(encounter);
+        var field = Encounter.class.getDeclaredField("damageSystem");
+        field.setAccessible(true);
+        var damage = (DamageSystem) field.get(encounter);
+
+        audio.beginTick(1);
+        player.getStatusContainer().apply(new ShieldStatus());
+        assertFalse(damage.apply(new DamageEvent(enemy, player, 3, DamageEvent.Source.SKILL, null)));
+        damage.apply(new DamageEvent(player, enemy, 3, DamageEvent.Source.SKILL, null));
+        damage.apply(new DamageEvent(enemy, player, 3, DamageEvent.Source.SKILL, null));
+        assertTrue(heard.isEmpty());
+        audio.resolve();
+        assertEquals(List.of(ENEMY_DAMAGED, PLAYER_DAMAGED), heard);
+
+        audio.beginTick(2);
+        damage.apply(DamageEvent.fromStatus(enemy, 1, StatusType.BURN));
+        audio.resolve();
+        assertEquals(List.of(ENEMY_DAMAGED, PLAYER_DAMAGED, ENEMY_DAMAGED), heard);
     }
 
     @Test void readinessOnlyOncePerThresholdAndTurn() {

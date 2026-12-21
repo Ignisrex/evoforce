@@ -43,6 +43,14 @@ public final class BattleAudioController {
     public void attach(Encounter encounter) {
         this.player = encounter.player();
 
+        // Listen on the target side so status ticks count and ON_HIT_LAND never doubles a hit.
+        encounter.listen(Trigger.ON_DAMAGE_TAKEN, null, event -> {
+            DamageEvent damage = (DamageEvent) event.payload;
+            if (damage.resolved <= 0) return;
+            SoundCue cue = damage.target == player ? PLAYER_DAMAGED : ENEMY_DAMAGED;
+            request(cue, damage.source, damage.target);
+        });
+
         encounter.listen(Trigger.ON_BLOCK, player,
             event -> {
                 DamageEvent damage = (DamageEvent) event.payload;

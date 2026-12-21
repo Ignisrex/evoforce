@@ -18,10 +18,18 @@ public final class SoundBank {
         Map.entry(MANA_FULL, sound(GAMEPLAY, 0.76f, 1f, 300, MANA_CHIME)),
         Map.entry(HEALTH_LOW, sound(GAMEPLAY, 0.59f, 1f, 500, "audio/cues/health_low.ogg")),
         Map.entry(HEALTH_CRITICAL, sound(GAMEPLAY, 0.76f, 1f, 500, "audio/cues/health_critical.ogg")),
-        Map.entry(GUARD_RAISE, sound(COMBAT, 0.31f, 1f, 130, "audio/cues/guard_raise.ogg")),
-        Map.entry(GUARD_BLOCK, sound(COMBAT, 0.48f, 1f, 115, "audio/cues/guard_block_1.ogg", "audio/cues/guard_block_2.ogg")),
-        Map.entry(GUARD_PARRY, sound(COMBAT, 0.79f, 1f, 165, "audio/cues/guard_parry.ogg")),
-        Map.entry(GUARD_BREAK, sound(GAMEPLAY, 0.74f, 1f, 240, "audio/cues/guard_break.ogg")),
+        Map.entry(PLAYER_DAMAGED, sound(COMBAT, 0.25f, 1f, 65, 2,
+            "audio/combat/damage/player_soft_kick_01v4.wav", "audio/combat/damage/player_soft_kick_01v5.wav",
+            "audio/combat/damage/player_soft_kick_01v6.wav")),
+        Map.entry(ENEMY_DAMAGED, sound(COMBAT, 0.20f, 2f, 45, 2,
+            "audio/combat/damage/pew_punch_01.wav", "audio/combat/damage/pew_punch_02.wav",
+            "audio/combat/damage/pew_punch_03.wav", "audio/combat/damage/pew_punch_04.wav")),
+        Map.entry(GUARD_RAISE, sound(COMBAT, 0.30f, 1f, 130, "audio/combat/guard/raise.wav")),
+        Map.entry(GUARD_BLOCK, sound(COMBAT, 0.50f, 1f, 115,
+            "audio/combat/guard/block_01.wav", "audio/combat/guard/block_02.wav",
+            "audio/combat/guard/block_03.wav")),
+        Map.entry(GUARD_PARRY, sound(COMBAT, 0.28f, 0.96f, 165, "audio/combat/guard/parry.wav")),
+        Map.entry(GUARD_BREAK, sound(GAMEPLAY, 0.60f, 1f, 240, "audio/combat/guard/break.wav")),
         Map.entry(UI_NAVIGATE, sound(UI, 0.192f, 1f, 45, "audio/cues/ui_navigate_1.ogg", "audio/cues/ui_navigate_2.ogg")),
         Map.entry(UI_CONFIRM, sound(UI, 0.392f, 1f, 90, "audio/cues/ui_confirm.ogg")),
         Map.entry(UI_CANCEL, sound(UI, 0.312f, 1f, 85, "audio/cues/ui_cancel.ogg")),
@@ -46,7 +54,9 @@ public final class SoundBank {
         Map.entry(DEFEAT, sound(GAMEPLAY, 0.63f, 1f, 500, "audio/cues/defeat.ogg"))
     );
 
-    private static final Map<SoundCue, List<SoundCue>> LAYERS = Map.of(STAGE_NAVIGATE, List.of(STAGE_TAP));
+    private static final Map<SoundCue, List<SoundCue>> LAYERS = Map.of(
+        STAGE_NAVIGATE, List.of(STAGE_TAP)
+    );
 
     public static List<SoundCue> layers(SoundCue cue) {
         return LAYERS.getOrDefault(cue, List.of());

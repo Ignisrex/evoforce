@@ -129,6 +129,21 @@ class GameAudioTest {
         assertEquals(1, gains.size());
     }
 
+    @Test void simultaneousDamageUsesIndependentCooldownsAndKeepsRapidComboRhythm() {
+        audio.play(PLAYER_DAMAGED);
+        audio.play(ENEMY_DAMAGED);
+        audio.play(ENEMY_DAMAGED);
+        assertEquals(2, gains.size());
+        now = 45_000_000L;
+        audio.play(ENEMY_DAMAGED);
+        audio.play(PLAYER_DAMAGED);
+        assertEquals(3, gains.size());
+        now = 65_000_000L;
+        audio.play(PLAYER_DAMAGED);
+        assertEquals(4, gains.size());
+        assertTrue(stopped.isEmpty());
+    }
+
     @Test void everyCueHasSamples() {
         for (SoundCue cue : SoundCue.values()) assertFalse(SoundBank.get(cue).paths().isEmpty());
     }
@@ -190,6 +205,8 @@ class GameAudioTest {
         assertEquals(1, gains.size());
         now++;
         audio.play(GUARD_BLOCK);
+        audio.play(GUARD_PARRY);
+        assertEquals(SoundBank.get(GUARD_PARRY).volume(), gains.get(2));
         audio.play(GUARD_PARRY);
         assertEquals(3, gains.size());
         assertEquals(List.of(1L, 2L), stopped);

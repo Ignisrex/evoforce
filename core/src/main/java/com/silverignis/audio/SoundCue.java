@@ -10,6 +10,9 @@ public enum SoundCue {
     HEALTH_LOW,
     HEALTH_CRITICAL,
 
+    PLAYER_DAMAGED,
+    ENEMY_DAMAGED,
+
     // Guard
     GUARD_RAISE,
     GUARD_BLOCK,
