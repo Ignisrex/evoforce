@@ -12,6 +12,11 @@ public enum SoundCue {
 
     PLAYER_DAMAGED,
     ENEMY_DAMAGED,
+    PLAYER_DOT,
+    ENEMY_DOT,
+    ENEMY_DEATH,
+    STRIKE_WARNING,
+    COMBAT_RESUME,
 
     // Guard
     GUARD_RAISE,
@@ -29,6 +34,8 @@ public enum SoundCue {
     STAGE_OPEN,
     STAGE_NAVIGATE,
     STAGE_TAP,
+    HAND_NAVIGATE,
+    CARD_SLIDE,
     STAGE_SELECT,
     STAGE_REMOVE,
     STAGE_CONFIRM,

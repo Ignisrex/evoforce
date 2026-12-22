@@ -15,8 +15,7 @@ public final class GameAudio implements AudioService {
     private final AudioSettings settings;
     private final Random random = new Random();
     private final LongSupplier clock;
-    private final List<String> rewardOrder = new ArrayList<>();
-    private String lastReward;
+    private final EnumMap<SoundCue, ShuffleBag> bags = new EnumMap<>(SoundCue.class);
     private final EnumMap<SoundCue, ArrayDeque<Voice>> voices = new EnumMap<>(SoundCue.class);
 
     public GameAudio(GameAssets assets, AudioSettings settings) {
@@ -62,7 +61,8 @@ public final class GameAudio implements AudioService {
         if (gain <= 0f) return false;
 
         long now = clock.getAsLong();
-        if (recent(cue, now, definition.intervalMs())) return false;
+        SoundCue group = SoundBank.voiceGroup(cue);
+        if (recent(group, now, definition.intervalMs())) return false;
 
         // Leave room for critical feedback during fast menu transitions and guard impacts.
         if (definition.bus() != AudioBus.GAMEPLAY &&
@@ -77,12 +77,14 @@ public final class GameAudio implements AudioService {
         if (cue == SoundCue.MANA_FULL) stop(SoundCue.MANA_READY);
 
         var paths = definition.paths();
-        String path = cue == SoundCue.REWARD_REVEAL
-            ? nextReward(paths) : paths.get(random.nextInt(paths.size()));
+        String path = switch (cue) {
+            case REWARD_REVEAL, CARD_SLIDE -> bags.computeIfAbsent(cue, key -> new ShuffleBag()).next(paths);
+            default -> paths.get(random.nextInt(paths.size()));
+        };
         Sound sound = lookup.apply(path);
 
         ArrayDeque<Voice> queue = voices.computeIfAbsent(
-            cue,
+            group,
             key -> new ArrayDeque<>()
         );
 
@@ -99,17 +101,23 @@ public final class GameAudio implements AudioService {
         return true;
     }
 
-    private String nextReward(List<String> paths) {
-        if (rewardOrder.isEmpty()) {
-            rewardOrder.addAll(paths);
-            Collections.shuffle(rewardOrder, random);
-            int last = rewardOrder.size() - 1;
-            if (last > 0 && rewardOrder.getLast().equals(lastReward)) {
-                Collections.swap(rewardOrder, last, random.nextInt(last));
+    /** Each cue has its own cycle so hand movement cannot consume a reward variation. */
+    private final class ShuffleBag {
+        private final List<String> remaining = new ArrayList<>();
+        private String previous;
+
+        String next(List<String> paths) {
+            if (remaining.isEmpty()) {
+                remaining.addAll(paths);
+                Collections.shuffle(remaining, random);
+                int last = remaining.size() - 1;
+                if (last > 0 && remaining.getLast().equals(previous)) {
+                    Collections.swap(remaining, last, random.nextInt(last));
+                }
             }
+            previous = remaining.removeLast();
+            return previous;
         }
-        lastReward = rewardOrder.removeLast();
-        return lastReward;
     }
 
     private boolean recent(SoundCue cue, long now, int ms) {

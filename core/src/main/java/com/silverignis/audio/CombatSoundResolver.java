@@ -18,7 +18,20 @@ final class CombatSoundResolver {
     void resolve(Consumer<CombatSoundRequest> submit) {
         if (pending.isEmpty()) return;
 
+        boolean deathPresented = false;
+        boolean strikePresented = false;
         for (CombatSoundRequest request : pending) {
+            switch (request.cue()) {
+                case ENEMY_DEATH -> {
+                    if (deathPresented) continue;
+                    deathPresented = true;
+                }
+                case STRIKE_WARNING -> {
+                    if (strikePresented) continue;
+                    strikePresented = true;
+                }
+                default -> { }
+            }
             if (shouldSuppress(request)) continue;
 
             submit.accept(request);

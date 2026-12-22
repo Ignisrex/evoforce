@@ -10,6 +10,7 @@ public final class SoundBank {
     private SoundBank() {}
 
     private static final String MANA_CHIME = "audio/cues/mana_full.ogg";
+    private static final String CURSOR = "audio/cues/stage_navigate.ogg";
     private static final float MINOR_THIRD_DOWN = 0.8408964f;
 
     // Bus, linear gain, pitch, minimum interval in milliseconds, optional voice limit, sample variations.
@@ -24,6 +25,11 @@ public final class SoundBank {
         Map.entry(ENEMY_DAMAGED, sound(COMBAT, 0.20f, 2f, 45, 2,
             "audio/combat/damage/pew_punch_01.wav", "audio/combat/damage/pew_punch_02.wav",
             "audio/combat/damage/pew_punch_03.wav", "audio/combat/damage/pew_punch_04.wav")),
+        Map.entry(PLAYER_DOT, sound(COMBAT, 0.16f, 1f, 140, "audio/combat/player_tick.wav")),
+        Map.entry(ENEMY_DOT, sound(COMBAT, 0.12f, 1f, 140, "audio/combat/enemy_tick.wav")),
+        Map.entry(ENEMY_DEATH, sound(COMBAT, 0.32f, 1f, 150, 2, "audio/combat/enemy_death.wav")),
+        Map.entry(STRIKE_WARNING, sound(GAMEPLAY, 0.29f, 1f, 120, "audio/combat/strike_warning.wav")),
+        Map.entry(COMBAT_RESUME, sound(COMBAT, 0.23f, 1f, 150, "audio/combat/resume.wav")),
         Map.entry(GUARD_RAISE, sound(COMBAT, 0.30f, 1f, 130, "audio/combat/guard/raise.wav")),
         Map.entry(GUARD_BLOCK, sound(COMBAT, 0.50f, 1f, 115,
             "audio/combat/guard/block_01.wav", "audio/combat/guard/block_02.wav",
@@ -35,7 +41,10 @@ public final class SoundBank {
         Map.entry(UI_CANCEL, sound(UI, 0.312f, 1f, 85, "audio/cues/ui_cancel.ogg")),
         Map.entry(UI_REJECT, sound(UI, 0.44f, 1f, 150, "audio/cues/ui_reject.ogg")),
         Map.entry(STAGE_OPEN, sound(UI, 0.43f, 1f, 120, "audio/cues/stage_open.ogg")),
-        Map.entry(STAGE_NAVIGATE, sound(UI, 0.176f, 1f, 45, "audio/cues/stage_navigate.ogg")),
+        Map.entry(STAGE_NAVIGATE, sound(UI, 0.176f, 1f, 45, CURSOR)),
+        Map.entry(HAND_NAVIGATE, sound(UI, 0.14f, 1f, 45, CURSOR)),
+        Map.entry(CARD_SLIDE, sound(UI, 0.14f, 1f, 0, 2,
+            "audio/cues/card_1.wav", "audio/cues/card_2.wav", "audio/cues/card_3.wav")),
         Map.entry(STAGE_TAP, sound(UI, 0.104f, 1f, 0, "audio/cues/stage_tap.ogg")),
         Map.entry(STAGE_SELECT, sound(UI, 0.44f, 1f, 55, "audio/cues/stage_select.ogg")),
         Map.entry(STAGE_REMOVE, sound(UI, 0.42f, 1f, 55, "audio/cues/stage_remove.ogg")),
@@ -55,8 +64,14 @@ public final class SoundBank {
     );
 
     private static final Map<SoundCue, List<SoundCue>> LAYERS = Map.of(
-        STAGE_NAVIGATE, List.of(STAGE_TAP)
+        STAGE_NAVIGATE, List.of(STAGE_TAP),
+        HAND_NAVIGATE, List.of(CARD_SLIDE)
     );
+
+    /** Changing focus zones changes the texture, but the cursor still has one voice and one clock. */
+    static SoundCue voiceGroup(SoundCue cue) {
+        return cue == HAND_NAVIGATE ? STAGE_NAVIGATE : cue;
+    }
 
     public static List<SoundCue> layers(SoundCue cue) {
         return LAYERS.getOrDefault(cue, List.of());

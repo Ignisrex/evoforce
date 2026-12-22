@@ -118,7 +118,7 @@ overrides its defaults. That was the original point of the baseline design.
    are all invisible, and a stunned target is unreadable once its flash fades.
 2. **Shield colour variants.** The concept sheet shows Arcane, Aether and Nature; step 3 builds
    the default only.
-3. **Sound.** No hit, block or parry sounds exist.
+3. **Sound.** Hit, guard, parry, periodic damage and enemy death cues are implemented. See [listening checks](EvoForce_Sound_Design.md#listening-checks) for the remaining mix review.
 4. **Lob as its own shape.** It is `Shape.PROJECTILE` with a lob config. Promote it to
    `Shape.LOB` only if it needs more than its own numbers.
 

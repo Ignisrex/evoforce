@@ -49,6 +49,35 @@ class GameAudioTest {
         }
     }
 
+    @Test void crossingHandBoundarySharesTheNavigationClockAndBeepVoice() {
+        audio.play(HAND_NAVIGATE);
+        audio.play(STAGE_NAVIGATE);
+        assertEquals(2, gains.size());
+        now = 45_000_000L;
+        audio.play(STAGE_NAVIGATE);
+        audio.play(HAND_NAVIGATE);
+        assertEquals(4, gains.size());
+        assertEquals(List.of(1L), stopped);
+    }
+
+    @Test void handFocusShufflesCardFrictionAndHonorsCursorInterval() {
+        List<String> slides = new ArrayList<>();
+        var variants = SoundBank.get(CARD_SLIDE).paths();
+        var player = new GameAudio(path -> {
+            if (variants.contains(path)) slides.add(path);
+            return sound;
+        }, settings, () -> now);
+        for (int i = 0; i < 9; i++) {
+            player.play(HAND_NAVIGATE);
+            player.play(HAND_NAVIGATE);
+            now += 45_000_000;
+        }
+        assertEquals(9, slides.size());
+        assertEquals(18, gains.size());
+        for (int i = 1; i < slides.size(); i++) assertNotEquals(slides.get(i - 1), slides.get(i));
+        assertTrue(slides.subList(0, 3).containsAll(variants));
+    }
+
     @Test void failedPrimarySkipsLayersAndAllowsImmediateRetry() {
         List<String> requested = new ArrayList<>();
         var player = new GameAudio(path -> {
