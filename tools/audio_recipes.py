@@ -27,6 +27,10 @@ class Clip:
 
 # Rebuild from pack originals, never from an already processed runtime clip.
 CLIPS = [
+    Clip("MAGAngl_Magic Buff Instant Item Heal Bubbly Light Pop Appear Positive Shimmer 02_ESM_AG",
+         "enemy_death", trim=.032, duration=.380, attack=.004, fade_from=.245),
+    Clip("WHSH_Movement Blink Quick Bright Swish Airy Whispy Dash Flicker Short 01_ESM_AG",
+         "strike_warning", trim=.044, duration=.162, attack=.005, fade_from=.085),
     Clip("AEC_Combat_ClawCombo_P1_Whoosh02", "guard/raise"),
     Clip("AEC_CombatEpic_PunchCombo01_P4_EpicMirrorBreak", "guard/break"),
     *(Clip(f"AEC_Combat_Block_1v{i}", f"guard/block_0{i}") for i in range(1, 4)),
@@ -67,25 +71,11 @@ def air(t, low, high, seed):
     return x / np.std(x)
 
 
-def defeat_enemy():
-    # Dissolving air behind a rising D major third. Leave the first instant for hit confirmation.
-    t = clock(.42)
-    mist = air(t, 1150, 4300, 71) * np.exp(-t / .12)
-    chord = note(t, .024, 555, 587.33, .076) + .84 * note(t, .087, 710, 739.99, .115)
-    return (.29 * mist + chord) * envelope(t, .016, .15)
-
-
 def periodic(player):
     t = clock(.110)
     # Downward motion signals loss. A lighter higher pulse marks damage dealt.
     tone = note(t, 0, 370, 196, .042) if player else note(t, 0, 440, 554, .034)
     return (tone + .11 * air(t, 850, 2600, 23)) * envelope(t, .005, .055)
-
-
-def strike():
-    # Two short descending calls within the 13-tick Strike lead.
-    t = clock(.14)
-    return (note(t, 0, 985, 880, .034) + .84 * note(t, .057, 778, 659, .031)) * envelope(t, .003, .045)
 
 
 def resume():
@@ -150,10 +140,8 @@ def render_packs(packs, output):
 
 
 def render(output):
-    write_cue(output / "combat/enemy_death.wav", defeat_enemy(), .76)
     write_cue(output / "combat/player_tick.wav", periodic(True), .60)
     write_cue(output / "combat/enemy_tick.wav", periodic(False), .55)
-    write_cue(output / "combat/strike_warning.wav", strike(), .64)
     write_cue(output / "combat/resume.wav", resume(), .64)
     for i in range(3):
         write_cue(output / f"cues/card_{i+1}.wav", card(i), .75)

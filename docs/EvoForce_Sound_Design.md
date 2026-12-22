@@ -17,7 +17,7 @@ volume buses remain gameplay, combat, UI and music.
 | Arcane | Air and clean, moving tones | Cleansing parry, shared mana chime |
 | Tactical | Close, precise, tactile | Stylish cursor, Fantasy tap, hand slides |
 | Reward | Upward motion and a sense of resolution | Pew Punch, enemy release, quest reveal |
-| Danger | Distinct downward gestures, clear rhythm | Strike warning, health alerts, guard break |
+| Danger | Short air sweeps, downward gestures, clear rhythm | Strike warning, health alerts, guard break |
 
 ## Attention and repetition
 
@@ -42,15 +42,15 @@ volume buses remain gameplay, combat, UI and music.
 | Hand index changes | Quieter Stylish cursor and three shuffled 66 ms synthesized card slides | A dry edge and soft friction suggest a card passing under the thumb |
 | Other staging moves | Existing Stylish cursor and Fantasy tap | Keep orientation when crossing zones |
 | Direct enemy hit | Epic Pew Combo 01–04 at double pitch | One family of short reward attacks. Take 04 loses 216 ms of source lead-in |
-| Enemy death | Existing damage cue plus 420 ms of filtered air and a rising D5–F♯5 third | A magical release during the fade. An ordinary group kill earns one accent |
+| Enemy death | Existing damage cue plus 380 ms of Positive Shimmer 02 | A magical release during the fade. An ordinary group kill earns one accent |
 | Direct player damage | Epic Soft Kick 01v4–v6 | Short physical consequence |
 | Burn or poison | 110 ms pulses. Player falls toward G3, enemy rises toward C♯5 | Convey direction without replaying a full hit each second |
-| Strike mark appears | 140 ms descending pair on gameplay bus | Calls attention to a committed Strike. The mark identifies the attacker |
+| Strike mark appears | 162 ms Dash Flicker Short 01 on gameplay bus | Calls attention to a committed Strike. The mark identifies the attacker |
 | Combat starts or resumes | 150 ms airy lift from D4 toward A4 | Close the planning gesture when the overlay has finished hiding |
 
-The new air, tones and card textures are original procedural sounds. The kill
-accent starts with air and delays the pitched component 24 ms to leave the
-attack audible. Harmonic relationships are creative starting points. Keep the
+The kill and Strike cues use trimmed Anime Game recordings. The Strike
+swish suggests motion while the marker identifies the attacker. Give the hand
+slide more presence than the pitched cursor when browsing. Harmonic relationships are creative starting points. Keep the
 half/full mana relationship intact. Avoid imposing a key on every impact.
 
 Player death already goes straight to defeat and clears pending feedback.
@@ -85,8 +85,8 @@ Centroid is in Hz. Bass and high columns show energy fractions below 250 Hz and
 at or above 3 kHz. Peak and whole-file RMS are in dBFS. Use these to shortlist
 recordings and compare them in context. Silence lowers whole-file RMS.
 
-Recipes render eight original cues to `build/audio-recipes`. The optional
-`--combat` adds the 13 pack-based guard and damage clips using both Anime
+Recipes render six original cues to `build/audio-recipes`. The optional
+`--combat` adds the 15 pack-based combat clips using both Anime
 libraries. Edit the recipes before rebuilding. Compare output against the
 runtime files and promote only intended changes. `--output assets/audio`
 overwrites the corresponding live assets. Do not commit source packs or the index.

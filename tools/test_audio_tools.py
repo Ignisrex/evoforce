@@ -51,7 +51,7 @@ class AudioToolsTest(unittest.TestCase):
     def test_synthetic_recipes_repeat_and_leave_headroom(self):
         render(self.root)
         files = {p: p.read_bytes() for p in self.root.rglob("*.wav")}
-        self.assertEqual(len(files), 8)
+        self.assertEqual(len(files), 6)
         render(self.root)
         for path, data in files.items():
             self.assertEqual(path.read_bytes(), data)
