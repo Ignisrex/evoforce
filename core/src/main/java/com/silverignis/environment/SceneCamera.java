@@ -1,6 +1,5 @@
 package com.silverignis.environment;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
@@ -23,7 +22,7 @@ public class SceneCamera {
 
     public SceneCamera(Viewport viewport) {
         this.viewport = viewport;
-        cam = new PerspectiveCamera(CAM_FOV, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        cam = new PerspectiveCamera(CAM_FOV, viewport.getWorldWidth(), viewport.getWorldHeight());
         cam.position.set(CAM_X, CAM_Y, CAM_Z);
         cam.lookAt(LOOK_X, LOOK_Y, LOOK_Z);
         cam.near = 0.1f;
@@ -42,10 +41,9 @@ public class SceneCamera {
     /** Project a cave-floor point (world X, Z; y=0) to viewport world coords. */
     public Vector2 project(float worldX, float worldZ, Vector2 out) {
         tmp.set(worldX, 0f, worldZ);
-        cam.project(tmp);
-        float wx = (tmp.x - viewport.getScreenX()) / viewport.getScreenWidth()  * viewport.getWorldWidth();
-        float wy = (tmp.y - viewport.getScreenY()) / viewport.getScreenHeight() * viewport.getWorldHeight();
-        return out.set(wx, wy);
+        // Sprites and cave share the same offscreen target. Screen bars enter only at presentation.
+        cam.project(tmp, 0, 0, viewport.getWorldWidth(), viewport.getWorldHeight());
+        return out.set(tmp.x, tmp.y);
     }
 
     public Vector2 project(float worldX, float worldZ) {
