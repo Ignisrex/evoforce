@@ -5,7 +5,7 @@ import com.silverignis.settings.SettingsSession;
 
 import java.util.List;
 
-public record SettingsTab(String title, String section, List<Row> rows) {
+public record SettingsTab(String title, SettingsStyle.Icon icon, String section, List<Row> rows) {
     public interface Row {
         String description();
         Actor actor();

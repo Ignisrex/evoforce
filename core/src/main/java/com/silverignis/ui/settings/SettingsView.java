@@ -44,7 +44,7 @@ public final class SettingsView extends Group {
         addActor(scroll);
         for (int i = 0; i < tabs.size(); i++) {
             int index = i;
-            addActor(button(90 + i * 260, 754, 254, () -> showTab(index)));
+            addActor(button(140 + i * 260, 754, 254, () -> showTab(index)));
             var rows = tabs.get(i).rows();
             for (int j = 0; j < rows.size(); j++) {
                 var row = rows.get(j);
@@ -163,28 +163,25 @@ public final class SettingsView extends Group {
     }
 
     @Override public void draw(Batch batch, float alpha) {
-        style.box(batch, INK, 0, 0, 1600, 900);
-        style.diamond(batch, GOLD, 105, 855, 11);
-        style.text(batch, style.title, TEXT, "SETTINGS", 135, 856, 0);
-        style.text(batch, style.small, MUTED, gamepad ? "[LB / RB] Tabs" : "[Q / E] Tabs", 1260, 785, 250);
-        style.box(batch, EDGE, 90, 170, 1420, 586);
-        style.box(batch, PANEL, 92, 172, 1416, 582);
+        style.backdrop(batch);
+        style.icon(batch, Icon.LEVELS, ACCENT, 111, 855, 56);
+        style.text(batch, style.title, TEXT, "Settings", 162, 855, 0);
+        style.key(batch, gamepad ? "LB" : "Q", 78, 783, 52, TEXT);
         for (int i = 0; i < tabs.size(); i++) {
-            int x = 90 + i * 260;
-            style.box(batch, i == tab ? EDGE : LINE, x, 756, 254, 58);
-            style.box(batch, i == tab ? PANEL : INK, x + 2, i == tab ? 752 : 756, 250, i == tab ? 60 : 56);
-            style.text(batch, style.small, i == tab ? GOLD : MUTED, tabs.get(i).title(), x, 785, 254);
+            style.tab(batch, 140 + i * 260, tabs.get(i), i == tab);
         }
-        style.text(batch, style.small, GOLD, tabs.get(tab).section(), 152, 715, 0);
-        style.box(batch, LINE, 290, 714, 1154, 2);
-        style.box(batch, LINE, 152, 276, 1292, 2);
-        style.diamond(batch, TEAL, 166, 224, 6);
-        style.text(batch, style.body, MUTED, rows().get(selection[tab]).description(), 196, 224, 0);
-        style.text(batch, style.small, TEXT, gamepad ? "[B] Back" : "[ESC] Back", 90, 97, 205);
-        style.text(batch, style.small, TEXT, (gamepad ? "[Y]" : "[R]") + " Restore Defaults", 332, 97, 344);
-        style.box(batch, session.dirty() ? TEAL : LINE, 1170, 65, 340, 64);
-        style.text(batch, style.small, session.dirty() ? INK : MUTED,
-            (gamepad ? "[A]" : "[ENTER]") + " Apply Changes", 1170, 97, 340);
+        style.key(batch, gamepad ? "RB" : "E", 150 + tabs.size() * 260, 783, 52, TEXT);
+        style.text(batch, style.small, ACCENT, tabs.get(tab).section(), 152, 715, 0);
+        style.box(batch, LINE, 260, 714, 1184, 1);
+        style.box(batch, EDGE, 152, 276, 1292, 1);
+        style.text(batch, style.caption, TEXT, rows().get(selection[tab]).description(), 152, 224, 0);
+        style.key(batch, gamepad ? "B" : "Esc", 92, 91, 62, TEXT);
+        style.text(batch, style.caption, TEXT, "Back", 170, 91, 0);
+        style.key(batch, gamepad ? "Y" : "R", 356, 91, 44, TEXT);
+        style.text(batch, style.caption, TEXT, "Restore Defaults", 417, 91, 0);
+        var applyColor = session.dirty() ? ACCENT : MUTED;
+        style.key(batch, gamepad ? "A" : "Enter", 1210, 91, gamepad ? 48 : 86, applyColor);
+        style.text(batch, style.caption, applyColor, "Apply Changes", gamepad ? 1274 : 1312, 91, 0);
         super.draw(batch, alpha);
     }
 
@@ -226,8 +223,8 @@ public final class SettingsView extends Group {
             style.box(batch, PANEL, 392, 312, 816, 276);
             style.text(batch, style.body, TEXT, title, 390, 505, 820);
             for (int i = 0; i < choices.length; i++) {
-                style.box(batch, i == selected ? GOLD : LINE, left(i), 362, 220, 64);
-                style.text(batch, style.small, i == selected ? INK : TEXT, choices[i], left(i), 394, 220);
+                if (i == selected) style.highlight(batch, left(i), 394, 220, 72, 1);
+                style.text(batch, style.caption, i == selected ? ACCENT : TEXT, choices[i], left(i), 394, 220);
             }
             super.draw(batch, alpha);
         }

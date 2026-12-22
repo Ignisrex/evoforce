@@ -13,9 +13,9 @@ final class SettingsChoice<T> extends SettingsRow<T> {
     private final List<T> values;
     private final Function<T, String> format;
 
-    SettingsChoice(SettingsStyle style, String label, String description, List<T> values, T defaultValue,
+    SettingsChoice(SettingsStyle style, SettingsStyle.Icon icon, String label, String description, List<T> values, T defaultValue,
                    Function<T, String> format, Supplier<T> read, Consumer<T> write) {
-        super(style, label, description, defaultValue, read, write);
+        super(style, icon, label, description, defaultValue, read, write);
         this.values = List.copyOf(values);
         this.format = format;
         addListener(new ClickListener() {

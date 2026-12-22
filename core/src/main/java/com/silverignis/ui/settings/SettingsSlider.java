@@ -12,9 +12,9 @@ import static com.silverignis.ui.settings.SettingsStyle.*;
 final class SettingsSlider extends SettingsRow<Float> {
     private final Runnable preview;
 
-    SettingsSlider(SettingsStyle style, String label, String description,
+    SettingsSlider(SettingsStyle style, SettingsStyle.Icon icon, String label, String description,
                    Supplier<Float> read, Consumer<Float> write, Runnable preview) {
-        super(style, label, description, 1f, read, write);
+        super(style, icon, label, description, 1f, read, write);
         this.preview = preview;
         addListener(new InputListener() {
             @Override public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
@@ -52,9 +52,10 @@ final class SettingsSlider extends SettingsRow<Float> {
         float value = read.get();
         float fill = value * (END - START);
         style.box(batch, LINE, x + START, y - 4, END - START, 8);
+        batch.draw(style.glow, x + START, y - 16, fill, 32);
         style.box(batch, TEAL, x + START, y - 4, fill, 8);
-        style.diamond(batch, INK, x + START + fill, y, 13);
-        style.diamond(batch, focused ? GOLD : TEAL, x + START + fill, y, 10);
-        style.text(batch, style.small, TEXT, Math.round(value * 100) + "%", x + END + 90, y, 100);
+        style.box(batch, ACCENT, x + START, y + 2, fill, 2);
+        batch.draw(style.handle, x + START + fill - 8, y - 16);
+        style.text(batch, style.body, TEXT, Math.round(value * 100) + "%", x + END + 90, y, 100);
     }
 }

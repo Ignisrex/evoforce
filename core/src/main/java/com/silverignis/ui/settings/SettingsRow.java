@@ -14,13 +14,16 @@ abstract class SettingsRow<T> extends Actor implements SettingsTab.Row {
     final SettingsStyle style;
     final Supplier<T> read;
     final Consumer<T> write;
+    private final Icon icon;
+    private float brightness;
     boolean focused;
     private final String label, description;
     private final T defaultValue;
 
-    SettingsRow(SettingsStyle style, String label, String description, T defaultValue,
+    SettingsRow(SettingsStyle style, SettingsStyle.Icon icon, String label, String description, T defaultValue,
                 Supplier<T> read, Consumer<T> write) {
         this.style = style;
+        this.icon = icon;
         this.label = label;
         this.description = description;
         this.defaultValue = defaultValue;
@@ -34,16 +37,19 @@ abstract class SettingsRow<T> extends Actor implements SettingsTab.Row {
     @Override public void focus(boolean selected) { focused = selected; }
     @Override public void reset() { write.accept(defaultValue); }
 
+    @Override public void act(float delta) {
+        super.act(delta);
+        brightness = Math.clamp(brightness + (focused ? 1 : -1) * delta * 10, 0f, 1f);
+    }
+
     @Override public void draw(Batch batch, float alpha) {
         float x = getX(), y = getY() + getHeight()/2;
-        if (focused) {
-            style.box(batch, SELECT, x, y - 40, getWidth(), 80);
-            style.box(batch, TEAL, x, y - 40, 4, 80);
-            style.diamond(batch, GOLD, x + 30, y, 6);
-        }
-        style.text(batch, style.body, focused ? GOLD : TEXT, label, x + 58, y, 0);
-        style.text(batch, style.body, MUTED, "<", x + START - 70, y, 40);
-        style.text(batch, style.body, MUTED, ">", x + END + 30, y, 40);
+        if (brightness > 0) style.highlight(batch, x, y, getWidth(), ROW_HEIGHT, brightness);
+        if (focused) style.icon(batch, Icon.FOCUS, ACCENT, x + 26, y, 33);
+        style.icon(batch, icon, focused ? ACCENT : TEXT, x + 72, y, 41);
+        style.text(batch, style.body, TEXT, label, x + 110, y, 0);
+        style.icon(batch, Icon.LEFT, TEXT, x + START - 50, y, 34);
+        style.icon(batch, Icon.RIGHT, TEXT, x + END + 50, y, 34);
         drawValue(batch, x, y);
     }
 
