@@ -65,7 +65,7 @@ public final class SettingsView extends Group {
         }
         addActor(button(90, 65, 205, this::back));
         addActor(button(332, 65, 344, this::defaults));
-        addActor(button(1170, 65, 340, session::apply));
+        addActor(button(1170, 65, 340, this::apply));
         showTab(0);
     }
 
@@ -107,11 +107,17 @@ public final class SettingsView extends Group {
         }
     }
 
+    private boolean apply() {
+        if (session.apply()) return true;
+        prompt("Window mode unavailable", new String[]{"OK"}, choice -> {});
+        return false;
+    }
+
     private void back() {
         if (!session.dirty()) close.run();
         else prompt("Unsaved changes", new String[]{"Save", "Discard", "Cancel"}, choice -> {
-            if (choice == 0) session.apply();
-            else session.discard();
+            if (choice == 0 && !apply()) return;
+            if (choice == 1) session.discard();
             close.run();
         });
     }
@@ -142,7 +148,7 @@ public final class SettingsView extends Group {
         }
         if (cancel) back();
         else if (frame.pressed(gamepad ? SKILL_Y : EXECUTE_BURST)) defaults();
-        else if (frame.pressed(SKILL_SELECT_CONFIRM)) session.apply();
+        else if (frame.pressed(SKILL_SELECT_CONFIRM)) apply();
         else if (frame.pressed(MOVE_UP) || Gdx.input.isKeyJustPressed(Keys.UP)) select(selection[tab] - 1, true);
         else if (frame.pressed(MOVE_DOWN) || Gdx.input.isKeyJustPressed(Keys.DOWN)) select(selection[tab] + 1, true);
         else if (frame.pressed(gamepad ? GUARD : MENU_OPEN)) showTab(tab - 1);
@@ -151,7 +157,8 @@ public final class SettingsView extends Group {
             int steps = navigation.adjustment(left, right,
                 frame.isHeld(MOVE_LEFT) || Gdx.input.isKeyPressed(Keys.LEFT),
                 frame.isHeld(MOVE_RIGHT) || Gdx.input.isKeyPressed(Keys.RIGHT), delta);
-            if (steps != 0) rows().get(selection[tab]).adjust(steps);
+            var row = rows().get(selection[tab]);
+            if (steps != 0 && (left || right || row.repeats())) row.adjust(steps);
         }
     }
 
@@ -159,6 +166,7 @@ public final class SettingsView extends Group {
         style.box(batch, INK, 0, 0, 1600, 900);
         style.diamond(batch, GOLD, 105, 855, 11);
         style.text(batch, style.title, TEXT, "SETTINGS", 135, 856, 0);
+        style.text(batch, style.small, MUTED, gamepad ? "[LB / RB] Tabs" : "[Q / E] Tabs", 1260, 785, 250);
         style.box(batch, EDGE, 90, 170, 1420, 586);
         style.box(batch, PANEL, 92, 172, 1416, 582);
         for (int i = 0; i < tabs.size(); i++) {

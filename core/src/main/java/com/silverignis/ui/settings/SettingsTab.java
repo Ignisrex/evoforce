@@ -11,6 +11,7 @@ public record SettingsTab(String title, String section, List<Row> rows) {
         Actor actor();
         void focus(boolean selected);
         void adjust(int steps);
+        default boolean repeats() { return false; }
         void reset();
         void bind(SettingsSession session);
     }

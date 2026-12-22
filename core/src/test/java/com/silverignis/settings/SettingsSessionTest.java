@@ -12,7 +12,10 @@ class SettingsSessionTest {
     @Test void discardRestoresExactValuesFromLatestApply() {
         var audio = new AudioSettings();
         var saves = new AtomicInteger();
-        var session = new SettingsSession(saves::incrementAndGet);
+        var session = new SettingsSession(() -> {
+            saves.incrementAndGet();
+            return true;
+        });
         session.track(audio::masterVolume, audio::setMasterVolume);
         session.track(() -> audio.volume(AudioBus.UI), v -> audio.setVolume(AudioBus.UI, v));
         session.apply();
@@ -29,6 +32,17 @@ class SettingsSessionTest {
         assertEquals(0f, audio.volume(AudioBus.UI));
         assertFalse(session.dirty());
         assertEquals(1, saves.get());
+    }
+
+    @Test void failedApplyPreservesEditsAndRollbackPoint() {
+        var audio = new AudioSettings();
+        var session = new SettingsSession(() -> false);
+        session.track(audio::masterVolume, audio::setMasterVolume);
+        audio.setMasterVolume(0.5f);
+        assertFalse(session.apply());
+        assertTrue(session.dirty());
+        session.discard();
+        assertEquals(1f, audio.masterVolume());
     }
 
     @Test void undoingAnEditClearsDirtyWithoutSaving() {

@@ -2,15 +2,16 @@ package com.silverignis.settings;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** Live previews share the game model. Apply moves the rollback point. */
 public final class SettingsSession {
     private final List<Binding<?>> bindings = new ArrayList<>();
-    private final Runnable persist;
+    private final BooleanSupplier persist;
 
-    public SettingsSession(Runnable persist) {
+    public SettingsSession(BooleanSupplier persist) {
         this.persist = persist;
     }
 
@@ -22,10 +23,11 @@ public final class SettingsSession {
         return bindings.stream().anyMatch(Binding::changed);
     }
 
-    public void apply() {
-        if (!dirty()) return;
-        persist.run();
+    public boolean apply() {
+        if (!dirty()) return true;
+        if (!persist.getAsBoolean()) return false;
         bindings.forEach(Binding::capture);
+        return true;
     }
 
     public void discard() {

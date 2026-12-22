@@ -3,6 +3,7 @@ package com.silverignis.screens;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.silverignis.settings.SettingsSession;
 import com.silverignis.ui.settings.AudioTab;
+import com.silverignis.ui.settings.DisplayTab;
 import com.silverignis.ui.settings.SettingsStyle;
 import com.silverignis.ui.settings.SettingsView;
 import com.silverignis.audio.AudioSettings;
@@ -71,10 +72,15 @@ public class MainMenuScreen implements Screen {
     }
 
     private void openSettings() {
-        var session = new SettingsSession(() ->
-            game.audioSettings.save(Gdx.app.getPreferences(AudioSettings.PREFERENCES)));
+        game.displaySettings.beginEdit();
+        var session = new SettingsSession(() -> {
+            if (!game.displaySettings.apply()) return false;
+            game.audioSettings.save(Gdx.app.getPreferences(AudioSettings.PREFERENCES));
+            return true;
+        });
         settings = new SettingsView(settingsStyle,
-            List.of(AudioTab.create(settingsStyle, game.audioSettings, game.audio)), session, this::closeSettings);
+            List.of(AudioTab.create(settingsStyle, game.audioSettings, game.audio),
+                DisplayTab.create(settingsStyle, game.displaySettings)), session, this::closeSettings);
         settingsStage.addActor(settings);
         game.inputMux.removeProcessor(stage);
         game.inputMux.addProcessor(settingsStage);
@@ -169,8 +175,7 @@ public class MainMenuScreen implements Screen {
         if (settings != null) {
             settings.input(frame, game.input.activeDevice(), delta);
             if (settings != null) {
-                // Main updates the shared viewport directly on resize.
-                settingsStage.getViewport().update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
+                settingsStage.getViewport().apply();
                 settingsStage.act(delta);
                 settingsStage.draw();
                 return;
