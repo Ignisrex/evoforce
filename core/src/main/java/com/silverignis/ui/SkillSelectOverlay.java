@@ -176,7 +176,7 @@ public class SkillSelectOverlay {
         this.stage = new Stage(viewport, batch);
         this.particleCtx = RenderContext.screenSpace(batch);
 
-        float worldScale = viewport.getWorldHeight() / Gdx.graphics.getHeight();
+        float worldScale = viewport.getWorldHeight() / viewport.getScreenHeight();
         FreeTypeFontGenerator grotesk  = new FreeTypeFontGenerator(Gdx.files.internal("ui/fonts/SpaceGrotesk-Variable.ttf"));
         FreeTypeFontGenerator monoBold = new FreeTypeFontGenerator(Gdx.files.internal("ui/fonts/JetBrainsMono-Bold.ttf"));
         FreeTypeFontGenerator monoMed  = new FreeTypeFontGenerator(Gdx.files.internal("ui/fonts/JetBrainsMono-Medium.ttf"));

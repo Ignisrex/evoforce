@@ -6,12 +6,18 @@ import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.Trigger;
 import com.silverignis.systems.combat.event.DamageEvent;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import static com.silverignis.audio.SoundCue.*;
+import static com.silverignis.systems.combat.StatusType.BURN;
+import static com.silverignis.systems.combat.StatusType.POISON;
 
 /** One per encounter. Only completed combat ticks advance the warning clock. */
 public final class BattleAudioController {
     private final AudioService audio;
     private final CombatSoundResolver resolver = new CombatSoundResolver();
+    private final Set<Combatant> marked = new HashSet<>();
     private Combatant player;
     private long currentTick;
     private boolean readyAnnounced;
@@ -36,6 +42,21 @@ public final class BattleAudioController {
         audio.play(request.cue());
     }
 
+    /** Sample the same final state as EnemyReadout, after all catch-up ticks. */
+    public void present(Encounter encounter) {
+        if (encounter.turns().inCombat()) {
+            for (var enemy : encounter.enemies()) {
+                observeStrike(enemy, enemy.isAlive() && encounter.strikeWarningProgress(enemy, 0f) >= 0f);
+            }
+        }
+        resolve();
+    }
+
+    void observeStrike(Combatant enemy, boolean visible) {
+        if (!visible) marked.remove(enemy);
+        else if (marked.add(enemy)) request(STRIKE_WARNING, enemy, player);
+    }
+
     public void resolve() {
         resolver.resolve(this::submit);
     }
@@ -47,8 +68,17 @@ public final class BattleAudioController {
         encounter.listen(Trigger.ON_DAMAGE_TAKEN, null, event -> {
             DamageEvent damage = (DamageEvent) event.payload;
             if (damage.resolved <= 0) return;
-            SoundCue cue = damage.target == player ? PLAYER_DAMAGED : ENEMY_DAMAGED;
+            boolean periodic = damage.sourceTag == DamageEvent.Source.STATUS
+                && (damage.sourceStatus == BURN || damage.sourceStatus == POISON);
+            boolean incoming = damage.target == player;
+            SoundCue cue = periodic ? (incoming ? PLAYER_DOT : ENEMY_DOT)
+                                    : (incoming ? PLAYER_DAMAGED : ENEMY_DAMAGED);
             request(cue, damage.source, damage.target);
+        });
+
+        encounter.listen(Trigger.ON_DEATH, null, event -> {
+            DamageEvent death = (DamageEvent) event.payload;
+            if (death.target != player) request(ENEMY_DEATH, death.source, death.target);
         });
 
         encounter.listen(Trigger.ON_BLOCK, player,
@@ -98,7 +128,12 @@ public final class BattleAudioController {
         });
     }
 
-    public void beginCombat(ManaPool mana) {
+    public void beginCombat(Encounter encounter) {
+        beginCombat(encounter.mana());
+        if (encounter.turns().inCombat()) audio.play(COMBAT_RESUME);
+    }
+
+    void beginCombat(ManaPool mana) {
         readyAnnounced = mana.canOpenMenu();
         fullAnnounced = mana.getCurrent() >= mana.getMax();
     }

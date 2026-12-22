@@ -23,6 +23,17 @@ class CombatSoundResolverTest {
         return request;
     }
 
+    @Test void groupKillsAndStrikeMarksConsolidateOnlyWithinOnePresentation() {
+        var death = enqueue(ENEMY_DEATH, 10);
+        var warning = enqueue(STRIKE_WARNING, 10);
+        enqueue(STRIKE_WARNING, 10);
+        enqueue(ENEMY_DEATH, 11);
+        resolver.resolve(played::add);
+        var next = enqueue(ENEMY_DEATH, 12);
+        resolver.resolve(played::add);
+        assertEquals(List.of(death, warning, next), played);
+    }
+
     @Test void preservesOrderAroundSuppressedNotifications() {
         var first = enqueue(GUARD_RAISE, 100);
         enqueue(MANA_READY, 100);

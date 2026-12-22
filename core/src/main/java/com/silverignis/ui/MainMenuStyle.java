@@ -27,7 +27,7 @@ public final class MainMenuStyle implements Disposable {
     public MainMenuStyle(GeneratedAssets generated, Viewport viewport) {
         shader = new RoundedRectShader(generated.pixel());
 
-        float worldScale = viewport.getWorldHeight() / Gdx.graphics.getHeight();
+        float worldScale = viewport.getWorldHeight() / viewport.getScreenHeight();
         FreeTypeFontGenerator mono = new FreeTypeFontGenerator(Gdx.files.internal("ui/fonts/JetBrainsMono-Bold.ttf"));
         buttonFont  = UiUtil.genFont(mono, 20, worldScale);
         versionFont = UiUtil.genFont(mono, 15, worldScale);

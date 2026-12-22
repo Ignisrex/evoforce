@@ -124,7 +124,7 @@ public class PlayState implements GameScreenState {
     public List<Enemy> getEnemies() { return enemies; }
 
     @Override
-    public void onEnter() { audio.beginCombat(encounter.mana()); }
+    public void onEnter() { audio.beginCombat(encounter); }
 
     @Override
     public void onExit() { presses.clear(); }
@@ -198,7 +198,7 @@ public class PlayState implements GameScreenState {
             }
         }
         environment.update(delta);
-        audio.resolve();
+        audio.present(encounter);
     }
 
     /** The encounter reports the result; deciding what a result *means* for the
@@ -228,8 +228,11 @@ public class PlayState implements GameScreenState {
 
     @Override
     public void render(SpriteBatch batch) {
-        int width = Gdx.graphics.getWidth();
-        int height = Gdx.graphics.getHeight();
+        var viewport = screen.game.viewport;
+        int width = viewport.getScreenWidth();
+        int height = viewport.getScreenHeight();
+        int x = viewport.getScreenX();
+        int y = viewport.getScreenY();
         if (width <= 0 || height <= 0) return;
         // VfxManager's input buffer has no depth attachment. Resolve the complete
         // battle into a depth-backed frame before handing its color to bloom.
@@ -252,7 +255,7 @@ public class PlayState implements GameScreenState {
         Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
 
         // ── 2D battle pass ────────────────────────────────────────────────
-        screen.game.viewport.apply();
+        Gdx.gl.glViewport(0, 0, width, height);
         batch.setProjectionMatrix(screen.game.viewport.getCamera().combined);
         batch.begin();
         battlefieldDecor.renderWarnings(renderContext, screen.game.generated.pixel());
@@ -262,22 +265,21 @@ public class PlayState implements GameScreenState {
         battleFrame.end();
         vfxManager.useAsInput(battleFrame.getColorBufferTexture());
         vfxManager.applyEffects();
+        ScreenUtils.clear(Color.BLACK);
         // Offset only the resolved battlefield. Overscan keeps the edges covered.
         if (breakShake > 0f) {
             float remaining = breakShake / BREAK_SHAKE_TIME;
             int pad = Math.round(height * 0.005f * remaining);
             int dx = Math.round(pad * com.badlogic.gdx.math.MathUtils.cos(remaining * 19f));
             int dy = Math.round(pad * 0.5f * com.badlogic.gdx.math.MathUtils.sin(remaining * 12f));
-            vfxManager.renderToScreen(dx - pad, dy - pad, width + pad * 2, height + pad * 2);
-            screen.game.viewport.apply();
+            Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
+            Gdx.gl.glScissor(x, y, width, height);
+            vfxManager.renderToScreen(x + dx - pad, y + dy - pad, width + pad * 2, height + pad * 2);
+            Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
         } else {
-            vfxManager.renderToScreen();
+            vfxManager.renderToScreen(x, y, width, height);
         }
-    }
-
-    @Override
-    public void resize(int width, int height) {
-        environment.resize(width, height);
+        viewport.apply();
     }
 
     public void renderWorld() {

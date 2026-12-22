@@ -33,6 +33,7 @@ import com.silverignis.render.SkillShaders;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.screens.MainMenuScreen;
 import com.silverignis.sessions.GameSession;
+import com.silverignis.settings.DisplaySettings;
 import com.silverignis.skills.visuals.SkillVisuals;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
@@ -51,6 +52,7 @@ public class Main extends Game {
     public SpriteBatch batch;
     public BitmapFont font;
     public FitViewport viewport;
+    public DisplaySettings displaySettings;
     public final GameAssets assets = new GameAssets();
     public final AudioSettings audioSettings = new AudioSettings();
     public final AudioService audio = new GameAudio(assets, audioSettings);
@@ -75,6 +77,10 @@ public class Main extends Game {
         batch = new SpriteBatch();
         font = new BitmapFont();
         viewport = new FitViewport(16, 9);
+        displaySettings = new DisplaySettings(Gdx.graphics, rendering,
+            Gdx.app.getPreferences(DisplaySettings.PREFERENCES));
+        displaySettings.load();
+        viewport.update(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), true);
         loadAssets();
         audioSettings.load(Gdx.app.getPreferences(AudioSettings.PREFERENCES));
         Vfx.init(assets);
@@ -92,7 +98,7 @@ public class Main extends Game {
         Vfx.ambientDust().play(particles, Anchor.region(0f, 2.5f, -5f,  7f, 2.5f, 1.8f), Channel.AMBIENT);  // back
         Vfx.ambientDust().play(particles, Anchor.region(0f, 2.5f,  3.8f, 7f, 2.5f, 1.5f), Channel.AMBIENT); // fore
 
-        this.vfxManager = new VfxManager(Pixmap.Format.RGBA8888, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        this.vfxManager = new VfxManager(Pixmap.Format.RGBA8888, viewport.getScreenWidth(), viewport.getScreenHeight());
         this.bloomEffect = new BloomEffect();
         bloomEffect.setBaseIntensity(1.0f);
         bloomEffect.setBloomIntensity(0.72f);
@@ -101,7 +107,7 @@ public class Main extends Game {
         vfxManager.addEffect(bloomEffect);
 
         font.setUseIntegerPositions(false);
-        font.getData().setScale(viewport.getWorldHeight()/ Gdx.graphics.getHeight());
+        font.getData().setScale(viewport.getWorldHeight() / viewport.getScreenHeight());
 
         this.session = new GameSession();
 
@@ -118,6 +124,9 @@ public class Main extends Game {
     }
 
     public void render(){
+        // GLFW can synchronously call resize and render inside a monitor switch.
+        // Accept the new bounds, but do not re-enter input or draw a half-created screen.
+        if (displaySettings.switching()) return;
         rendering.beginFrame();
         super.render();
         rendering.endFrame();
@@ -154,7 +163,9 @@ public class Main extends Game {
 
         // Resize your application here. The parameters represent the new window size.
         viewport.update(width, height, true);
-        if (vfxManager != null) vfxManager.resize(width, height);
+        if (vfxManager != null) vfxManager.resize(viewport.getScreenWidth(), viewport.getScreenHeight());
+        if (environment != null) environment.resize(viewport.getScreenWidth(), viewport.getScreenHeight());
+        super.resize(width, height);
     }
 
 
