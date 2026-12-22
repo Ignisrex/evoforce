@@ -6,9 +6,9 @@ import com.silverignis.render.RenderLayer;
 
 public interface SkillVisual {
 
-    void onTrigger(Trigger trigger, VisualState state, ParticleEngine engine);
+    void onEvent(VisualEvent event, VisualState state, ParticleEngine engine);
 
-    void update(float delta);
+    void tick(float delta, VisualState state);
 
     void render(RenderContext rc, VisualState state);
 

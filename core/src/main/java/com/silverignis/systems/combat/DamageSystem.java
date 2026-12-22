@@ -21,24 +21,31 @@ public class DamageSystem {
         this.bus = bus;
     }
 
-    public boolean apply(DamageEvent ev){
+    public boolean apply(DamageEvent ev) {
+        return resolve(ev).landed();
+    }
+
+    public ContactResult resolve(DamageEvent ev) {
         System.out.println("[dmg] target=" + ev.target + " amount=" + ev.amount
             + " alive=" + (ev.target != null && ev.target.isAlive()));
-        if(ev.target == null || !ev.target.isAlive())  return false;
-        if(ev.amount <= 0) return false;
+        if(ev.target == null || !ev.target.isAlive())  return ContactResult.NONE;
+        if(ev.amount <= 0) return ContactResult.NONE;
 
         // 1. Defense calc — percent reduction with diminishing returns.
         //    mitigated = max (1, raw * 100 / (100 + defense))
         int defense = ev.target.getStats().getDefense();
         int mitigated = Math.max(ev.minimumAfterDefense, applyDefense(ev.amount, defense));
         ev.amount = share(mitigated, ev.part, ev.parts);
-        if (ev.amount <= 0) return false;
+        if (ev.amount <= 0) return ContactResult.NONE;
 
-        if (ev.sourceTag == DamageEvent.Source.SKILL && guarded(ev)) return false;
+        if (ev.sourceTag == DamageEvent.Source.SKILL) {
+            ContactResult guard = guardResult(ev);
+            if (guard.outcome() != ContactResult.Outcome.NO_CONTACT) return guard;
+        }
 
         // 2. Pre-damage hook. Shields/parries can zero ev.amount here.
         bus.fire(new TriggerEvent(Trigger.ON_DAMAGE_TAKEN_PRE, ev.target, ev));
-        if (ev.amount <= 0) return false;
+        if (ev.amount <= 0) return ContactResult.ABSORBED;
 
         //3.Mutation
         var health = ev.target.getHealth();
@@ -63,7 +70,7 @@ public class DamageSystem {
             ev.target.getAnimController().enterDeath();
         }
 
-        return true;
+        return ContactResult.HIT;
     }
 
     public void heal(HealEvent ev){
@@ -93,24 +100,26 @@ public class DamageSystem {
         return Math.max(1, (rawDamage * 100) / (100 + defense));
     }
 
-    private boolean guarded(DamageEvent ev) {
+    private ContactResult guardResult(DamageEvent ev) {
         ActionController guard = ev.target.getActionController();
-        if (!guard.isGuarding()) return false;
+        if (!guard.isGuarding()) return ContactResult.NONE;
         // Contact traps bypass block and parry. Shield still reacts in ON_DAMAGE_TAKEN_PRE.
         if (ev.originalSkill != null && ev.originalSkill.getShapeConfig() instanceof ZoneConfig zone
-                && zone.activation == ZoneConfig.Activation.ON_CONTACT) return false;
+                && zone.activation == ZoneConfig.Activation.ON_CONTACT) return ContactResult.NONE;
 
         if (!guard.canParry()) {
             bus.fire(new TriggerEvent(Trigger.ON_BLOCK, ev.target, ev));
-            return true;
+            return ContactResult.BLOCK;
         }
 
         guard.parried();
         guard.hitstop(ActionController.PARRY_STOP);
-        if (ev.source != null && ev.originalSkill != null && ev.originalSkill.getHit().freezesCaster()) {
+        boolean freezeSource = ev.source != null && ev.originalSkill != null && ev.originalSkill.getHit().freezesCaster();
+        if (freezeSource) {
             ev.source.getActionController().hitstop(ActionController.PARRY_STOP);
         }
         bus.fire(new TriggerEvent(Trigger.ON_PARRY, ev.target, ev));
-        return true;
+        return new ContactResult(ContactResult.Outcome.PARRY,
+            freezeSource ? ActionController.PARRY_STOP : 0, ActionController.PARRY_STOP);
     }
 }

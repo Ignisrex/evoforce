@@ -8,6 +8,7 @@ import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
 import com.silverignis.skills.SkillTargeting;
 import com.silverignis.skills.visuals.Phase;
+import com.silverignis.skills.visuals.VisualEvent;
 import com.silverignis.systems.combat.Combatant;
 
 import java.util.HashSet;
@@ -49,6 +50,7 @@ public class BeamInstance extends SkillInstance {
         if (visualState.phase == null) setPhase(Phase.WINDUP, ctx);
 
         boolean cut = action.interrupted() || !combatant.isAlive();
+        if (cut) interrupted();
         if (cut && visualState.phase == Phase.WINDUP) { finish(); return; }
         if (cut || action.reached(Action.Phase.RECOVERY)) {
             setPhase(Phase.RECOVERY, ctx);
@@ -61,7 +63,9 @@ public class BeamInstance extends SkillInstance {
                 onFire(ctx);
             }
             if (action.frame() >= nextTick) {
-                hitTargets(nextTick / TICK_FRAMES, ctx);
+                int pulse = nextTick / TICK_FRAMES;
+                visual.onEvent(new VisualEvent.Pulse(pulse), visualState, ctx.particleEngine);
+                hitTargets(pulse, ctx);
                 nextTick += TICK_FRAMES;
             }
         }

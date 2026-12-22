@@ -84,7 +84,6 @@ public class Main extends Game {
         loadAssets();
         audioSettings.load(Gdx.app.getPreferences(AudioSettings.PREFERENCES));
         Vfx.init(assets);
-        SkillVisuals.init(assets);
 
         this.generated = new GeneratedAssets();
         EmitterSpec.init(generated.pixel());
@@ -92,6 +91,7 @@ public class Main extends Game {
         this.environment = new GameEnvironment(viewport, CaveTheme.cave(assets.caveWall(), assets.caveFloor(), null));
         this.worldRenderer = new WorldRenderer();
         this.skillShaders = new SkillShaders(generated.pixel());
+        SkillVisuals.init(assets, skillShaders.clawGeometry());
         this.renderContext = new RenderContext(batch, font, environment, skillShaders);
 
         this.particles = new ParticleEngine();

@@ -6,7 +6,6 @@ public enum Trigger {
     ACTIVE,
     RECOVERY,
     IMPACT,
-    STRIKE_HIT,
     CLASH,
     END
 }

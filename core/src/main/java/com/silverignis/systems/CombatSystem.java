@@ -1,5 +1,7 @@
 package com.silverignis.systems;
 
+import com.silverignis.systems.combat.ContactResult;
+
 import com.silverignis.components.*;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.Channel;
@@ -118,8 +120,8 @@ public class CombatSystem {
         return queue != null && !queue.isEmpty();
     }
 
-    public void registerHit(Combatant attacker, Combatant target, HitData hit, Action attackerAction, boolean repeat) {
-        if (!target.isAlive()) return;
+    public ContactResult registerHit(Combatant attacker, Combatant target, HitData hit, Action attackerAction, boolean repeat) {
+        if (!target.isAlive()) return ContactResult.HIT;
         ActionController victim = target.getActionController();
         if (hit.hitstun() > 0) {
             if (repeat) victim.restun(hit.hitstun()); else victim.stun(hit.hitstun());
@@ -129,8 +131,11 @@ public class CombatSystem {
         if (hit.hitstop() > 0) {
             victim.hitstop(hit.hitstop());
             ActionController mine = attacker.getActionController();
-            if (hit.freezesCaster() && mine.current() == attackerAction) mine.hitstop(hit.hitstop());
+            boolean freezeCaster = hit.freezesCaster() && mine.current() == attackerAction;
+            if (freezeCaster) mine.hitstop(hit.hitstop());
+            return new ContactResult(ContactResult.Outcome.HIT, freezeCaster ? hit.hitstop() : 0, hit.hitstop());
         }
+        return ContactResult.HIT;
     }
 
     public void tickStatuses(){

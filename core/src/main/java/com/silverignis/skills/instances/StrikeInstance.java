@@ -2,7 +2,6 @@ package com.silverignis.skills.instances;
 
 import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.visuals.Phase;
-import com.silverignis.skills.visuals.Trigger;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
@@ -26,6 +25,7 @@ public class StrikeInstance extends SkillInstance {
     @Override
     public void update(float delta, SkillContext ctx) {
         if (action.interrupted() || !combatant.isAlive()) {
+            interrupted();
             finish();
             return;
         }
@@ -52,7 +52,6 @@ public class StrikeInstance extends SkillInstance {
             }
             case DONE -> { finish(); return; }
         }
-        visualState.casterInHitstop = combatant.getActionController().inHitstop();
         visualState.phaseProgress = action.progress();
     }
 
@@ -68,10 +67,7 @@ public class StrikeInstance extends SkillInstance {
         for (int i = 0; i < strike.hitTiles(); i++) {
             Combatant target = ctx.battleState.combatantAt(strike.hitCol(i), strike.row());
             if (target == null || target.getTeam() == combatant.getTeam()) continue;
-            if (hit.add(target) && applyEffectsTo(target, ctx)) {
-                visualState.impactPos.set(Battlefield.floorX(strike.hitCol(i)), 0f, Battlefield.floorZ(strike.row()));
-                visual.onTrigger(Trigger.STRIKE_HIT, visualState, ctx.particleEngine);
-            }
+            if (hit.add(target)) applyEffectsTo(target, ctx);
         }
     }
 

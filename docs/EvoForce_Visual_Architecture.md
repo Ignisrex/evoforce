@@ -114,6 +114,14 @@ Limit the first change to phases 0 and 1. Use the accepted Flame Claw artwork, s
 4. Compare captures at matching ticks, allowing for rasterization differences. Inspect character overlap, mirrored winding, edge alpha, bloom and the next sprite after each mesh draw. Test pause, resize and repeated battle entry and exit. Measure median and 95th-percentile frame time, draw calls, batch flushes, backend switches and allocations on the same hardware after warmup.
 5. Keep the existing path available if ordering, stability or performance regresses. Record the cause before expanding scope. Once the mesh path passes review, remove the duplicate production drawing path and proceed to shared sampling.
 
+### Phase 0 and 1 implementation record
+
+The production default is now the static mesh for Flame Claw only. Run `.\gradlew.bat lwjgl3:run -PlegacyClaw` to compare with the CPU path. Keep the switch during playtest review. The exported quads and fire fragment shader remain unchanged. Local geometry, the shared pixel texture and the active SpriteBatch matrices are the inputs to the new draw. The renderer expects the existing 2D battle pass with depth cleared and texture unit zero.
+
+Run `.\gradlew.bat core:test lwjgl3:compileJava lwjgl3:shaderCheck lwjgl3:clawRenderCheck --console=plain`. The desktop test writes pairs under `lwjgl3/build/claw-check/`. It injects scripted casts into the same sorted battle and compares post-bloom RGBA captures before advancing the scene. Both paths see the same combatants within each run. Enemy selection can vary between runs. The harness checks phase samples, held frames, edge coverage, opposite facings, overlapping casts, repeated battle creation and a smaller viewport. It exercises presentation without driving player inputs or resolving real damage.
+
+On an RTX 4080, OpenGL 4.6, MSAA off, 14 pairs differed by at most 5/255 per channel. At most two channel values per frame differed by more than 2. The two-cast 1280x720 scene used 100 draws and 40 shader binds for both paths. SpriteBatch flushes fell from 19 to 17 with two mesh draws. Median times were 3.88 ms for SpriteBatch and 3.92 ms for mesh, with 95th percentiles of 5.43 and 4.88 ms. These are local observations from 100 alternating samples per path after 30 warmups, with GL profiling and GPU synchronization. They establish comparable cost on this setup. They do not predict performance across devices.
+
 ## Adoption beyond skills
 
 Treat these as two separate decisions after phase 6.
@@ -124,3 +132,17 @@ Treat these as two separate decisions after phase 6.
 ## Deferred
 
 The preview tool can later use the same factories, scene services and renderer to replay casts, isolate layers, step through hitstop and capture both facings. Start with reproducible replay from cast start for stateful particles. Detailed tooling design, a general timeline editor, a global wind system, full world-space VFX depth integration and a wholesale renderer replacement remain outside this plan.
+
+## Phase 2 as built
+
+The exporter still writes banded quads. RibbonGeometry validates each quad and keeps the original order for drawing and flame placement. U runs along the blade. The midpoint of each transverse edge defines the centerline. FlameClawVisual samples lane 1 by windup progress for the wake, while ClawFlames uses the start and transformed tangent of selected segments on all three lanes. These samples follow base geometry. Fragment shading can hide part of it.
+
+SkillShaders owns the shared geometry, RibbonMesh and RibbonMaterial. The visual factory passes the CPU geometry and atlas clips into each cast. RibbonPlacement holds translation, signed reach and height scale. BillboardRibbon draws a borrowed mesh and material at the current sort position. The first material contract requires position, UV, lane, projection, placement, normalized time and one texture with premultiplied blending. The legacy comparison path shares the decoded geometry. Keep it through playtest review.
+
+## Phase 3 as built
+
+SkillInstance emits VisualEvent directly. DamageSystem.resolve reports damage, absorption, block and parry. CombatSystem.registerHit reports the stop applied to surviving targets and to the owning action. ContactResult carries only the duration attributable to this resolution. A contact contains a fixed world point and an optional tracking function that returns a fresh position or null after death. Beam pulses are independent of target count. Existing combat listeners still handle universal reactions.
+
+AbstractSkillVisual delivers events to registered clocks before the director reacts and advances the clocks once after gameplay. Older visuals use the trigger adapter and mutable VisualState during migration. Flame Claw registers a confirmed-hit blade and continuous flicker. Windup follows frames 0 through 12. Leaving windup snaps to 12. Each landed contact requests its own caster hold, merged by maximum remaining ticks. Other caster stops cannot restart it. A lethal hit still bursts. Block, parry and absorption skip the burst. The blade ends at frame 32. A startup interruption ends immediately and a released active blade can finish its tail.
+
+VisualClockTest covers phase fitting, boundary samples, independent policies, interruption and overlapping stops. ContactResultTest covers the damage and action controller decisions. The desktop comparison supplies scripted events for both renderers.

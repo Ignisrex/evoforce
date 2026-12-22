@@ -9,19 +9,46 @@ public abstract class AbstractSkillVisual implements SkillVisual {
     private final Array<EmitterHandle> handles = new Array<>(false, 4);
     private boolean ended = false;
 
+    private final Array<VisualClock> clocks = new Array<>(false, 2);
+
+    protected final VisualClock clock(VisualClock.Policy policy, float fps) {
+        VisualClock clock = new VisualClock(policy, fps);
+        clocks.add(clock);
+        return clock;
+    }
+
     @Override
-    public final void onTrigger(Trigger t, VisualState state, ParticleEngine engine) {
-        if (t == Trigger.END) {
+    public final void onEvent(VisualEvent event, VisualState state, ParticleEngine engine) {
+        if (event == VisualEvent.Lifecycle.END) {
             ended = true;
             stopEmitters();
         }
-        react(t, state, engine);
+        for (VisualClock clock : clocks) clock.event(event);
+        react(event, state, engine);
     }
 
-    protected abstract void react(Trigger t, VisualState state, ParticleEngine engine);
+    /** Adapter for visuals still using the original trigger vocabulary. */
+    protected void react(VisualEvent event, VisualState state, ParticleEngine engine) {
+        Trigger trigger = switch (event) {
+            case VisualEvent.Lifecycle.CAST -> Trigger.CAST;
+            case VisualEvent.Lifecycle.END -> Trigger.END;
+            case VisualEvent.Enter enter -> enter.phase().trigger;
+            case VisualEvent.Impact ignored -> Trigger.IMPACT;
+            case VisualEvent.Clash ignored -> Trigger.CLASH;
+            default -> null;
+        };
+        if (trigger != null) react(trigger, state, engine);
+    }
+
+    protected void react(Trigger trigger, VisualState state, ParticleEngine engine) {}
 
     @Override
-    public void update(float delta) {}
+    public final void tick(float delta, VisualState state) {
+        for (VisualClock clock : clocks) clock.tick(delta, state);
+        update(delta);
+    }
+
+    protected void update(float delta) {}
 
     @Override
     public boolean isDone() { return ended; }

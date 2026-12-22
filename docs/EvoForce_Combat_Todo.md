@@ -8,6 +8,8 @@
 
 ### Review after playtesting
 
+- Compare Flame Claw against `lwjgl3:run -PlegacyClaw` for blade edges, attachments, hitstop, bloom and character overlap before retiring the comparison path.
+
 - Check combat pacing, hit flash, Flame Claw contact hold, Strike recoil, skill balance and combo routes against feedback from the Windows build.
 - Investigate accidental reward claims and input handling across screen transitions.
 - Review [Strike home occupancy](#strike-home-occupancy) and [Electro Ball field interruption](#electro-ball-field-interruption).

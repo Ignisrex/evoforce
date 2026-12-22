@@ -1,6 +1,5 @@
 package com.silverignis.skills.catalog;
 
-import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.ProjectileConfig;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
@@ -10,7 +9,6 @@ import com.silverignis.skills.instances.ProjectileInstance;
 import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.StatusType;
-import com.silverignis.systems.combat.event.DamageEvent;
 
 public final class ToxicSpine extends ProjectileInstance {
 
@@ -42,8 +40,7 @@ public final class ToxicSpine extends ProjectileInstance {
         boolean virulent = Keywords.virulence(target, VIRULENCE_X);
         if (!super.applyEffectsTo(target, ctx)) return false;
         if (virulent) {
-            ctx.damageSystem.apply(new DamageEvent(combatant, target, BURST_DMG, DamageEvent.Source.SKILL, def));
-            fireImpact(Battlefield.floorX(target.getCol()), 0.35f, Battlefield.floorZ(target.getRow()), ctx);
+            bonusDamage(target, BURST_DMG, ctx);
         }
         return true;
     }

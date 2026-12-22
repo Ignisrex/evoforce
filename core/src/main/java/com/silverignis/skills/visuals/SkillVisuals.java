@@ -8,6 +8,8 @@ import com.silverignis.skills.visuals.zone.*;
 import com.silverignis.skills.visuals.aura.*;
 import com.silverignis.assets.GameAssets;
 
+import com.silverignis.render.RibbonGeometry;
+
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -16,7 +18,12 @@ public final class SkillVisuals {
     private SkillVisuals() {}
 
     public static GameAssets assets;
-    public static void init(GameAssets a) { assets = a; }
+    private static RibbonGeometry claw;
+
+    public static void init(GameAssets gameAssets, RibbonGeometry geometry) {
+        assets = gameAssets;
+        claw = geometry;
+    }
 
     private static final Map<String, Supplier<SkillVisual>> CATALOG = Map.ofEntries(
       // per-skill visuals land here as each shape migrates
@@ -40,7 +47,7 @@ public final class SkillVisuals {
         Map.entry("miasma_beam", MiasmaBeamVisual::new),
         //strike skills
         Map.entry("wind_strike", WindStrikeVisual::new),
-        Map.entry("flame_claw", FlameClawVisual::new),
+        Map.entry("flame_claw", () -> new FlameClawVisual(claw, assets.fireParticles().tongues())),
         Map.entry("verdant_fang", VerdantFangVisual::new),
         //zone skills
         Map.entry("frost_trap", FrostTrapVisual::new),

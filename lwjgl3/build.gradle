@@ -97,6 +97,19 @@ tasks.register('audioPreview', JavaExec) {
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
 }
 
+tasks.register('clawRenderCheck', JavaExec) {
+  group = 'verification'
+  description = 'Compare Flame Claw billboard paths in a hidden battle with bloom.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'com.silverignis.lwjgl3.ClawRenderCheck'
+  workingDir = rootProject.file('assets')
+  systemProperty 'claw.output', layout.buildDirectory.dir('claw-check').get().asFile.absolutePath
+  systemProperty 'evoforce.natureSeed', '42'
+  systemProperty 'evoforce.msaa', 'off'
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+}
+
 tasks.register('arenaPreview', JavaExec) {
   group = 'verification'
   description = 'Preview Crystal Cave. Use -ParenaCapture for two offscreen reference frames.'
@@ -131,6 +144,7 @@ tasks.register('shaderCheck', JavaExec) {
 }
 
 run {
+  systemProperty 'evoforce.legacyClaw', project.hasProperty('legacyClaw')
   workingDir = rootProject.file('assets').path
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)

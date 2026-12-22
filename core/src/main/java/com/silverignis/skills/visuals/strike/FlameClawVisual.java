@@ -1,84 +1,87 @@
 package com.silverignis.skills.visuals.strike;
 
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.render.RenderContext;
+import com.silverignis.render.RibbonGeometry;
+import com.silverignis.render.RibbonPlacement;
 import com.silverignis.skills.visuals.AbstractSkillVisual;
 import com.silverignis.skills.visuals.Phase;
-import com.silverignis.skills.visuals.Trigger;
-import com.silverignis.skills.visuals.SkillVisuals;
+import com.silverignis.skills.visuals.VisualClock;
+import com.silverignis.skills.visuals.VisualEvent;
 import com.silverignis.skills.visuals.VisualState;
 
 public final class FlameClawVisual extends AbstractSkillVisual {
-    private static final float DURATION = 32f / 60f;
-    private static final float CONTACT = 12f / 60f;
+    private static final float CONTACT = 12f;
+    private static final float DURATION = 32f;
+    private final VisualClock blade = clock(VisualClock.Policy.CONFIRMED_HIT, 60);
+    private final VisualClock flicker = clock(VisualClock.Policy.CONTINUE, 60);
     private final Vector3 tip = new Vector3();
-    private float startX, endX, z;
-    private VisualState strike;
-    private boolean connected;
-    private float age = -1f;
-    private float previousAge;
+    private final RibbonGeometry geometry;
+    private final TextureRegion[][] flames;
+    private final Vector2 sample = new Vector2();
+    private RibbonPlacement world;
+    private float endX, z;
+    private boolean active;
+
+    public FlameClawVisual(RibbonGeometry geometry, TextureRegion[][] flames) {
+        this.geometry = geometry;
+        this.flames = flames;
+    }
 
     @Override
-    protected void react(Trigger trigger, VisualState state, ParticleEngine engine) {
-        switch (trigger) {
-            case WINDUP -> {
-                strike = state;
+    protected void react(VisualEvent event, VisualState state, ParticleEngine engine) {
+        switch (event) {
+            case VisualEvent.Enter(Phase phase) when phase == Phase.WINDUP -> {
+                blade.follow(Phase.WINDUP, 0, CONTACT);
                 float step = state.dir * Battlefield.panelFloorWidth();
-                startX = Battlefield.floorX(state.hitTiles.first()) - .48f * step;
+                float startX = Battlefield.floorX(state.hitTiles.first()) - .48f * step;
                 endX = Battlefield.floorX(state.hitTiles.peek());
                 z = Battlefield.floorZ(state.row);
-                tip.set(startX, 1.36f, z);
+                world = new RibbonPlacement(startX, 0f, endX - startX, 1f);
+                moveTip(0f);
                 play(engine, Vfx.clawWake(state.dir), track(tip));
             }
-            case ACTIVE -> {
+            case VisualEvent.Enter(Phase phase) when phase == Phase.ACTIVE -> {
                 stopEmitters();
-                previousAge = age = CONTACT;
+                active = true;
             }
-            case STRIKE_HIT -> {
-                connected = true;
-                burst(engine, Vfx.clawContact(), state.impactPos);
+            case VisualEvent.Contact contact when contact.result().landed() -> {
+                var point = contact.point();
+                burst(engine, Vfx.clawContact(), new Vector3(point.x(), point.y(), point.z()));
             }
             default -> {}
         }
     }
 
     @Override
-    public void update(float delta) {
-        if (age < 0f) {
-            if (strike != null && !hasEnded()) moveTip(strike.phaseProgress);
-            return;
-        }
-        previousAge = age;
-        if (!connected || hasEnded() || !strike.casterInHitstop) age += delta;
+    protected void update(float delta) {
+        if (world != null && !active && !hasEnded()) moveTip(blade.frame() / CONTACT);
     }
 
     private void moveTip(float progress) {
-        float angle = MathUtils.PI * progress;
-        tip.set(MathUtils.lerp(startX, endX, MathUtils.sin(angle)),
-            .58f + .78f * MathUtils.cos(angle), z);
+        world.sample(geometry, 1, MathUtils.clamp(progress, 0f, 1f), sample);
+        tip.set(sample.x, sample.y, z);
     }
 
     @Override
     public void render(RenderContext rc, VisualState state) {
-        if (age >= DURATION) return;
-        if (age < 0f && (state.phase != Phase.WINDUP || hasEnded())) return;
-        float time = age < 0f ? CONTACT * state.phaseProgress
-            : MathUtils.lerp(previousAge, age, rc.alpha);
-        float x = rc.project(startX, z).x;
+        if (world == null || blade.frame() >= DURATION || (!active && hasEnded())) return;
+        float time = blade.frame(rc.alpha);
+        float x = rc.project(world.x(), z).x;
         var end = rc.project(endX, z);
-        float span = end.x - x;
-        float scale = rc.depthScale(z);
-        ClawFlames.draw(rc.batch, rc.skillShaders.clawPath(), SkillVisuals.assets.fireParticles().tongues(),
-            x, end.y, span, scale, time / CONTACT, state.elapsed);
-        rc.skillShaders.drawClaw(rc.batch, x, end.y, span, scale, time / DURATION);
+        var placement = new RibbonPlacement(x, end.y, end.x - x, rc.depthScale(z));
+        ClawFlames.draw(rc.batch, geometry.segments(), flames, placement, time / CONTACT, flicker.seconds(rc.alpha));
+        rc.skillShaders.drawClaw(rc.batch, placement, time / DURATION);
     }
 
     @Override
     public boolean isDone() {
-        return hasEnded() && (age < 0f || age >= DURATION);
+        return hasEnded() && (!active || blade.frame() >= DURATION);
     }
 }

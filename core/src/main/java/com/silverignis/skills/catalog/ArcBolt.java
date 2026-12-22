@@ -1,6 +1,5 @@
 package com.silverignis.skills.catalog;
 
-import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.ProjectileConfig;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
@@ -9,7 +8,6 @@ import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.instances.ProjectileInstance;
 import com.silverignis.skills.keywords.Keywords;
 import com.silverignis.systems.combat.Combatant;
-import com.silverignis.systems.combat.event.DamageEvent;
 
 public final class ArcBolt extends ProjectileInstance {
 
@@ -40,8 +38,7 @@ public final class ArcBolt extends ProjectileInstance {
     protected boolean applyEffectsTo(Combatant target, SkillContext ctx) {
         if (!super.applyEffectsTo(target, ctx)) return false;
         if (Keywords.surge(castInfo, SURGE)) {
-            ctx.damageSystem.apply(new DamageEvent(combatant, target, SURGE_DMG, DamageEvent.Source.SKILL, def));
-            fireImpact(Battlefield.floorX(target.getCol()), 0.35f, Battlefield.floorZ(target.getRow()), ctx);
+            bonusDamage(target, SURGE_DMG, ctx);
         }
         return true;
     }

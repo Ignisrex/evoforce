@@ -12,9 +12,10 @@ import com.silverignis.skills.effects.Effect;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.skills.visuals.SkillVisual;
 import com.silverignis.skills.visuals.SkillVisuals;
-import com.silverignis.skills.visuals.Trigger;
+import com.silverignis.skills.visuals.VisualEvent;
 import com.silverignis.skills.visuals.VisualState;
 import com.silverignis.systems.combat.Combatant;
+import com.silverignis.systems.combat.ContactResult;
 import com.silverignis.systems.combat.StatusContainer;
 import com.silverignis.systems.combat.StatusType;
 import com.silverignis.systems.combat.event.DamageEvent;
@@ -30,7 +31,7 @@ import com.silverignis.systems.combat.event.HealEvent;
  * nor the battle while drawing.
  *
  * The instance is pure sim. It writes a {@link VisualState} (anchors, phase,
- * progress) and fires {@link Trigger}s; the {@link SkillVisual} resolved from
+ * progress) and fires {@link VisualEvent}s; the {@link SkillVisual} resolved from
  * the skill id owns everything about how that looks.
  */
 public abstract class SkillInstance implements SceneRenderable {
@@ -88,7 +89,11 @@ public abstract class SkillInstance implements SceneRenderable {
     public final void finish() {
         if (resolved) return;
         resolved = true;
-        if (engine != null) visual.onTrigger(Trigger.END, visualState, engine);
+        if (engine != null) visual.onEvent(VisualEvent.Lifecycle.END, visualState, engine);
+    }
+
+    protected final void interrupted() {
+        visual.onEvent(VisualEvent.Lifecycle.INTERRUPTED, visualState, engine);
     }
 
     /** Gameplay done: effects applied. What sim queries consult. */
@@ -111,6 +116,9 @@ public abstract class SkillInstance implements SceneRenderable {
     protected boolean applyEffectsTo(Combatant target, SkillContext ctx, int part, int parts, boolean repeat) {
         if (target == null || !target.isAlive()) return false;
 
+        boolean opponent = target.getTeam() != combatant.getTeam();
+        var point = new VisualEvent.Point(Battlefield.floorX(target.getCol()), 0, Battlefield.floorZ(target.getRow()));
+        ContactResult result = ContactResult.NONE;
         boolean landed = true;
         for (Effect e : def.getEffects()) {
             switch (e.getType()) {
@@ -126,7 +134,8 @@ public abstract class SkillInstance implements SceneRenderable {
                     DamageEvent ev = new DamageEvent(combatant, target, scaledBase, DamageEvent.Source.SKILL, def);
                     ev.part = part;
                     ev.parts = parts;
-                    landed = ctx.damageSystem.apply(ev);
+                    result = ctx.damageSystem.resolve(ev);
+                    landed = result.landed();
                     break;
                 case HEAL:
                     ctx.damageSystem.heal(new HealEvent(target, e.getValue()));
@@ -144,10 +153,27 @@ public abstract class SkillInstance implements SceneRenderable {
             }
         }
 
-        if (landed && target.getTeam() != combatant.getTeam()) {
-            ctx.combatSystem.registerHit(combatant, target, hitFor(part, parts), action, repeat);
+        if (landed && opponent) {
+            result = ctx.combatSystem.registerHit(combatant, target, hitFor(part, parts), action, repeat);
         }
+        if (opponent) notifyContact(target, point, result, ctx);
         return landed;
+    }
+
+    /** Secondary damage has its own resolution but never registers a second stun. */
+    protected final void bonusDamage(Combatant target, int amount, SkillContext ctx) {
+        var point = new VisualEvent.Point(Battlefield.floorX(target.getCol()), .35f, Battlefield.floorZ(target.getRow()));
+        var result = ctx.damageSystem.resolve(new DamageEvent(combatant, target, amount, DamageEvent.Source.SKILL, def));
+        notifyContact(target, point, result, ctx);
+        fireImpact(point.x(), point.y(), point.z(), ctx);
+    }
+
+    private void notifyContact(Combatant target, VisualEvent.Point point, ContactResult result, SkillContext ctx) {
+        if (result.outcome() == ContactResult.Outcome.NO_CONTACT) return;
+        VisualEvent.Tracking tracking = () -> target.isAlive()
+            ? new VisualEvent.Point(Battlefield.floorX(target.getVisualCol()), 0, Battlefield.floorZ(target.getVisualRow()))
+            : null;
+        visual.onEvent(new VisualEvent.Contact(point, result, tracking), visualState, ctx.particleEngine);
     }
 
     /** Hit data for one part of a split hit; shapes may vary it by part. */
@@ -163,7 +189,7 @@ public abstract class SkillInstance implements SceneRenderable {
         if (engine == null) engine = ctx.particleEngine;
         if (!launched) {
             if (launchOnActive()) {
-                if (action.interrupted()) { finish(); return; }
+                if (action.interrupted()) { interrupted(); finish(); return; }
                 if (!action.reached(Action.Phase.ACTIVE)) return;
             }
             launched = true;
@@ -178,12 +204,13 @@ public abstract class SkillInstance implements SceneRenderable {
         } else {
             castFired = true;
             writeCasterPos();
-            visual.onTrigger(Trigger.CAST, visualState, ctx.particleEngine);
+            visual.onEvent(VisualEvent.Lifecycle.CAST, visualState, ctx.particleEngine);
         }
         if (!resolved) update(delta, ctx);
         visualState.elapsed += delta;
         writeCasterPos();
-        visual.update(delta);
+        visualState.casterInHitstop = combatant.getActionController().inHitstop();
+        visual.tick(delta, visualState);
     }
 
     /** Enter a phase: resets progress and fires the phase's trigger once.
@@ -191,18 +218,18 @@ public abstract class SkillInstance implements SceneRenderable {
     protected final void setPhase(Phase phase, SkillContext ctx) {
         visualState.phase = phase;
         visualState.phaseProgress = 0f;
-        visual.onTrigger(phase.trigger, visualState, ctx.particleEngine);
+        visual.onEvent(new VisualEvent.Enter(phase), visualState, ctx.particleEngine);
     }
 
     protected final void fireImpact(float x, float y, float z, SkillContext ctx) {
         visualState.impactPos.set(x, y, z);
-        visual.onTrigger(Trigger.IMPACT, visualState, ctx.particleEngine);
+        visual.onEvent(new VisualEvent.Impact(new VisualEvent.Point(x, y, z)), visualState, ctx.particleEngine);
     }
 
     /** CLASH comes from CombatSystem, which has the engine but no context. */
     public final void fireClash(float x, float y, float z, ParticleEngine engine) {
         visualState.impactPos.set(x, y, z);
-        visual.onTrigger(Trigger.CLASH, visualState, engine);
+        visual.onEvent(new VisualEvent.Clash(new VisualEvent.Point(x, y, z)), visualState, engine);
     }
 
     public abstract void update(float delta, SkillContext ctx);

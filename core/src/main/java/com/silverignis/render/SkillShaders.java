@@ -12,63 +12,37 @@ import com.badlogic.gdx.utils.Disposable;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Procedural in-flight skill visuals (skills/shaders/*.frag), each drawn as a
- * single quad over the shared 1x1 white pixel so the fragment shader gets
- * clean 0..1 UVs. A skill opts in via its {@code "shader"} field in
- * skills.json; the id must be listed here so a typo fails at boot, not
- * mid-battle.
- *
- * Each draw swaps the batch shader and blend func and restores both — the
- * same discipline as ParticleEngine.draw — so it can sit anywhere in the
- * sorted billboard bucket. Costs two extra flushes per projectile.
- */
+/** Owns shared battle shader programs and the optional static ribbon mesh.
+ * The pixel texture is borrowed from GeneratedAssets. */
 public final class SkillShaders implements Disposable {
 
-    private static final String[] IDS = { "flame_claw", "dark_blast", "wind_slash", "shield", "frost_trap", "guard", "parry", "freeze_shell" };
+    public enum RibbonBackend { SPRITE_BATCH, MESH }
+
+    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap", "guard", "parry", "freeze_shell" };
 
     private final Map<String, ShaderProgram> programs = new HashMap<>();
     private final Texture pixel;
-    // Blender quads in local space: x, y, u, v. Batch vertices also need packed color.
-    private final float[] claw = loadClaw();
-    private final float[] clawBatch = new float[claw.length / 4 * 5];
+    private final RibbonGeometry claw = RibbonGeometry.decode(
+        Gdx.files.internal("skills/meshes/flame_claw.quads").readBytes());
+    private final BillboardRibbon renderer = new BillboardRibbon();
+    private final RibbonMesh clawMesh;
+    private final RibbonMaterial fire;
+    private final float[] clawBatch;
 
-    /** Local ribbon samples for optional attachments, derived once from the exported quad UVs. */
-    public record ClawPoint(float x, float y, float u, int lane, float dx, float dy, float du) {}
+    public RibbonGeometry clawGeometry() { return claw; }
 
-    private final java.util.List<ClawPoint> clawPath = sampleClaw();
-
-    public java.util.List<ClawPoint> clawPath() { return clawPath; }
-
-    private java.util.List<ClawPoint> sampleClaw() {
-        var path = new java.util.ArrayList<ClawPoint>();
-        // Export order within a quad is start-left, end-left, end-right, start-right.
-        for (int i = 0; i < claw.length; i += 16) {
-            float x0 = (claw[i] + claw[i + 12]) * .5f;
-            float y0 = (claw[i + 1] + claw[i + 13]) * .5f;
-            float x1 = (claw[i + 4] + claw[i + 8]) * .5f;
-            float y1 = (claw[i + 5] + claw[i + 9]) * .5f;
-            path.add(new ClawPoint(x0, y0, claw[i + 2], (int) (claw[i + 3] / 2),
-                x1 - x0, y1 - y0, claw[i + 6] - claw[i + 2]));
+    public void drawClaw(SpriteBatch batch, RibbonPlacement placement, float time) {
+        if (clawMesh != null) {
+            renderer.draw(batch, clawMesh, fire, placement, time);
+            return;
         }
-        return java.util.List.copyOf(path);
-    }
-
-    private static float[] loadClaw() {
-        byte[] bytes = Gdx.files.internal("skills/meshes/flame_claw.quads").readBytes();
-        if (bytes.length == 0 || bytes.length % 64 != 0) throw new IllegalStateException("Invalid claw quads");
-        float[] vertices = new float[bytes.length / Float.BYTES];
-        java.nio.ByteBuffer.wrap(bytes).asFloatBuffer().get(vertices);
-        return vertices;
-    }
-
-    public void drawClaw(SpriteBatch batch, float x, float y, float span, float scale, float time) {
-        for (int i = 0, j = 0; i < claw.length; i += 4) {
-            clawBatch[j++] = x + span * claw[i];
-            clawBatch[j++] = y + scale * claw[i + 1];
-            clawBatch[j++] = Color.WHITE_FLOAT_BITS;
-            clawBatch[j++] = claw[i + 2];
-            clawBatch[j++] = claw[i + 3];
+        float[] vertices = claw.vertices();
+        for (int i = 0; i < vertices.length; i += 5) {
+            clawBatch[i] = placement.placeX(vertices[i]);
+            clawBatch[i + 1] = placement.placeY(vertices[i + 1]);
+            clawBatch[i + 2] = Color.WHITE_FLOAT_BITS;
+            clawBatch[i + 3] = vertices[i + 2];
+            clawBatch[i + 4] = vertices[i + 3] + 2 * vertices[i + 4];
         }
         ShaderProgram shader = begin(batch, "flame_claw");
         shader.setUniformf("u_time", time);
@@ -79,26 +53,37 @@ public final class SkillShaders implements Disposable {
     private final ShaderProgram whiteOut, manaPulse;
 
     public SkillShaders(Texture pixel) {
+        this(pixel, Boolean.getBoolean("evoforce.legacyClaw") ? RibbonBackend.SPRITE_BATCH : RibbonBackend.MESH);
+    }
+
+    public SkillShaders(Texture pixel, RibbonBackend backend) {
         this.pixel = pixel;
-        whiteOut = spriteShader("white_out");
-        manaPulse = spriteShader("mana_pulse");
+        whiteOut = batchShader("sprites/shaders/white_out.frag");
+        manaPulse = batchShader("sprites/shaders/mana_pulse.frag");
         for (String id : IDS) {
-            ShaderProgram p = new ShaderProgram(
-                    Gdx.files.internal("ui/shaders/sprite_batch.vert"),
-                    Gdx.files.internal("skills/shaders/" + id + ".frag"));
-            if (!p.isCompiled()) {
-                throw new IllegalStateException("skill shader '" + id + "' failed to compile:\n" + p.getLog());
-            }
-            programs.put(id, p);
+            programs.put(id, batchShader("skills/shaders/" + id + ".frag"));
+        }
+        if (backend == RibbonBackend.MESH) {
+            fire = new RibbonMaterial("skills/shaders/flame_claw.frag", pixel);
+            clawMesh = new RibbonMesh(claw);
+            clawBatch = null;
+        } else {
+            fire = null;
+            clawMesh = null;
+            clawBatch = new float[claw.vertices().length];
+            programs.put("flame_claw", batchShader("skills/shaders/flame_claw.frag"));
         }
     }
 
-    private static ShaderProgram spriteShader(String name) {
+    private static ShaderProgram batchShader(String path) {
         ShaderProgram shader = new ShaderProgram(
             Gdx.files.internal("ui/shaders/sprite_batch.vert"),
-            Gdx.files.internal("sprites/shaders/" + name + ".frag"));
-        if (!shader.isCompiled())
-            throw new IllegalStateException(name + " shader failed to compile:\n" + shader.getLog());
+            Gdx.files.internal(path));
+        if (!shader.isCompiled()) {
+            String log = shader.getLog();
+            shader.dispose();
+            throw new IllegalStateException(path + " shader failed to compile:\n" + log);
+        }
         return shader;
     }
 
@@ -166,6 +151,8 @@ public final class SkillShaders implements Disposable {
 
     @Override
     public void dispose() {
+        if (clawMesh != null) clawMesh.dispose();
+        if (fire != null) fire.dispose();
         whiteOut.dispose();
         manaPulse.dispose();
         for (ShaderProgram p : programs.values()) p.dispose();

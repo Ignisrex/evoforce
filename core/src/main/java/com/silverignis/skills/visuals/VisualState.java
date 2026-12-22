@@ -13,7 +13,7 @@ public final class VisualState {
     public final Vector3 casterPos = new Vector3();
     /** The moving/placed thing: projectile center (incl. arc height), zone tile, beam origin. */
     public final Vector3 bodyPos = new Vector3();
-    /** Valid only during/after an IMPACT, STRIKE_HIT or CLASH trigger. */
+    /** Valid only during/after an IMPACT or CLASH trigger. */
     public final Vector3 impactPos = new Vector3();
 
     // ── geometry (mostly set once at spawn) ──
