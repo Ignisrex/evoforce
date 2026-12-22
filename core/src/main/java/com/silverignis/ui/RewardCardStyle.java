@@ -30,7 +30,7 @@ public final class RewardCardStyle implements Disposable {
         pixel = generated.pixel();
         shader = new RoundedRectShader(pixel);
 
-        float worldScale = viewport.getWorldHeight() / Gdx.graphics.getHeight();
+        float worldScale = viewport.getWorldHeight() / viewport.getScreenHeight();
         FreeTypeFontGenerator grotesk = new FreeTypeFontGenerator(Gdx.files.internal("ui/fonts/SpaceGrotesk-Variable.ttf"));
         FreeTypeFontGenerator mono = new FreeTypeFontGenerator(Gdx.files.internal("ui/fonts/JetBrainsMono-Bold.ttf"));
         titleFont = UiUtil.genFont(grotesk, 30, worldScale);

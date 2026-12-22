@@ -21,14 +21,30 @@ final class DesktopRenderTools implements RenderTools {
         mode = mode.bestAvailable(supported);
     }
 
+    @Override public EnumSet<MsaaMode> supportedModes() {
+        detectModes();
+        return supported.clone();
+    }
+
+    @Override public MsaaMode msaa() {
+        detectModes();
+        return mode;
+    }
+
+    @Override public void setMsaa(MsaaMode requested) {
+        detectModes();
+        MsaaMode next = requested.bestAvailable(supported);
+        if (next == mode) return;
+        release();
+        mode = next;
+        Gdx.app.log("Graphics", "Scene MSAA " + mode.label);
+    }
+
     @Override
     public void beginFrame() {
         sceneDrawn = false;
         if (Gdx.input.isKeyJustPressed(Input.Keys.F4)) {
-            detectModes();
-            mode = mode.next(supported);
-            release();
-            Gdx.app.log("Graphics", "Scene MSAA " + mode.label);
+            setMsaa(msaa().next(supported));
         }
         overlay.begin();
     }

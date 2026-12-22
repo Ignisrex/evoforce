@@ -81,10 +81,9 @@ public class OverworldScreen implements Screen {
         game.vfxManager.beginInputCapture();
 
         ScreenUtils.clear(Color.BLACK);
-        environment.render(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        environment.render(game.viewport.getScreenWidth(), game.viewport.getScreenHeight());
         Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
 
-        game.viewport.apply();
         game.batch.setProjectionMatrix(game.viewport.getCamera().combined);
         game.batch.begin();
         for (DoorRenderable d : doorRenderables) game.worldRenderer.submit(d);
@@ -95,7 +94,9 @@ public class OverworldScreen implements Screen {
 
         game.vfxManager.endInputCapture();
         game.vfxManager.applyEffects();
-        game.vfxManager.renderToScreen();
+        game.vfxManager.renderToScreen(game.viewport.getScreenX(), game.viewport.getScreenY(),
+            game.viewport.getScreenWidth(), game.viewport.getScreenHeight());
+        game.viewport.apply();
     }
 
     private void checkDoors() {
@@ -121,7 +122,6 @@ public class OverworldScreen implements Screen {
     public void resize(int width, int height) {
         if (width <= 0 || height <= 0) return;
         game.viewport.update(width, height, true);
-        environment.resize(width, height);
     }
 
     @Override
