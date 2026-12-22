@@ -2,6 +2,7 @@ package com.silverignis.environment;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
+import net.mgsx.gltf.scene3d.shaders.PBRShaderConfig;
 import net.mgsx.gltf.scene3d.shaders.PBRShaderProvider;
 
 /** Profiles extend gdx-gltf's lit result before gamma correction. */
@@ -22,12 +23,16 @@ enum CaveMaterial {
     }
 
     ModelBatch createBatch() {
+        return new ModelBatch(PBRShaderProvider.createDefault(shaderConfig()));
+    }
+
+    PBRShaderConfig shaderConfig() {
         var config = PBRShaderProvider.createDefaultConfig();
         config.numDirectionalLights = 3;
         config.numPointLights = 3;
         config.numSpotLights = 0;
         if (this == FLORA) config.vertexShader = bladeVertexShader();
-        String source = PBRShaderProvider.getDefaultFragmentShader();
+        String source = config.fragmentShader;
         String hook = "vec3 color = ambientColor + f_diffuse + f_specular;";
         int main = source.lastIndexOf("void main()");
         if (main < 0 || source.indexOf(hook, main) < 0) {
@@ -35,7 +40,15 @@ enum CaveMaterial {
         }
         config.fragmentShader = source.substring(0, main) + ComicShader.functions(this == FLORA) + ComicShader.read(file)
             + source.substring(main).replace(hook, hook + "\n    color = " + expression + ";");
-        return new ModelBatch(PBRShaderProvider.createDefault(config));
+        // gdx-gltf 2.2.1 includes U+221E in a lights.glsl comment. Strict drivers
+        // can reject non-ASCII bytes even in comments. Preserve compiler line numbers.
+        config.vertexShader = ascii(config.vertexShader);
+        config.fragmentShader = ascii(config.fragmentShader);
+        return config;
+    }
+
+    private static String ascii(String source) {
+        return source.replaceAll("[^\\p{ASCII}]", " ");
     }
 
     // gdx-gltf normally forwards UVs only for textured materials. Leaves and

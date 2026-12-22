@@ -57,7 +57,7 @@ final class CaveCrystals implements Disposable {
         if (!shader.isCompiled()) {
             String log = shader.getLog();
             shader.dispose();
-            throw new IllegalStateException(log);
+            throw new IllegalStateException("Crystal cave prism.vert / prism.frag\n" + log);
         }
     }
 

@@ -86,7 +86,9 @@ public class PlayState implements GameScreenState {
         this.worldRenderer = screen.game.worldRenderer;
         this.particles = screen.game.particles;
         this.environment = screen.game.environment;
+        System.out.println("[Battle] Loading crystal cave");
         environment.loadCrystalCave();
+        System.out.println("[Battle] Loading panels and effects");
         this.battlefieldDecor = new BattlefieldDecor(battlefield);
         this.panelSurfaces = new PanelSurfaces(battlefield, screen.game.assets, screen.game.particles);
 

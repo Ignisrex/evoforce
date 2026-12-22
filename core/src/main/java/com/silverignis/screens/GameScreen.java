@@ -38,6 +38,7 @@ public class GameScreen implements Screen {
 
     public GameScreen(Main game){
         this.game = game;
+        System.out.println("[Battle] Creating encounter");
 
         var profile = game.session.playerProfile;
         Monster species = profile.getSpecies();
@@ -53,12 +54,15 @@ public class GameScreen implements Screen {
                                           game.particles);
 
         prompts = new InputPrompts(game.input);
+        System.out.println("[Battle] Loading HUD");
         battleHud = new BattleHud(game, player, encounter, prompts);
 
         this.playState = new PlayState(this);
+        System.out.println("[Battle] Loading skill selection");
         this.skillSelectState = new SkillSelectState(this);
 
         setState(encounter.tryBeginPlanning() ? skillSelectState : playState);
+        System.out.println("[Battle] Ready for first frame");
     }
 
     public void setState(GameScreenState nextState) {

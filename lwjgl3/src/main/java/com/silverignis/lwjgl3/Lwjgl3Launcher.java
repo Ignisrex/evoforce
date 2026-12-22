@@ -4,11 +4,35 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.silverignis.Main;
 
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+
 /** Launches the desktop (LWJGL3) application. */
 public class Lwjgl3Launcher {
     public static void main(String[] args) {
-        if (StartupHelper.startNewJvmIfRequired()) return; // This handles macOS support and helps on Windows.
-        createApplication();
+        PlaytestLog.install();
+        try {
+            if (StartupHelper.startNewJvmIfRequired()) return;
+            createApplication();
+        } catch (RuntimeException | Error failure) {
+            writeCrashLog(failure);
+            throw failure;
+        }
+    }
+
+    private static void writeCrashLog(Throwable failure) {
+        try {
+            Path directory = PlaytestLog.directory();
+            try (var log = new PrintWriter(Files.newBufferedWriter(directory.resolve("last-crash.log")))) {
+                log.println(Instant.now());
+                failure.printStackTrace(log);
+            }
+        } catch (IOException | RuntimeException loggingFailure) {
+            failure.addSuppressed(loggingFailure);
+        }
     }
 
     private static Lwjgl3Application createApplication() {

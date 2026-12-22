@@ -86,7 +86,7 @@ its lockouts are switched off and its numbers are untested in play.
 | What | Where | Current |
 |---|---|---|
 | Stun decay | `ActionController` `DECAY_STEP`, `DECAY_FLOOR` | 5% per hit, 50% floor |
-| Hitstun and hitstop per shape | `skills/HitData.java` | Strike 32/10, Projectile 16/3, Lob 27/4, Beam 27/3 |
+| Hitstun and hitstop per shape | `skills/HitData.java` | Strike 32/15, Projectile 16/5, Lob 27/6, Beam 27/5 |
 | Frames per shape | `skills/FrameData.java` | Strike 6/12/6, Beam 9/42/7, Projectile and Lob 6/1/12, Aura and Zone 4/1/6 |
 | Basic attack | `skills/catalog/WindSlash.java` | Frames 3/1/4, hit 11/2 |
 | Beam last-tick stun | `BeamInstance.LAST_TICK_STUN` | 1.5x |

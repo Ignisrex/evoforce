@@ -14,10 +14,12 @@ void main() {
     vec4 world = u_world * vec4(a_position, 1.);
     v_world = world.xyz;
     // Shard placement and the four fan child transforms use uniform scale.
-    v_normal = mat3(u_world) * a_normal;
+    // Explicit columns work on GLSL versions without matrix conversion constructors.
+    mat3 basis = mat3(u_world[0].xyz, u_world[1].xyz, u_world[2].xyz);
+    v_normal = basis * a_normal;
     // Transform the refracted direction back into the tilted shard's axes.
     vec3 ray = refract(normalize(world.xyz - u_eye), normalize(v_normal), .69);
-    v_inner = a_position + .23 * normalize(ray * mat3(u_world));
+    v_inner = a_position + .23 * normalize(ray * basis);
     v_local = a_position;
     v_tint = a_color.rgb;
     gl_Position = u_camera * world;

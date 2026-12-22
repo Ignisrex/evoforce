@@ -71,6 +71,7 @@ public class Main extends Game {
     public ParticleEngine particles;
 
     public void create(){
+        System.out.println("[Graphics] " + Gdx.graphics.getGLVersion().getDebugVersionString());
         batch = new SpriteBatch();
         font = new BitmapFont();
         viewport = new FitViewport(16, 9);

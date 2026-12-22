@@ -12,8 +12,10 @@ vec3 shadeEmberCap(vec3 lit, vec3 pigment, vec3 n, vec3 view) {
     // Round the crown's lighting across the pinched normals at the mesh pole.
     // This local ellipsoid follows the tilted cap when the prop is placed.
     vec3 center = (u_worldTrans * vec4(.067, .49, 0., 1.)).xyz;
-    vec3 radial = (v_position - center) * mat3(u_worldTrans);
-    vec3 dome = normalize(mat3(u_worldTrans) * vec3(radial.x + .28 * radial.y,
+    // Explicit columns work on GLSL versions without matrix conversion constructors.
+    mat3 basis = mat3(u_worldTrans[0].xyz, u_worldTrans[1].xyz, u_worldTrans[2].xyz);
+    vec3 radial = (v_position - center) * basis;
+    vec3 dome = normalize(basis * vec3(radial.x + .28 * radial.y,
                           1.5 * radial.y + .28 * radial.x, radial.z));
     vec3 capNormal = normalize(mix(n, dome, .96 * smoothstep(.18, .66, n.y)));
     float capLight = dot(capNormal, light);

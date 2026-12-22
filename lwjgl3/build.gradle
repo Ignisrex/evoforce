@@ -159,6 +159,19 @@ jar {
 // this last step may help on some OSes that need extra instruction to make runnable JARs.
   doLast {
     file(archiveFile).setExecutable(true, false)
+    // Fail before packaging if a stale core dependency was merged into the desktop JAR.
+    def classes = project(':core').tasks.named('compileJava').get().destinationDirectory.get().asFile
+    new java.util.zip.ZipFile(archiveFile.get().asFile).withCloseable { zip ->
+      classes.eachFileRecurse { compiled ->
+        if (compiled.name.endsWith('.class')) {
+          def name = classes.toPath().relativize(compiled.toPath()).toString().replace(File.separator, '/')
+          def entry = zip.getEntry(name)
+          if (!entry || !zip.getInputStream(entry).withCloseable { it.bytes == compiled.bytes }) {
+            throw new GradleException("Missing or stale core class in desktop JAR: " + name)
+          }
+        }
+      }
+    }
   }
 }
 
@@ -250,7 +263,7 @@ construo {
       // Optional: icon for Windows, as a PNG
       icon.set(project.file("icons/logo.png"))
       jdkUrl.set("https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.2%2B10/OpenJDK25U-jdk_x64_windows_hotspot_25.0.2_10.zip")
-      useConsole.set(false)
+      useConsole.set(true)
     }
   }
 }

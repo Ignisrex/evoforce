@@ -26,11 +26,13 @@ Gradle regenerates `assets/assets.txt`. Never edit it manually.
 
 Run `.\gradlew.bat lwjgl3:packageWinX64` from the repository root with Java 25. Give the user the ZIP at `build/playtest/Evoforce-Windows-x64.zip`. The Gradle task owns this path and replaces the existing file when rebuilding. Reuse the same name without asking for overwrite approval or adding dates, versions or numbered copies.
 
-The archive includes a Java runtime. Playtesters should extract the entire ZIP and run `Evoforce/evoforce.exe`. Keep the runtime and game files together.
+The archive includes a Java runtime. Playtesters should extract the entire ZIP and run `Evoforce/evoforce.exe`. Keep the runtime and game files together. Keep the console enabled. Ask for the newest `Evoforce-*.log` and any matching `last-crash.log` beside the executable. Read-only installations fall back to `%USERPROFILE%\Evoforce`.
 
 ## Coding Conventions
 
 Follow `.editorconfig` with UTF-8, LF, four spaces for Java and two for Gradle. Use PascalCase for classes and lowerCamelCase for methods and fields. Keep shader sources ASCII, including comments.
+
+Strict GLSL drivers can reject a shader for a single non-ASCII character in a comment. Avoid matrix-to-matrix constructors such as `mat3(mat4Value)` on legacy GLSL. Pass three explicit xyz columns instead. Use plain ASCII punctuation and words like `infinity` in shader files, embedded Java shader strings and generated snippets. Check expanded third-party includes before compilation. Run `core:test` after shader changes and cover new assembly paths alongside `ShaderAsciiTest` and `CaveShaderTest`.
 
 - Advance combat at 60 Hz through `PlayState.fixedUpdate` and `Encounter.tick`. Consume one `InputFrame` per tick. Keep per-render updates visual only.
 - Route position changes through `MovementSystem`. Use `ActionController` for action timing and interrupts.
