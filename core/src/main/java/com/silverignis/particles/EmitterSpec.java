@@ -13,7 +13,7 @@ public class EmitterSpec {
 
     /** Fallback texture baked into every spec that doesn't set one. Wired once at
      *  startup ({@code Main.create()}); after that no downstream code (Emitter,
-     *  ParticleEngine, Vfx) ever checks for a missing texture — {@link #textures}
+     *  ParticleEngine, Vfx) ever checks for a missing texture — {@link #clips}
      *  is guaranteed non-null and non-empty. */
     private static Texture defaultTexture;
     public static void init(Texture defaultTex) { defaultTexture = defaultTex; }
@@ -45,12 +45,14 @@ public class EmitterSpec {
     final Color colorFrom;
     final Color colorTo;
     final Interpolation colorInterp;
-    /** Never null/empty — build() substitutes {defaultTexture} when unset.
-     *  One entry = uniform effect; several = per-particle random pick, or an
-     *  ordered over-life cycle when {@link #texturesOverLife} is set.
-     *  Regions (wrapping the builder's Textures) so the draw can rotate. */
-    final TextureRegion[] textures;
-    final boolean texturesOverLife;
+    /** One row per spawn variant, one column per frame over its lifetime. */
+    final TextureRegion[][] clips;
+
+    TextureRegion frame(int variant, float progress) {
+        TextureRegion[] clip = clips[variant];
+        return clip[Math.min((int) (progress * clip.length), clip.length - 1)];
+    }
+
     final boolean additive;
 
     private EmitterSpec(Builder b) {
@@ -91,11 +93,15 @@ public class EmitterSpec {
         this.colorFrom = b.colorFrom;
         this.colorTo = b.colorTo;
         this.colorInterp = b.colorInterp;
-        Texture[] src = (b.textures != null && b.textures.length > 0)
-            ? b.textures : new Texture[]{ defaultTexture };
-        this.textures = new TextureRegion[src.length];
-        for (int i = 0; i < src.length; i++) this.textures[i] = new TextureRegion(src[i]);
-        this.texturesOverLife = b.texturesOverLife;
+        if (b.clips != null) {
+            clips = b.clips;
+        } else {
+            Texture[] src = b.textures != null && b.textures.length > 0 ? b.textures : new Texture[]{defaultTexture};
+            clips = b.texturesOverLife ? new TextureRegion[1][src.length] : new TextureRegion[src.length][1];
+            for (int i = 0; i < src.length; i++) {
+                clips[b.texturesOverLife ? 0 : i][b.texturesOverLife ? i : 0] = new TextureRegion(src[i]);
+            }
+        }
         this.additive = b.additive;
     }
 
@@ -133,6 +139,7 @@ public class EmitterSpec {
         private float wander;
         private Color colorFrom = new Color(Color.WHITE), colorTo = new Color(Color.WHITE);
         private Interpolation colorInterp = Interpolation.linear;
+        private TextureRegion[][] clips;
         private Texture[] textures;
         private boolean texturesOverLife;
         private boolean additive = true;   // energy glow; mist/smoke want alphaBlend()
@@ -233,15 +240,25 @@ public class EmitterSpec {
             return this;
         }
 
+        /** Borrow immutable atlas regions. Pick one clip at spawn and play it once. */
+        public Builder animations(TextureRegion[][] variants) {
+            if (variants.length == 0) throw new IllegalArgumentException("No particle clips");
+            for (TextureRegion[] clip : variants) {
+                if (clip.length == 0) throw new IllegalArgumentException("Empty particle clip");
+            }
+            clips = variants;
+            return this;
+        }
+
         public Builder texture(Texture t) { return textures(t); }
 
         /** Texture set — each particle picks one at random when it spawns, so the
          *  effect isn't uniform (e.g. crackling lightning from varied spark sprites). */
-        public Builder textures(Texture... ts) { textures = ts; texturesOverLife = false; return this; }
+        public Builder textures(Texture... ts) { clips = null; textures = ts; texturesOverLife = false; return this; }
 
         /** Texture set played in the given order across each particle's life
          *  (frame = age/life), so a puff visibly evolves as it ages. */
-        public Builder texturesOverLife(Texture... ts) { textures = ts; texturesOverLife = true; return this; }
+        public Builder texturesOverLife(Texture... ts) { clips = null; textures = ts; texturesOverLife = true; return this; }
 
         /** Normal alpha blending — soft translucent puffs (mist/smoke) instead of additive glow. */
         public Builder alphaBlend() { additive = false; return this; }

@@ -25,10 +25,57 @@ import java.util.Map;
  */
 public final class SkillShaders implements Disposable {
 
-    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap", "guard", "parry", "freeze_shell" };
+    private static final String[] IDS = { "flame_claw", "dark_blast", "wind_slash", "shield", "frost_trap", "guard", "parry", "freeze_shell" };
 
     private final Map<String, ShaderProgram> programs = new HashMap<>();
     private final Texture pixel;
+    // Blender quads in local space: x, y, u, v. Batch vertices also need packed color.
+    private final float[] claw = loadClaw();
+    private final float[] clawBatch = new float[claw.length / 4 * 5];
+
+    /** Local ribbon samples for optional attachments, derived once from the exported quad UVs. */
+    public record ClawPoint(float x, float y, float u, int lane, float dx, float dy, float du) {}
+
+    private final java.util.List<ClawPoint> clawPath = sampleClaw();
+
+    public java.util.List<ClawPoint> clawPath() { return clawPath; }
+
+    private java.util.List<ClawPoint> sampleClaw() {
+        var path = new java.util.ArrayList<ClawPoint>();
+        // Export order within a quad is start-left, end-left, end-right, start-right.
+        for (int i = 0; i < claw.length; i += 16) {
+            float x0 = (claw[i] + claw[i + 12]) * .5f;
+            float y0 = (claw[i + 1] + claw[i + 13]) * .5f;
+            float x1 = (claw[i + 4] + claw[i + 8]) * .5f;
+            float y1 = (claw[i + 5] + claw[i + 9]) * .5f;
+            path.add(new ClawPoint(x0, y0, claw[i + 2], (int) (claw[i + 3] / 2),
+                x1 - x0, y1 - y0, claw[i + 6] - claw[i + 2]));
+        }
+        return java.util.List.copyOf(path);
+    }
+
+    private static float[] loadClaw() {
+        byte[] bytes = Gdx.files.internal("skills/meshes/flame_claw.quads").readBytes();
+        if (bytes.length == 0 || bytes.length % 64 != 0) throw new IllegalStateException("Invalid claw quads");
+        float[] vertices = new float[bytes.length / Float.BYTES];
+        java.nio.ByteBuffer.wrap(bytes).asFloatBuffer().get(vertices);
+        return vertices;
+    }
+
+    public void drawClaw(SpriteBatch batch, float x, float y, float span, float scale, float time) {
+        for (int i = 0, j = 0; i < claw.length; i += 4) {
+            clawBatch[j++] = x + span * claw[i];
+            clawBatch[j++] = y + scale * claw[i + 1];
+            clawBatch[j++] = Color.WHITE_FLOAT_BITS;
+            clawBatch[j++] = claw[i + 2];
+            clawBatch[j++] = claw[i + 3];
+        }
+        ShaderProgram shader = begin(batch, "flame_claw");
+        shader.setUniformf("u_time", time);
+        batch.draw(pixel, clawBatch, 0, clawBatch.length);
+        end(batch);
+    }
+
     private final ShaderProgram whiteOut, manaPulse;
 
     public SkillShaders(Texture pixel) {

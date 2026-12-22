@@ -8,7 +8,7 @@
 
 ### Review after playtesting
 
-- Check combat pacing, hit flash, Strike recoil, skill balance and combo routes against feedback from the Windows build.
+- Check combat pacing, hit flash, Flame Claw contact hold, Strike recoil, skill balance and combo routes against feedback from the Windows build.
 - Investigate accidental reward claims and input handling across screen transitions.
 - Review [Strike home occupancy](#strike-home-occupancy) and [Electro Ball field interruption](#electro-ball-field-interruption).
 - Check whether Overheat, Surge and Cultivate are clear in battle. Reconsider poison target highlights and the alternate Stun visual.

@@ -132,6 +132,34 @@ public final class GameAssets implements Disposable {
         "effects/trace_07_a.png",
     };
 
+    private static final String FIRE_ATLAS = "particles/fire.png";
+
+    // Rows match tools/export_fire_particles.py. Each inner array is one clip.
+    public record FireParticles(TextureRegion[][] tongues, TextureRegion[][] fragments,
+                                TextureRegion[][] impact, TextureRegion[][] smoke) {
+        private static TextureRegion[][] clips(Texture atlas, int x, int y, int size,
+                                                int columns, int variants, int frames) {
+            TextureRegion[][] result = new TextureRegion[variants][frames];
+            for (int v = 0; v < variants; v++) {
+                for (int f = 0; f < frames; f++) {
+                    int i = v * frames + f;
+                    result[v][f] = new TextureRegion(atlas, x + i % columns * size, y + i / columns * size, size, size);
+                }
+            }
+            return result;
+        }
+
+        private FireParticles(Texture atlas) {
+            this(clips(atlas, 0, 512, 128, 12, 3, 12),
+                 clips(atlas, 1536, 512, 64, 4, 4, 1),
+                 clips(atlas, 0, 0, 256, 8, 1, 16),
+                 clips(atlas, 0, 896, 128, 12, 2, 12));
+        }
+    }
+
+    private FireParticles fireParticles;
+    public FireParticles fireParticles() { return fireParticles; }
+
     private static final String[][] EFFECT_SETS = {
         SPARK_SET, STAR_SET, SMOKE_SET, CIRCLE_SET, FLARE_SET,
         FLAME_SET, MAGIC_SET, LIGHT_SET, SYMBOL_SET, TWIRL_SET,
@@ -167,6 +195,7 @@ public final class GameAssets implements Disposable {
 
     public void queueLoad() {
         queueSounds();
+        mgr.load(FIRE_ATLAS, Texture.class);
         TextureLoader.TextureParameter warning = new TextureLoader.TextureParameter();
         warning.genMipMaps = true;
         warning.minFilter = Texture.TextureFilter.MipMapLinearLinear;
@@ -205,6 +234,8 @@ public final class GameAssets implements Disposable {
      */
     public void finishLoading() {
         mgr.finishLoading();
+        texture(FIRE_ATLAS).setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        fireParticles = new FireParticles(texture(FIRE_ATLAS));
         caveWall().setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
         caveWall().setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat);
         caveFloor().setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);

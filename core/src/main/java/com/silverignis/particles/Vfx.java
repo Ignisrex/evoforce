@@ -103,6 +103,42 @@ public final class Vfx {
         return fx.build();
     }
 
+    public static EffectDef clawContact() {
+        return EffectDef.effect()
+            // Brief ignition at the torso, then flames rise through hitstop.
+            .emitter(e -> e.burst(2).atBody().speed(0).life(.2f).size(1.35f)
+                .texture(assets.light(1)).color(new Color(1, .28f, .025f, .85f)))
+            .emitter(e -> e.burst(1).atBody().speed(0).life(.27f).size(1.85f)
+                .animations(assets.fireParticles().impact()).alphaBlend()
+                .alphaOverLife(Interpolation.pow2Out))
+            .emitter(e -> e.burst(7, .14f).atBody().jitter(.35f, .12f, 0)
+                .direction(0, 1, 0).spread(32).speed(range(1.15f, 2.55f))
+                .life(range(.29f, .48f)).size(range(.46f, .76f)).rotation(range(-22f, 22f))
+                .alphaOverLife(Interpolation.pow2Out).alphaBlend()
+                .animations(assets.fireParticles().tongues()))
+            .emitter(e -> e.burst(1).atBody().speed(0).life(.12f).size(1.1f)
+                .texture(assets.flare(1)).color(new Color(1, .76f, .33f, 1)))
+            .emitter(e -> e.burst(21, .05f).atBody().speed(range(2f, 5f)).spread(145)
+                .life(range(.21f, .42f)).size(range(.09f, .2f)).stretch(.21f).drag(3)
+                .animations(assets.fireParticles().fragments()).alphaBlend()
+                .sizeOverLife(Interpolation.pow2In, 0))
+            .build();
+    }
+
+    public static EffectDef clawWake(int dir) {
+        return EffectDef.effect()
+            .emitter(e -> e.continuous(180f).jitter(.06f, .18f, 0)
+                .direction(dir, .6f, 0).spread(95).speed(range(.6f, 3.6f)).drag(3f)
+                .life(range(.16f, .48f)).size(range(.066f, .155f)).stretch(.16f)
+                .animations(assets.fireParticles().fragments()).sizeOverLife(Interpolation.pow2In, 0))
+            .emitter(e -> e.continuous(38f).alphaBlend().jitter(.04f, .13f, 0)
+                .speed(.08f).drift(-dir * .21f, .32f, 0).life(range(.28f, .53f))
+                .size(range(.22f, .45f)).sizeOverLife(Interpolation.linear, 1.7f)
+                .animations(assets.fireParticles().smoke())
+                .color(new Color(1, 1, 1, .49f)).fadeIn(.26f))
+            .build();
+    }
+
     public static EffectDef spark(Element element) {
         Color tint = tint(element);
         return EffectDef.effect()

@@ -1,29 +1,46 @@
 package com.silverignis.skills.visuals.strike;
 
-import com.silverignis.skills.visuals.*;
-import com.silverignis.skills.visuals.draw.*;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.render.RenderContext;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.silverignis.skills.visuals.AbstractSkillVisual;
+import com.silverignis.skills.visuals.Phase;
+import com.silverignis.skills.visuals.Trigger;
+import com.silverignis.skills.visuals.SkillVisuals;
+import com.silverignis.skills.visuals.VisualState;
 
 public final class FlameClawVisual extends AbstractSkillVisual {
-
-    private final Animation<TextureRegion> claw = SkillVisuals.assets.sheet("skills/animations/flame_claw_spritesheet.png", 192, 192, 0.03f);
-    private final List<SlashFlash> slashes = new ArrayList<>();
+    private static final float DURATION = 32f / 60f;
+    private static final float CONTACT = 12f / 60f;
+    private final Vector3 tip = new Vector3();
+    private float startX, endX, z;
+    private VisualState strike;
+    private boolean connected;
+    private float age = -1f;
+    private float previousAge;
 
     @Override
-    protected void react(Trigger t, VisualState vs, ParticleEngine engine) {
-        switch (t) {
-            case CAST -> { }
-            case IMPACT -> {
-                slashes.add(new SlashFlash(null, claw, Color.WHITE, vs.impactPos));
-                burst(engine, Vfx.spark(vs.element), vs.impactPos);
+    protected void react(Trigger trigger, VisualState state, ParticleEngine engine) {
+        switch (trigger) {
+            case WINDUP -> {
+                strike = state;
+                float step = state.dir * Battlefield.panelFloorWidth();
+                startX = Battlefield.floorX(state.hitTiles.first()) - .48f * step;
+                endX = Battlefield.floorX(state.hitTiles.peek());
+                z = Battlefield.floorZ(state.row);
+                tip.set(startX, 1.36f, z);
+                play(engine, Vfx.clawWake(state.dir), track(tip));
+            }
+            case ACTIVE -> {
+                stopEmitters();
+                previousAge = age = CONTACT;
+            }
+            case STRIKE_HIT -> {
+                connected = true;
+                burst(engine, Vfx.clawContact(), state.impactPos);
             }
             default -> {}
         }
@@ -31,14 +48,37 @@ public final class FlameClawVisual extends AbstractSkillVisual {
 
     @Override
     public void update(float delta) {
-        for (SlashFlash s : slashes) s.update(delta);
-        slashes.removeIf(SlashFlash::isDone);
+        if (age < 0f) {
+            if (strike != null && !hasEnded()) moveTip(strike.phaseProgress);
+            return;
+        }
+        previousAge = age;
+        if (!connected || hasEnded() || !strike.casterInHitstop) age += delta;
+    }
+
+    private void moveTip(float progress) {
+        float angle = MathUtils.PI * progress;
+        tip.set(MathUtils.lerp(startX, endX, MathUtils.sin(angle)),
+            .58f + .78f * MathUtils.cos(angle), z);
     }
 
     @Override
-    public void render(RenderContext rc, VisualState vs) {
-        for (SlashFlash s : slashes) s.render(rc);
+    public void render(RenderContext rc, VisualState state) {
+        if (age >= DURATION) return;
+        if (age < 0f && (state.phase != Phase.WINDUP || hasEnded())) return;
+        float time = age < 0f ? CONTACT * state.phaseProgress
+            : MathUtils.lerp(previousAge, age, rc.alpha);
+        float x = rc.project(startX, z).x;
+        var end = rc.project(endX, z);
+        float span = end.x - x;
+        float scale = rc.depthScale(z);
+        ClawFlames.draw(rc.batch, rc.skillShaders.clawPath(), SkillVisuals.assets.fireParticles().tongues(),
+            x, end.y, span, scale, time / CONTACT, state.elapsed);
+        rc.skillShaders.drawClaw(rc.batch, x, end.y, span, scale, time / DURATION);
     }
 
-    public boolean isDone() { return hasEnded() && slashes.isEmpty();}
+    @Override
+    public boolean isDone() {
+        return hasEnded() && (age < 0f || age >= DURATION);
+    }
 }

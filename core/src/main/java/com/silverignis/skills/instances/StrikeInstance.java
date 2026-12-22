@@ -2,6 +2,7 @@ package com.silverignis.skills.instances;
 
 import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.visuals.Phase;
+import com.silverignis.skills.visuals.Trigger;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillContext;
 import com.silverignis.skills.SkillInstance;
@@ -36,6 +37,7 @@ public class StrikeInstance extends SkillInstance {
                 finish();
                 return;
             }
+            for (int i = 0; i < strike.hitTiles(); i++) visualState.hitTiles.add(strike.hitCol(i));
             setPhase(Phase.WINDUP, ctx);
         }
 
@@ -50,15 +52,14 @@ public class StrikeInstance extends SkillInstance {
             }
             case DONE -> { finish(); return; }
         }
+        visualState.casterInHitstop = combatant.getActionController().inHitstop();
         visualState.phaseProgress = action.progress();
     }
 
     private void enterHit(SkillContext ctx) {
         setPhase(Phase.ACTIVE, ctx);
-        visualState.hitTiles.clear();
-        for(int i = 0; i < strike.hitTiles(); i++) {
+        for (int i = 0; i < strike.hitTiles(); i++) {
             int col = strike.hitCol(i);
-            visualState.hitTiles.add(col);
             fireImpact(Battlefield.floorX(col), 0f, Battlefield.floorZ(strike.row()), ctx);
         }
     }
@@ -67,7 +68,10 @@ public class StrikeInstance extends SkillInstance {
         for (int i = 0; i < strike.hitTiles(); i++) {
             Combatant target = ctx.battleState.combatantAt(strike.hitCol(i), strike.row());
             if (target == null || target.getTeam() == combatant.getTeam()) continue;
-            if (hit.add(target)) applyEffectsTo(target, ctx);
+            if (hit.add(target) && applyEffectsTo(target, ctx)) {
+                visualState.impactPos.set(Battlefield.floorX(strike.hitCol(i)), 0f, Battlefield.floorZ(strike.row()));
+                visual.onTrigger(Trigger.STRIKE_HIT, visualState, ctx.particleEngine);
+            }
         }
     }
 

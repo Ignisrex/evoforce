@@ -66,10 +66,7 @@ public final class ParticleEngine {
                 w = size * (1f + spec.stretch * p.vel.len());
             }
 
-            int n = spec.textures.length;
-            TextureRegion tx = spec.texturesOverLife
-                ? spec.textures[Math.min((int) (t * n), n - 1)]   // ordered cycle over life
-                : spec.textures[p.texIndex];                      // random pick made at spawn
+            TextureRegion tx = spec.frame(p.texIndex, t);
             batch.draw(tx, scratch.x - w * 0.5f, sy - size * 0.5f,
                 w * 0.5f, size * 0.5f, w, size, 1f, 1f, rot);
         }

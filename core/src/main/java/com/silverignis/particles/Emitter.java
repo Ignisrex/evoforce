@@ -121,8 +121,7 @@ public final class Emitter implements SceneRenderable {
         p.life = spec.life.sample();
         p.rot = spec.rotation.sample();
         p.spin = spec.spin.sample();
-        p.texIndex = (!spec.texturesOverLife && spec.textures.length > 1)
-            ? MathUtils.random(spec.textures.length - 1) : 0;   // over-life mode indexes by age instead
+        p.texIndex = spec.clips.length > 1 ? MathUtils.random(spec.clips.length - 1) : 0;
 
         float burstT = (spec.mode == EmitterSpec.Mode.BURST && spec.count > 1)
             ? Math.min(spawned / (spec.count - 1f), 1f) : 1f;

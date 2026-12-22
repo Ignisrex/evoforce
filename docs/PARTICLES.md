@@ -436,9 +436,15 @@ anchor — sprite center → world each spawn; lob arc height falls out of `unpr
 
 ### Texture sets — non-uniform particles
 
-An emitter draws from a **set** of textures, not one: `EmitterSpec.textures` is a `Texture[]`. How the
-set is used is a fluent builder choice, matching the `sizeOverLife`/`colorOverLife` idiom:
+Each row in `EmitterSpec.clips` is a variant. The emitter chooses a row once at spawn,
+then the particle plays its frames in order over its lifetime.
 
+- `animations(variants)` accepts shared `TextureRegion[][]` clips. GameAssets owns the textures.
+  For Flame Claw, edit `art/blender/vfx/fire_particles.blend` and render with
+  `blender -b --factory-startup -P tools/export_fire_particles.py`. The optional
+  `-- --create` replaces the Blender source from procedural geometry.
+  GameAssets.FireParticles slices the resulting atlas into three flame clips,
+  two smoke clips, a 16-frame eruption and four single-frame fragments.
 - `texture(t)` — one texture, uniform effect (sugar for a list of one; the common case).
 - `textures(t1, t2, …)` — **random per particle**: each particle picks an index at spawn
   (`Particle.texIndex`) and keeps it for life. Spatial variety — `crackle(Element)` scatters all seven
