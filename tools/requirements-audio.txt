@@ -1,0 +1,10 @@
+# From the repository root on Windows, using uv and Python 3.12
+# uv venv --python 3.12 .venv-audio
+# uv pip install --python .venv-audio/Scripts/python.exe -r tools/requirements-audio.txt
+librosa==1.0.1
+numpy==2.5.5
+pedalboard==0.9.26
+scipy==1.18.1
+soundfile==0.14.0
+# Codex skill validation
+PyYAML==6.0.5

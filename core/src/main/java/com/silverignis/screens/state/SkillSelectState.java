@@ -93,6 +93,8 @@ public final class SkillSelectState implements GameScreenState {
         } else if (before.modal() != after.modal()) {
             screen.game.audio.play(after.modal() == StagingNavigator.Modal.NONE
                 ? SoundCue.UI_CANCEL : SoundCue.UI_CONFIRM);
+        } else if (before.hand() != after.hand()) {
+            screen.game.audio.play(SoundCue.HAND_NAVIGATE);
         } else {
             screen.game.audio.play(SoundCue.STAGE_NAVIGATE);
         }

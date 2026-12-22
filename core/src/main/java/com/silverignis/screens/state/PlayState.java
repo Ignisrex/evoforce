@@ -122,7 +122,7 @@ public class PlayState implements GameScreenState {
     public List<Enemy> getEnemies() { return enemies; }
 
     @Override
-    public void onEnter() { audio.beginCombat(encounter.mana()); }
+    public void onEnter() { audio.beginCombat(encounter); }
 
     @Override
     public void onExit() { presses.clear(); }
@@ -196,7 +196,7 @@ public class PlayState implements GameScreenState {
             }
         }
         environment.update(delta);
-        audio.resolve();
+        audio.present(encounter);
     }
 
     /** The encounter reports the result; deciding what a result *means* for the

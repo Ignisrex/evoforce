@@ -41,16 +41,24 @@ class BattleAudioControllerTest {
         audio.resolve();
     }
 
-    @Test void hpLossQueuesOneCuePerTargetAndIgnoresAbsorbedHits() throws ReflectiveOperationException {
+    private Encounter encounter;
+    private Player player;
+    private Enemy enemy;
+
+    private DamageSystem attachBattle() throws ReflectiveOperationException {
         var stats = new Stats(1, 1, 100, 1, 1);
         var idle = new AnimSet(new FrameClip(Array.with(new TextureRegion()), 7f, true));
-        var player = new Player(1, 1, Monster.BEASTKIN, idle, new Caster(Team.PLAYER), stats);
-        var enemy = new Enemy(6, 1, Monster.LICH, idle, stats);
-        var encounter = Encounter.create(player, List.of(enemy), new ManaStats(10, 1f), null);
+        player = new Player(1, 1, Monster.BEASTKIN, idle, new Caster(Team.PLAYER), stats);
+        enemy = new Enemy(6, 1, Monster.LICH, idle, stats);
+        encounter = Encounter.create(player, List.of(enemy), new ManaStats(10, 1f), null);
         audio.attach(encounter);
         var field = Encounter.class.getDeclaredField("damageSystem");
         field.setAccessible(true);
-        var damage = (DamageSystem) field.get(encounter);
+        return (DamageSystem) field.get(encounter);
+    }
+
+    @Test void hpLossQueuesOneCuePerTargetAndIgnoresAbsorbedHits() throws ReflectiveOperationException {
+        var damage = attachBattle();
 
         audio.beginTick(1);
         player.getStatusContainer().apply(new ShieldStatus());
@@ -64,7 +72,45 @@ class BattleAudioControllerTest {
         audio.beginTick(2);
         damage.apply(DamageEvent.fromStatus(enemy, 1, StatusType.BURN));
         audio.resolve();
-        assertEquals(List.of(ENEMY_DAMAGED, PLAYER_DAMAGED, ENEMY_DAMAGED), heard);
+        assertEquals(List.of(ENEMY_DAMAGED, PLAYER_DAMAGED, ENEMY_DOT), heard);
+    }
+
+    @Test void lethalHitKeepsConfirmationThenDeathUntilVictory() throws ReflectiveOperationException {
+        var damage = attachBattle();
+        damage.apply(new DamageEvent(player, enemy, 10000, DamageEvent.Source.SKILL, null));
+        assertTrue(enemy.isDying());
+        assertTrue(heard.isEmpty());
+        audio.present(encounter);
+        assertEquals(List.of(ENEMY_DAMAGED, ENEMY_DEATH), heard);
+        audio.victory(true);
+        audio.resolve();
+        assertEquals(2, heard.size());
+    }
+
+    @Test void burnsAndPoisonUseDirectionalPulsesButReactiveDamageStaysDirect() throws ReflectiveOperationException {
+        var damage = attachBattle();
+        damage.apply(DamageEvent.fromStatus(player, 2, StatusType.BURN));
+        damage.apply(DamageEvent.fromStatus(enemy, 2, StatusType.POISON));
+        damage.apply(DamageEvent.fromStatus(player, 2, StatusType.FROSTBITE));
+        audio.resolve();
+        assertEquals(List.of(PLAYER_DOT, ENEMY_DOT, PLAYER_DAMAGED), heard);
+    }
+
+    @Test void combatStartsAfterPlanningAndStrikeOnlySoundsOnAppearance() throws ReflectiveOperationException {
+        attachBattle();
+        assertTrue(encounter.tryBeginPlanning());
+        assertTrue(encounter.staging().cancel());
+        encounter.beginCombat();
+        audio.beginCombat(encounter);
+        audio.observeStrike(enemy, true);
+        audio.resolve();
+        audio.observeStrike(enemy, true);
+        audio.resolve();
+        assertEquals(List.of(COMBAT_RESUME, STRIKE_WARNING), heard);
+        audio.observeStrike(enemy, false);
+        audio.observeStrike(enemy, true);
+        audio.resolve();
+        assertEquals(List.of(COMBAT_RESUME, STRIKE_WARNING, STRIKE_WARNING), heard);
     }
 
     @Test void readinessOnlyOncePerThresholdAndTurn() {
