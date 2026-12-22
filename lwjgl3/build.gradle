@@ -99,7 +99,7 @@ tasks.register('audioPreview', JavaExec) {
 
 tasks.register('clawRenderCheck', JavaExec) {
   group = 'verification'
-  description = 'Compare Flame Claw billboard paths in a hidden battle with bloom.'
+  description = 'Compare Flame Claw and Wind Strike billboard paths in a hidden battle with bloom.'
   classpath = sourceSets.test.runtimeClasspath
   mainClass = 'com.silverignis.lwjgl3.ClawRenderCheck'
   workingDir = rootProject.file('assets')

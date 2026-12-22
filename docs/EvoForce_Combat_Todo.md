@@ -39,7 +39,7 @@ its lockouts are switched off and its numbers are untested in play.
 | Item | Detail |
 |---|---|
 | ~~Commit the last-tick beam stun~~ | Done (`cc427ce`). |
-| Restore the starting deck | `sessions/PlayerProfile.java` gives every skill for playtesting. The original list is in the comment beside it. |
+| Review the starting deck | `sessions/PlayerProfile.java` includes Flame Claw alongside Wind Strike as a thirteenth card for visual playtesting. Check both strikes on hits and misses before deciding the final lineup. |
 | Decide the combo counter's future | It is a debug line drawn from `FpsHud`. Either keep it as debug or give it a real HUD element. |
 | Remove the damage log line | `DamageSystem.apply` prints `[dmg] ...` on every damage event. With ticking beams that is six lines per beam. |
 | ~~Update the test list in `CLAUDE.md`~~ | Done. |

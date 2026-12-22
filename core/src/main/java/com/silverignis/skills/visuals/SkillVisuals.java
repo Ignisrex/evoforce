@@ -8,7 +8,7 @@ import com.silverignis.skills.visuals.zone.*;
 import com.silverignis.skills.visuals.aura.*;
 import com.silverignis.assets.GameAssets;
 
-import com.silverignis.render.RibbonGeometry;
+import com.silverignis.render.SkillShaders;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -19,10 +19,12 @@ public final class SkillVisuals {
 
     public static GameAssets assets;
     private static FlameClawVisual.Resources claw;
+    private static WindStrikeVisual.Resources wind;
 
-    public static void init(GameAssets gameAssets, RibbonGeometry geometry) {
+    public static void init(GameAssets gameAssets, SkillShaders shaders) {
         assets = gameAssets;
-        claw = FlameClawVisual.Resources.load(gameAssets, geometry);
+        claw = FlameClawVisual.Resources.load(gameAssets, shaders.ribbon("flame_claw", "flame_claw"));
+        wind = WindStrikeVisual.Resources.load(gameAssets, shaders.ribbon("wind_strike", "wind_strike"));
     }
 
     private static final Map<String, Supplier<SkillVisual>> CATALOG = Map.ofEntries(
@@ -46,7 +48,7 @@ public final class SkillVisuals {
         Map.entry("flame_torrent", FlameTorrentVisual::new),
         Map.entry("miasma_beam", MiasmaBeamVisual::new),
         //strike skills
-        Map.entry("wind_strike", WindStrikeVisual::new),
+        Map.entry("wind_strike", () -> new WindStrikeVisual(wind)),
         Map.entry("flame_claw", () -> new FlameClawVisual(claw)),
         Map.entry("verdant_fang", VerdantFangVisual::new),
         //zone skills

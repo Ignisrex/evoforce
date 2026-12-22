@@ -103,6 +103,27 @@ public final class Vfx {
         return fx.build();
     }
 
+    public static EffectDef windWake(GameAssets assets) {
+        return EffectDef.effect().fixedStep()
+            .emitter(e -> e.continuous(135).jitter(.035f, .055f, 0).inherit(.085f)
+                .speed(range(.18f, .86f)).spread(66).drag(3).stretch(.42f)
+                .life(range(.10f, .28f)).size(range(.085f, .17f)).texture(assets.star(1))
+                .colorOverLife(Interpolation.linear, new Color(.85f, 1f, .91f, 1), new Color(.12f, .83f, .7f, 0)))
+            .build();
+    }
+
+    public static EffectDef windContact(GameAssets assets, int dir) {
+        return EffectDef.effect().fixedStep()
+            .emitter(e -> e.burst(1).offset(0, .62f, 0).texture(assets.star(8))
+                .rotation(dir * 24).speed(0).life(.19f).size(2.05f)
+                .color(new Color(.85f, 1f, .96f, 1)).sizeOverLife(Interpolation.linear, .18f))
+            .emitter(e -> e.burst(18, .05f).offset(0, .62f, 0).jitter(.06f, .13f, 0)
+                .direction(dir, .46f, 0).speed(range(3.6f, 8.5f)).spread(62).drag(3.5f).stretch(.85f)
+                .life(range(.13f, .32f)).size(range(.105f, .19f)).texture(assets.star(1))
+                .colorOverLife(Interpolation.linear, new Color(.92f, 1f, .94f, 1), new Color(.13f, .85f, .66f, 0)))
+            .build();
+    }
+
     public static EffectDef clawContact(GameAssets assets) {
         return EffectDef.effect().fixedStep()
             // Brief ignition at the torso, then flames rise through hitstop.

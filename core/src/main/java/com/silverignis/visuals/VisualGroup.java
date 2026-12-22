@@ -9,7 +9,7 @@ import java.util.List;
 
 /** A single sorted submission. Register dependencies first and choose draw order separately. */
 public class VisualGroup extends VisualComponent {
-    private record Part(VisualComponent component, int order, boolean automatic) {}
+    private record Part(VisualComponent component, int order, boolean automatic, VisualComponent parent) {}
     private final List<Part> parts = new ArrayList<>();
     private final List<Part> drawing = new ArrayList<>();
     private final RenderLayer layer;
@@ -21,13 +21,21 @@ public class VisualGroup extends VisualComponent {
         this.depth = depth;
     }
 
-    public void add(VisualComponent component, int order) { add(component, order, true); }
-    public void addManual(VisualComponent component, int order) { add(component, order, false); }
+    public void add(VisualComponent component, int order) { add(component, order, true, null); }
+    public void addManual(VisualComponent component, int order) { add(component, order, false, null); }
 
-    private void add(VisualComponent component, int order, boolean automatic) {
+    /** An attachment follows its parent's tail and ends the moment its parent finishes. */
+    public void attach(VisualComponent parent, VisualComponent child, int order) {
+        if (parts.stream().noneMatch(part -> part.component == parent)) {
+            throw new IllegalArgumentException("Register the parent first");
+        }
+        add(child, order, true, parent);
+    }
+
+    private void add(VisualComponent component, int order, boolean automatic, VisualComponent parent) {
         if (started || done() || component == this) throw new IllegalStateException("Invalid group composition");
         component.claim();
-        parts.add(new Part(component, order, automatic));
+        parts.add(new Part(component, order, automatic, parent));
     }
 
     @Override public float depth() { return depth; }
@@ -37,12 +45,18 @@ public class VisualGroup extends VisualComponent {
         started = true;
         drawing.addAll(parts);
         drawing.sort(Comparator.comparingInt(Part::order));
-        for (Part part : parts) part.component.start();
+        for (Part part : parts) {
+            if (part.parent != null && part.parent.done()) part.component.cancel();
+            else part.component.start();
+        }
         prune();
     }
 
     @Override protected void update(float delta) {
-        for (Part part : parts) if (part.automatic) part.component.tick(delta);
+        for (Part part : parts) {
+            if (part.parent != null && part.parent.done()) part.component.cancel();
+            else if (part.automatic) part.component.tick(delta);
+        }
         prune();
     }
 
@@ -51,7 +65,10 @@ public class VisualGroup extends VisualComponent {
     }
 
     @Override protected void onRelease() {
-        for (Part part : parts) part.component.release();
+        for (Part part : parts) {
+            if (part.parent == null) part.component.release();
+            else if (part.parent.done()) part.component.cancel();
+        }
         prune();
     }
 

@@ -164,3 +164,11 @@ Flame Claw opts its wake and impact into fixed battle updates. The blade clock d
 EmitterHandle controls all layers of one play. Anchor motion is sampled before particle scatter. The previous per-spawn spiral was replaced by normalized burst sampling, and its inheritance factor converted from displacement per spawn to a fraction of velocity. Fixed and variable updates have independent cosmetic random streams. See PARTICLES.md for API details.
 
 EmitterTest covers motion, pause and release, shared paths, final contact, burst endpoints, gameplay RNG isolation and simulated 30, 60 and 144 FPS schedules. The desktop comparison advances both particle schedules and captures the same cast with each renderer.
+
+## Phase 6 as built
+
+Wind Strike uses one rising edge with a slipstream and crossing current. Its Blender coordinates are in world units at the target. Flame Claw instead spans the covered tiles using normalized reach. Both use RibbonStroke, which accepts a signed horizontal interval, world depth, a geometry/material pair, a clock and contact and end frames. An attached layer inherits the parent's lifetime even when it has its own clock. Declare the parent first and choose the draw order separately.
+
+The wake uses lane 0 for Wind Strike and lane 1 for Flame Claw. Wind Strike reaches frame 10 of 26 on contact. The fragment shader uses that same ratio for the reveal. A hit emits directional streaks and a glint. The attached spiral keeps moving through hitstop. The skills retain their original combat definitions.
+
+Run lwjgl3:clawRenderCheck to compare both backends in battle with scripted casts, including the wind material on the claw geometry as a separate rendering test. Both cards are starter deck members. Review their feel during play before expanding the system beyond skills.

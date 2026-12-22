@@ -15,16 +15,17 @@ import com.silverignis.particles.Channel;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
 import com.silverignis.render.SceneRenderable;
+import com.silverignis.render.RibbonPlacement;
+import com.silverignis.skills.SkillInstance;
+import com.silverignis.skills.SkillContext;
 import com.silverignis.render.SkillShaders;
 import com.silverignis.screens.GameScreen;
-import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.visuals.Phase;
 import com.silverignis.visuals.VisualScene;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.skills.visuals.VisualEvent;
 import com.silverignis.systems.combat.ContactResult;
 import com.silverignis.skills.visuals.VisualState;
-import com.silverignis.skills.visuals.strike.FlameClawVisual;
 
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
@@ -37,6 +38,7 @@ public final class ClawRenderCheck extends Main {
     private RenderContext selected;
     private RenderContext reference;
     private boolean ran;
+    private SceneRenderable probe;
 
     private ClawRenderCheck() {
         super(new DesktopRenderTools());
@@ -51,21 +53,26 @@ public final class ClawRenderCheck extends Main {
         new Lwjgl3Application(new ClawRenderCheck(), config);
     }
 
-    private final class Cast implements SceneRenderable {
-        private final FlameClawVisual visual = new FlameClawVisual(
-            FlameClawVisual.Resources.load(assets, skillShaders.clawGeometry()));
+    private final class Cast extends SkillInstance {
         private final VisualScene scene = new VisualScene();
         private final WorldRenderer tails = new WorldRenderer();
-        private final VisualState state = new VisualState();
+        private final VisualState state = visualState;
         private final boolean hit;
 
-        Cast(int dir, int row, int first, int count, boolean hit) {
+        Cast(String skill, int dir, int row, int first, int count, boolean hit) {
+            super(battle.encounter.player().getCaster().getDeck().all().stream()
+                .filter(card -> card.getId().equals(skill)).findFirst().orElseThrow(), battle.encounter.player());
+            battle.encounter.combat().spawn(this);
             this.hit = hit;
             state.dir = dir;
             state.row = row;
-            state.element = Element.FIRE;
+            state.element = getDef().getElement();
             for (int i = 0; i < count; i++) state.hitTiles.add(first + i * dir);
             visual.onEvent(new VisualEvent.Enter(Phase.WINDUP), state, particles);
+        }
+
+        @Override public void update(float delta, SkillContext ctx) {
+            throw new AssertionError("Scripted casts advance only via step");
         }
 
         void step(int tick) {
@@ -101,30 +108,30 @@ public final class ClawRenderCheck extends Main {
             tails.flush(selected);
             if (!batch.isDrawing() || batch.getShader() != shader || batch.getBlendSrcFunc() != src
                 || batch.getBlendDstFunc() != dst || Float.floatToRawIntBits(batch.getPackedColor()) != color) {
-                throw new AssertionError("Claw changed the following sprite's batch state");
+                throw new AssertionError("Strike changed the following sprite's batch state");
             }
         }
     }
 
-    private void draw(RenderContext context, Cast[] casts) {
+    private void draw(RenderContext context) {
         selected = context;
         rendering.beginFrame();
-        for (Cast cast : casts) worldRenderer.submit(cast);
+        if (probe != null) worldRenderer.submit(probe);
         battle.playState.render(batch);
         rendering.endFrame();
         if (Gdx.gl.glGetError() != GL20.GL_NO_ERROR) throw new AssertionError("GL error");
     }
 
-    private Pixmap capture(RenderContext context, Cast[] casts, String name) {
-        draw(context, casts);
+    private Pixmap capture(RenderContext context, String name) {
+        draw(context);
         Pixmap image = Pixmap.createFromFrameBuffer(0, 0, viewport.getScreenWidth(), viewport.getScreenHeight());
         PixmapIO.writePNG(Gdx.files.absolute(System.getProperty("claw.output")).child(name + ".png"), image, 3, true);
         return image;
     }
 
-    private void compare(RenderContext candidate, Cast[] casts, String name) {
-        Pixmap a = capture(reference, casts, name + "-batch");
-        Pixmap b = capture(candidate, casts, name + "-mesh");
+    private void compare(RenderContext candidate, String name) {
+        Pixmap a = capture(reference, name + "-batch");
+        Pixmap b = capture(candidate, name + "-mesh");
         int changed = 0, peak = 0;
         var left = a.getPixels();
         var right = b.getPixels();
@@ -155,7 +162,7 @@ public final class ClawRenderCheck extends Main {
                 int before = batch.totalRenderCalls;
                 long alloc = memory.getCurrentThreadAllocatedBytes();
                 long start = System.nanoTime();
-                draw(k == 0 ? reference : candidate, casts);
+                draw(k == 0 ? reference : candidate);
                 Gdx.gl.glFinish();
                 if (i < 0) continue;
                 times[k][i] = System.nanoTime() - start;
@@ -182,25 +189,53 @@ public final class ClawRenderCheck extends Main {
         var shaders = new SkillShaders(generated.pixel(), SkillShaders.RibbonBackend.SPRITE_BATCH);
         reference = new RenderContext(batch, font, environment, shaders);
         var candidate = renderContext;
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass < 3; pass++) {
             MathUtils.random.setSeed(42);
             battle = new GameScreen(this);
-            resize(pass == 0 ? 1280 : 960, pass == 0 ? 720 : 540);
+            resize(pass == 1 ? 960 : 1280, pass == 1 ? 540 : 720);
             particles.clear(Channel.COMBAT);
             particles.seed(42);
             MathUtils.random.setSeed(42);
-            Cast[] casts = pass == 0
-                ? new Cast[]{new Cast(-1, 1, 2, 2, true), new Cast(1, 2, 7, 1, false)}
-                : new Cast[]{new Cast(1, 1, 3, 2, true), new Cast(-1, 1, 4, 2, true)};
+            var deck = battle.encounter.player().getCaster().getDeck();
+            for (String id : new String[]{"wind_strike", "flame_claw"}) {
+                if (deck.all().stream().noneMatch(skill -> id.equals(skill.getId()))) {
+                    throw new AssertionError("Missing starter " + id);
+                }
+            }
+            Cast[] casts = switch (pass) {
+                case 0 -> new Cast[]{new Cast("flame_claw", -1, 1, 2, 2, true),
+                    new Cast("flame_claw", 1, 2, 7, 1, false)};
+                case 1 -> new Cast[]{new Cast("flame_claw", 1, 1, 3, 2, true),
+                    new Cast("flame_claw", -1, 1, 4, 2, true)};
+                default -> new Cast[]{new Cast("wind_strike", -1, 1, 1, 1, true),
+                    new Cast("wind_strike", 1, 2, 6, 1, false)};
+            };
+            String prefix = pass == 2 ? "wind" : "scene" + pass;
             for (int t = -8; t <= 36; t++) {
                 for (Cast cast : casts) cast.step(t);
                 particles.fixedUpdate(DT);
                 particles.update(DT);
-                if (t == -4 || t == 0 || t == 10 || t == 16 || t == 26 || t == 33 || t == 36) {
-                    compare(candidate, casts, "scene" + pass + "-tick" + t);
-                    if (t == 10) compare(candidate, casts, "scene" + pass + "-paused");
+                if (t == -4 || t == 0 || t == 10 || t == 16 || t == 26 || t == 33 || t == 36 || (pass == 2 && (t == 4 || t == 21))) {
+                    compare(candidate, prefix + "-tick" + t);
+                    if (t == 10) compare(candidate, prefix + "-paused");
                 }
                 if (pass == 0 && t == 0) profile(candidate, casts);
+            }
+            if (pass == 2) {
+                // Exercise a material swap without changing the game catalog.
+                var swapped = skillShaders.ribbon("flame_claw", "wind_strike");
+                probe = new SceneRenderable() {
+                    public float depth() { return 0; }
+                    public RenderLayer layer() { return RenderLayer.BILLBOARD; }
+                    public void render(RenderContext rc) {
+                        var center = rc.project(0, 0);
+                        float scale = rc.depthScale(0);
+                        var pose = new RibbonPlacement(center.x - scale, center.y, 2 * scale, scale);
+                        selected.skillShaders.drawRibbon(batch, swapped, pose, .4f);
+                    }
+                };
+                compare(candidate, "swap");
+                probe = null;
             }
             battle.dispose();
         }

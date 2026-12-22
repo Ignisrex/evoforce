@@ -91,7 +91,7 @@ public class Main extends Game {
         this.environment = new GameEnvironment(viewport, CaveTheme.cave(assets.caveWall(), assets.caveFloor(), null));
         this.worldRenderer = new WorldRenderer();
         this.skillShaders = new SkillShaders(generated.pixel());
-        SkillVisuals.init(assets, skillShaders.clawGeometry());
+        SkillVisuals.init(assets, skillShaders);
         this.renderContext = new RenderContext(batch, font, environment, skillShaders);
 
         this.particles = new ParticleEngine();

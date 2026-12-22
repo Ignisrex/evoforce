@@ -25,7 +25,7 @@ public class PlayerProfile {
 
         caster.setBasicAttack(library.get("wind_slash"));
         for (String id : List.of(
-            "wind_strike", "fire_blast", "heal", "ice_beam", "shield", "electro_ball",
+            "wind_strike", "flame_claw", "fire_blast", "heal", "ice_beam", "shield", "electro_ball",
             "void_collapse", "miasma_beam", "seed_bomb", "flame_torrent", "overgrowth", "volt_lance")) {
             caster.getDeck().add(library.get(id));
         }

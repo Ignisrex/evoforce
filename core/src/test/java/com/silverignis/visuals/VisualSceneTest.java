@@ -52,6 +52,29 @@ class VisualSceneTest {
             "draw other", "draw fire", "draw blade", "draw manual"), log);
     }
 
+    @Test void attachedLayersFollowTheParentTailAndEndBeforeAnotherUpdate() {
+        var group = new VisualGroup(RenderLayer.BILLBOARD, 0);
+        var parent = new Part("stroke") {
+            @Override protected void onRelease() {}
+            @Override protected void update(float delta) {
+                super.update(delta);
+                if (ticks == 2) finish();
+            }
+        };
+        var child = new Part("eddy");
+        assertThrows(IllegalArgumentException.class, () -> group.attach(parent, child, 0));
+        group.add(parent, 1);
+        group.attach(parent, child, 0);
+        group.start();
+        group.release();
+        group.tick(DT);
+        group.render(null);
+        group.tick(DT);
+        assertEquals(List.of("tick stroke", "tick eddy", "draw eddy", "draw stroke", "tick stroke"), log);
+        assertEquals(1, child.ends);
+        assertTrue(group.done());
+    }
+
     @Test void spawningDuringUpdateDefersFirstTickAndCloseIsFinal() {
         var child = new Part("child");
         scene.adopt(new Part("parent") {
