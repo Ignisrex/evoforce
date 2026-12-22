@@ -19,6 +19,8 @@ import com.silverignis.render.SkillShaders;
 import com.silverignis.screens.GameScreen;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.visuals.Phase;
+import com.silverignis.visuals.VisualScene;
+import com.silverignis.render.WorldRenderer;
 import com.silverignis.skills.visuals.VisualEvent;
 import com.silverignis.systems.combat.ContactResult;
 import com.silverignis.skills.visuals.VisualState;
@@ -50,7 +52,10 @@ public final class ClawRenderCheck extends Main {
     }
 
     private final class Cast implements SceneRenderable {
-        private final FlameClawVisual visual = new FlameClawVisual(skillShaders.clawGeometry(), assets.fireParticles().tongues());
+        private final FlameClawVisual visual = new FlameClawVisual(
+            FlameClawVisual.Resources.load(assets, skillShaders.clawGeometry()));
+        private final VisualScene scene = new VisualScene();
+        private final WorldRenderer tails = new WorldRenderer();
         private final VisualState state = new VisualState();
         private final boolean hit;
 
@@ -64,6 +69,8 @@ public final class ClawRenderCheck extends Main {
         }
 
         void step(int tick) {
+            scene.tick(DT);
+            if (visual.isDone()) return;
             state.phase = tick < 0 ? Phase.WINDUP : Phase.ACTIVE;
             state.phaseProgress = Math.min(1f, (tick + 8) / 8f);
             state.casterInHitstop = hit && tick >= 0 && tick < 15;
@@ -80,6 +87,7 @@ public final class ClawRenderCheck extends Main {
             if (tick == (hit ? 33 : 18)) visual.onEvent(VisualEvent.Lifecycle.END, state, particles);
             state.elapsed += DT;
             visual.tick(DT, state);
+            visual.transferTo(scene);
         }
 
         public float depth() { return Battlefield.floorZ(state.row); }
@@ -89,6 +97,8 @@ public final class ClawRenderCheck extends Main {
             int color = Float.floatToRawIntBits(batch.getPackedColor());
             int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
             visual.render(selected, state);
+            scene.submit(tails);
+            tails.flush(selected);
             if (!batch.isDrawing() || batch.getShader() != shader || batch.getBlendSrcFunc() != src
                 || batch.getBlendDstFunc() != dst || Float.floatToRawIntBits(batch.getPackedColor()) != color) {
                 throw new AssertionError("Claw changed the following sprite's batch state");
@@ -177,14 +187,16 @@ public final class ClawRenderCheck extends Main {
             battle = new GameScreen(this);
             resize(pass == 0 ? 1280 : 960, pass == 0 ? 720 : 540);
             particles.clear(Channel.COMBAT);
+            particles.seed(42);
             MathUtils.random.setSeed(42);
             Cast[] casts = pass == 0
                 ? new Cast[]{new Cast(-1, 1, 2, 2, true), new Cast(1, 2, 7, 1, false)}
                 : new Cast[]{new Cast(1, 1, 3, 2, true), new Cast(-1, 1, 4, 2, true)};
             for (int t = -8; t <= 36; t++) {
                 for (Cast cast : casts) cast.step(t);
+                particles.fixedUpdate(DT);
                 particles.update(DT);
-                if (t == -4 || t == 0 || t == 10 || t == 16 || t == 26 || t == 36) {
+                if (t == -4 || t == 0 || t == 10 || t == 16 || t == 26 || t == 33 || t == 36) {
                     compare(candidate, casts, "scene" + pass + "-tick" + t);
                     if (t == 10) compare(candidate, casts, "scene" + pass + "-paused");
                 }

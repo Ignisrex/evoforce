@@ -8,7 +8,7 @@
 
 ### Review after playtesting
 
-- Compare Flame Claw against `lwjgl3:run -PlegacyClaw` for blade edges, attachments, hitstop, bloom and character overlap before retiring the comparison path.
+- Compare Flame Claw against `lwjgl3:run -PlegacyClaw` for blade edges, attachments, hitstop, bloom and character overlap before retiring the comparison path. Check the wake through contact at low and high frame rates, the dissolve after gameplay ends and cleanup on mid-effect exit. Review the retuned reward spiral.
 
 - Check combat pacing, hit flash, Flame Claw contact hold, Strike recoil, skill balance and combo routes against feedback from the Windows build.
 - Investigate accidental reward claims and input handling across screen transitions.

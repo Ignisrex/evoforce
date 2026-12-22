@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.RandomXS128;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
@@ -26,6 +27,17 @@ public final class ParticleEngine {
     };
 
     private final Array<Emitter> emitters = new Array<>(false, 16);
+
+    // Fixed effects must not depend on how many ambient particles rendered between ticks.
+    private final RandomXS128 fixedRandom = new RandomXS128();
+    private final RandomXS128 frameRandom = new RandomXS128();
+
+    public void seed(long seed) {
+        fixedRandom.setSeed(seed);
+        frameRandom.setSeed(~seed);
+    }
+
+    RandomXS128 random(boolean fixed) { return fixed ? fixedRandom : frameRandom; }
 
     public void add(Emitter e) { e.bind(this); emitters.add(e); }
 
@@ -74,9 +86,13 @@ public final class ParticleEngine {
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    public void update(float dt) {
+    public void update(float dt) { update(dt, false); }
+    public void fixedUpdate(float dt) { update(dt, true); }
+
+    private void update(float dt, boolean fixed) {
         for (int i = emitters.size - 1; i >= 0; i--) {
-            if (emitters.get(i).update(dt)) emitters.removeIndex(i);
+            Emitter emitter = emitters.get(i);
+            if (emitter.fixed == fixed && emitter.update(dt)) emitters.removeIndex(i);
         }
     }
 

@@ -1,6 +1,6 @@
 package com.silverignis.particles;
 
-import com.badlogic.gdx.math.MathUtils;
+import java.util.Random;
 
 public final class Val {
 
@@ -10,5 +10,5 @@ public final class Val {
     public static Val of(float c) { return new Val(c, c); }
     public static Val range(float a, float b) { return new Val(a, b); }
 
-    public float sample() { return min == max ? min : MathUtils.random(min, max); }
+    public float sample(Random random) { return min == max ? min : min + (max - min) * random.nextFloat(); }
 }

@@ -7,11 +7,20 @@ import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
 import com.silverignis.render.SceneRenderable;
 
+import java.util.Random;
+
 public final class Emitter implements SceneRenderable {
 
     private final EmitterSpec spec;
-    private final Anchor anchor;
-    private final Drive drive;
+    final boolean fixed;
+    private Anchor anchor;
+    private EmissionPath path;
+    private Drive drive;
+    private Random random;
+    private float timeScale = 1;
+    private float previousU, currentU;
+    private final Vector3 position = new Vector3();
+    private final Vector3 inherited = new Vector3();
 
     private final Array<Particle> live = new Array<>(false, 64);
     private final Vector3 scratch = new Vector3();
@@ -30,22 +39,61 @@ public final class Emitter implements SceneRenderable {
     private final Channel channel;
 
     public Emitter(EmitterSpec spec, Anchor anchor, Drive drive, Channel channel) {
+        this(spec, anchor, drive, channel, false);
+    }
+
+    Emitter(EmitterSpec spec, Anchor anchor, Drive drive, Channel channel, boolean fixed) {
         this.anchor = anchor;
         this.spec = spec;
         this.drive = drive;
         this.channel = channel;
+        this.fixed = fixed;
         this.delayLeft = spec.delay;
-        anchor.point(scratch);
-        this.depth = scratch.z;
+        if (anchor instanceof EmissionPath curve) {
+            if (spec.follow || curve.isBurst() != (spec.mode == EmitterSpec.Mode.BURST)) {
+                throw new IllegalArgumentException("Path requires detached particles and a compatible schedule");
+            }
+            path = curve;
+            currentU = path.progress();
+            path.sample(currentU, position);
+        } else anchor.point(position);
+        depth = position.z;
     }
 
-    void bind(ParticleEngine engine) { this.engine = engine; }
+    void bind(ParticleEngine engine) {
+        this.engine = engine;
+        random = engine.random(fixed);
+    }
 
-    public void stop() { stopped = true; }
+    void resetMotion() {
+        hasLastAnchor = false;
+        if (path != null && !path.isBurst()) currentU = path.progress();
+    }
+
+    void timeScale(float scale) {
+        if (stopped) return;
+        if (timeScale == 0 && scale > 0) resetMotion();
+        timeScale = scale;
+    }
+
+    public void stop() {
+        stopped = true;
+        timeScale = 1f;
+        drive = null;
+        path = null;
+        if (!spec.follow) anchor = null;
+    }
 
     public boolean update(float dt) {
-        if (delayLeft > 0f) delayLeft -= dt;
-        else if (!stopped) spawn(dt);
+        if (!(dt > 0) || !Float.isFinite(dt) || timeScale == 0) return stopped && live.size == 0;
+        float elapsed = dt * timeScale;
+        if (!stopped && delayLeft > 0f) {
+            delayLeft = Math.max(0, delayLeft - elapsed);
+            resetMotion();
+        } else if (!stopped && (spec.mode == EmitterSpec.Mode.CONTINUOUS || emitted < spec.count)) {
+            spawn(elapsed, dt);
+        }
+        dt = elapsed;
         for(int i = live.size - 1; i>= 0; i--){
             Particle p = live.get(i);
             p.age += dt;
@@ -54,7 +102,7 @@ public final class Emitter implements SceneRenderable {
                 p.vel.add(spec.accelX * dt, spec.accelY * dt, spec.accelZ * dt);
                 if (spec.wander > 0f) {
                     float w = spec.wander * dt;   // ponytail: dt-scaled random walk, eyeball-tuned, not framerate-exact
-                    p.vel.add(MathUtils.random(-w, w), MathUtils.random(-w, w), MathUtils.random(-w, w));
+                    p.vel.add(range(-w, w), range(-w, w), range(-w, w));
                 }
                 if (spec.drag > 0f) p.vel.scl(Math.max(0f, 1f - spec.drag * dt));
                 p.pos.mulAdd(p.vel, dt);
@@ -65,7 +113,15 @@ public final class Emitter implements SceneRenderable {
         return  doneSpawning && live.size == 0;
     }
 
-    private void spawn(float dt) {
+    private void spawn(float dt, float realDelta) {
+        boolean sweep = path != null && !path.isBurst();
+        if (sweep) {
+            sampleMotion(realDelta);
+            if (currentU == previousU) {
+                if (currentU >= 1f) stop();
+                return;
+            }
+        }
         int n;
         if(spec.mode == EmitterSpec.Mode.CONTINUOUS) {
             accumulator += spec.rate * drive.value() * dt;
@@ -80,33 +136,59 @@ public final class Emitter implements SceneRenderable {
             accumulator -= n;
             emitted += n;
         }
-        for (int i = 0; i< n; i++) spawnOne();
+        // Sample even on ticks with no births. Sparse emitters inherit the latest velocity.
+        if (!spec.follow && !sweep) sampleMotion(path != null ? dt : realDelta);
+        for (int i = 0; i < n; i++) {
+            float fraction = (i + .5f) / n;
+            spawnOne(fraction);
+        }
+        if (sweep && currentU >= 1f) stop();
     }
 
-    public void spawnOne() {
-        if (spec.follow) scratch.setZero();   // follow: pos is an offset; anchor re-added at draw
-        else anchor.point(scratch);
-        // inherit: sampled off the raw anchor point, before offset/jitter muddy the path direction
-        float ivx = 0f, ivy = 0f, ivz = 0f;
-        if (spec.inherit != 0f && !spec.follow) {
-            if (hasLastAnchor) {
-                ivx = (scratch.x - lastAnchor.x) * spec.inherit;
-                ivy = (scratch.y - lastAnchor.y) * spec.inherit;
-                ivz = (scratch.z - lastAnchor.z) * spec.inherit;
+    private void sampleMotion(float dt) {
+        if (path == null) {
+            anchor.point(position);
+        } else {
+            previousU = currentU;
+            currentU = path.isBurst() ? Math.min(1f, (emitted + accumulator) / spec.count) : path.progress();
+            path.sample(currentU, position);
+        }
+        inherited.setZero();
+        if (hasLastAnchor) {
+            if (position.dst2(lastAnchor) > spec.teleportDistance * spec.teleportDistance) {
+                previousU = currentU;
+            } else if (spec.inherit != 0f) {
+                inherited.set(position).sub(lastAnchor).scl(spec.inherit / dt);
             }
-            lastAnchor.set(scratch);
-            hasLastAnchor = true;
+        }
+        lastAnchor.set(position);
+        hasLastAnchor = true;
+        depth = position.z;
+    }
+
+    private float range(float min, float max) { return min + (max - min) * random.nextFloat(); }
+
+    private void spawnOne(float fraction) {
+        float burstT = (spec.mode == EmitterSpec.Mode.BURST && spec.count > 1)
+            ? Math.min(spawned / (spec.count - 1f), 1f) : 1f;
+        if (spec.follow) scratch.setZero();
+        else if (path != null) {
+            float u = path.isBurst() ? burstT : MathUtils.lerp(previousU, currentU, fraction);
+            path.sample(u, scratch);
+        } else {
+            scratch.set(position);
+            anchor.scatter(scratch, random);
         }
         scratch.add(spec.offsetX, spec.offsetY, spec.offsetZ);
         if (spec.jitterX != 0f || spec.jitterY != 0f || spec.jitterZ != 0f) {
             scratch.add(
-                MathUtils.random(-spec.jitterX, spec.jitterX),
-                MathUtils.random(-spec.jitterY, spec.jitterY),
-                MathUtils.random(-spec.jitterZ, spec.jitterZ));
+                range(-spec.jitterX, spec.jitterX),
+                range(-spec.jitterY, spec.jitterY),
+                range(-spec.jitterZ, spec.jitterZ));
         }
-        float sp = spec.speed.sample();
-        float polar = MathUtils.random(-spec.spreadDeg, spec.spreadDeg) * MathUtils.degRad; //tilt off +Y
-        float az = MathUtils.random(0f, MathUtils.PI2);
+        float sp = spec.speed.sample(random);
+        float polar = range(-spec.spreadDeg, spec.spreadDeg) * MathUtils.degRad; //tilt off +Y
+        float az = range(0f, MathUtils.PI2);
         float horiz = sp * MathUtils.sin(polar);
         Particle p = engine.obtain();
         p.pos.set(scratch);
@@ -115,18 +197,16 @@ public final class Emitter implements SceneRenderable {
             sp * MathUtils.cos(polar),
             horiz * MathUtils.sin(az));
         if (spec.dirRot != null) spec.dirRot.transform(p.vel);
-        p.vel.add(spec.driftX + ivx, spec.driftY + ivy, spec.driftZ + ivz);
+        p.vel.add(spec.driftX, spec.driftY, spec.driftZ).add(inherited);
 
         p.age = 0f;
-        p.life = spec.life.sample();
-        p.rot = spec.rotation.sample();
-        p.spin = spec.spin.sample();
-        p.texIndex = spec.clips.length > 1 ? MathUtils.random(spec.clips.length - 1) : 0;
+        p.life = spec.life.sample(random);
+        p.rot = spec.rotation.sample(random);
+        p.spin = spec.spin.sample(random);
+        p.texIndex = spec.clips.length > 1 ? random.nextInt(spec.clips.length) : 0;
 
-        float burstT = (spec.mode == EmitterSpec.Mode.BURST && spec.count > 1)
-            ? Math.min(spawned / (spec.count - 1f), 1f) : 1f;
         spawned++;
-        p.sizeFrom = spec.size.sample()
+        p.sizeFrom = spec.size.sample(random)
             * (spec.sizeBurstStart + (1f - spec.sizeBurstStart) * burstT);
         p.sizeEndScale = spec.sizeEndScale;
         p.sizeInterp = spec.sizeInterp;
@@ -138,6 +218,9 @@ public final class Emitter implements SceneRenderable {
 
         live.add(p);
     }
+
+    // Package-local inspection only. The pool can reclaim the particle on the next update.
+    Particle particle(int index) { return live.get(index); }
 
     public int liveCount() { return live.size; }
     public float depth() { return depth; }

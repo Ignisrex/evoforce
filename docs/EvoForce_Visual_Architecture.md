@@ -146,3 +146,21 @@ SkillInstance emits VisualEvent directly. DamageSystem.resolve reports damage, a
 AbstractSkillVisual delivers events to registered clocks before the director reacts and advances the clocks once after gameplay. Older visuals use the trigger adapter and mutable VisualState during migration. Flame Claw registers a confirmed-hit blade and continuous flicker. Windup follows frames 0 through 12. Leaving windup snaps to 12. Each landed contact requests its own caster hold, merged by maximum remaining ticks. Other caster stops cannot restart it. A lethal hit still bursts. Block, parry and absorption skip the burst. The blade ends at frame 32. A startup interruption ends immediately and a released active blade can finish its tail.
 
 VisualClockTest covers phase fitting, boundary samples, independent policies, interruption and overlapping stops. ContactResultTest covers the damage and action controller decisions. The desktop comparison supplies scripted events for both renderers.
+
+## Phase 4 as built
+
+The reusable types live in com.silverignis.visuals. A VisualComponent starts once, can release into a tail and runs cleanup once on finish or cancellation. VisualGroup fixes its membership at start. Add parents before dependents, assign draw order independently and use addManual only when another owner advances the child. A group has one layer and depth. Use AbstractSkillVisual.spawn for an independently sorted effect, including a separate group. Pass resources and snapshots directly to detached components. Capturing the director or an entire combatant would keep the cast alive.
+
+CombatSystem advances its VisualScene before ticking skills. After clash resolution it drains new submissions, transfers released playback groups and removes finished instances. The transfer tick belongs to the cast. On subsequent ticks the detached group advances its clocks without a caster or gameplay phase. Rendering never advances playback. End allows a tail, while closing the battle cancels active and detached effects and clears combat particles once. Screen hide handles transitions before deferred disposal. Planning does not close the scene.
+
+FlameClawVisual.Resources is built at visual registry initialization. The two directional wakes and contact burst share definitions and create separate emitters per play. Stroke owns the sampled anchor. Fire depends on Stroke and draws first. Both transfer together after activation. Their nested classes are static and hold no skill or scene reference. Existing skill visuals continue through the trigger adapter. Particle simulation stays in ParticleEngine.
+
+VisualSceneTest checks lifecycle, scheduling, independent submission, manual advancement, draw order and one-time release. The desktop check includes tick 33 during the handoff and tick 36 after expiry.
+
+## Phase 5 as built
+
+Flame Claw opts its wake and impact into fixed battle updates. The blade clock drives an EmissionPath sweep along the center ribbon. Smoke and sparks sample their own intervals on that curve. Stationary intervals produce no births. The phase change to ACTIVE supplies the final interval before automatic release. Existing particles and the contact fire continue through localized hitstop. The directly attached flames still use their own clock.
+
+EmitterHandle controls all layers of one play. Anchor motion is sampled before particle scatter. The previous per-spawn spiral was replaced by normalized burst sampling, and its inheritance factor converted from displacement per spawn to a fraction of velocity. Fixed and variable updates have independent cosmetic random streams. See PARTICLES.md for API details.
+
+EmitterTest covers motion, pause and release, shared paths, final contact, burst endpoints, gameplay RNG isolation and simulated 30, 60 and 144 FPS schedules. The desktop comparison advances both particle schedules and captures the same cast with each renderer.

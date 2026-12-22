@@ -13,6 +13,7 @@ import com.silverignis.skills.visuals.Phase;
 import com.silverignis.skills.visuals.SkillVisual;
 import com.silverignis.skills.visuals.SkillVisuals;
 import com.silverignis.skills.visuals.VisualEvent;
+import com.silverignis.visuals.VisualScene;
 import com.silverignis.skills.visuals.VisualState;
 import com.silverignis.systems.combat.Combatant;
 import com.silverignis.systems.combat.ContactResult;
@@ -94,6 +95,14 @@ public abstract class SkillInstance implements SceneRenderable {
 
     protected final void interrupted() {
         visual.onEvent(VisualEvent.Lifecycle.INTERRUPTED, visualState, engine);
+    }
+
+    public final void transferVisuals(VisualScene scene) {
+        visual.transferTo(scene);
+    }
+
+    public final void cancelVisual() {
+        visual.cancel();
     }
 
     /** Gameplay done: effects applied. What sim queries consult. */

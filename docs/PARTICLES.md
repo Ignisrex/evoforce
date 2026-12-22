@@ -524,3 +524,11 @@ Two supporting pieces introduced here:
   `light(1)` glow hugging the ball (short-life so it doesn't smear) + `flare(1)` glint pulses +
   `flame(1..6)` tongues licking backward (`drift(-dir…)`) + `star(8)` embers + alpha-blended smoke
   wisps at the tail end. Rides `trailPoint`, so the ball's motion draws the trail; ~30 live.
+
+## Phase 5 playback and emission as built
+
+- Use EffectDef.effect().fixedStep() for a battle effect driven by simulation movement. PlayState calls ParticleEngine.fixedUpdate after Encounter.tick. ParticleEngine.update advances only frame-driven effects. Use the default for menus, rewards and ambient effects. Neither rendering nor a zero delta advances playback.
+- EffectDef.play returns an EmitterHandle shared by its layers. pause holds their schedule and particle ages. resume selects normal speed. timeScale accepts a nonnegative finite factor. stop ends emission and lets existing particles expire at normal speed. Channel cleanup clears them immediately.
+- Anchor.point gives the stable world position. For per-birth random offsets, implement scatter using its supplied cosmetic generator. The built-in region and rim helpers already do this. Keep gameplay randomness outside visual sampling. ParticleEngine.seed seeds both cosmetic streams for repeatable tests.
+- For continuous motion use EmissionPath.sweep(curve, progress). The curve writes a world position at normalized u. Sample the underlying authored geometry directly. Each layer independently samples the interval since its previous update, emits only while moving and releases at one. Stop explicitly on cancellation. For a burst use EmissionPath.burst(curve) to distribute births from the first endpoint to the last. Both path types spawn detached particles.
+- inherit(fraction) adds a fraction of source velocity to each birth before particle integration. First samples have no inherited motion. Set teleportDistance in world units for known discontinuities or call resetMotion after repositioning. Menus use burst progress for procedural paths such as the reward spiral. The original coefficient of 4 per spawn converts to 4 times 0.6 seconds divided by 169 intervals.

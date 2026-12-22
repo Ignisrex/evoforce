@@ -1,6 +1,7 @@
 package com.silverignis.systems;
 
 import com.silverignis.systems.combat.ContactResult;
+import com.silverignis.visuals.VisualScene;
 
 import com.silverignis.components.*;
 import com.silverignis.entities.Battlefield;
@@ -32,6 +33,7 @@ public class CombatSystem {
     private final BattleTurns turns;
     private final Map<Combatant, Float> panelStand = new HashMap<>();
 
+    private final VisualScene visuals = new VisualScene();
     private final List<SkillInstance> active = new ArrayList<>();
 
     private record PendingCast(Skill skill, CastInfo castInfo) {}
@@ -69,6 +71,7 @@ public class CombatSystem {
     }
 
     public void update(float delta) {
+        visuals.tick(delta);
         stepChains();
         settleCombos();
 
@@ -80,6 +83,7 @@ public class CombatSystem {
 
         resolveProjectileClashes();
 
+        for (SkillInstance instance : active) instance.transferVisuals(visuals);
         active.removeIf(SkillInstance::isFinished);
     }
 
@@ -209,6 +213,7 @@ public class CombatSystem {
     }
 
     public void submitRenderables(WorldRenderer renderer) {
+        visuals.submit(renderer);
         for (SkillInstance s : active) {
             if(s.isFinished()) continue;
             renderer.submit(s);
@@ -217,11 +222,18 @@ public class CombatSystem {
 
     public void finishAll() {
         for (SkillInstance inst : active) inst.finish();
+        closeVisuals();
         battleState.player.getActionController().interrupt();
         for( var e : battleState.enemies) e.getActionController().interrupt();
         pending.clear();
         active.clear();
-        particleEngine.clear(Channel.COMBAT);
+    }
+
+    public void closeVisuals() {
+        if (visuals.isClosed()) return;
+        for (SkillInstance instance : active) instance.cancelVisual();
+        visuals.close();
+        if (particleEngine != null) particleEngine.clear(Channel.COMBAT);
     }
 
     /**

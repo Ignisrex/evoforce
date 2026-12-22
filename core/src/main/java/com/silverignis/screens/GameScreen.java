@@ -126,7 +126,7 @@ public class GameScreen implements Screen {
     }
 
     @Override
-    public void hide() {}
+    public void hide() { encounter.combat().closeVisuals(); }
 
     @Override
     public void dispose() {

@@ -18,11 +18,11 @@ public final class SkillVisuals {
     private SkillVisuals() {}
 
     public static GameAssets assets;
-    private static RibbonGeometry claw;
+    private static FlameClawVisual.Resources claw;
 
     public static void init(GameAssets gameAssets, RibbonGeometry geometry) {
         assets = gameAssets;
-        claw = geometry;
+        claw = FlameClawVisual.Resources.load(gameAssets, geometry);
     }
 
     private static final Map<String, Supplier<SkillVisual>> CATALOG = Map.ofEntries(
@@ -47,7 +47,7 @@ public final class SkillVisuals {
         Map.entry("miasma_beam", MiasmaBeamVisual::new),
         //strike skills
         Map.entry("wind_strike", WindStrikeVisual::new),
-        Map.entry("flame_claw", () -> new FlameClawVisual(claw, assets.fireParticles().tongues())),
+        Map.entry("flame_claw", () -> new FlameClawVisual(claw)),
         Map.entry("verdant_fang", VerdantFangVisual::new),
         //zone skills
         Map.entry("frost_trap", FrostTrapVisual::new),

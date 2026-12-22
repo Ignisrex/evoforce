@@ -39,7 +39,7 @@ public class EmitterSpec {
     final float fadeIn;
     final Interpolation alphaInterp;
     final float stretch;
-    final float inherit;
+    final float inherit, teleportDistance;
     final float drag;
     final float wander;
     final Color colorFrom;
@@ -88,6 +88,7 @@ public class EmitterSpec {
         this.alphaInterp = b.alphaInterp;
         this.stretch = b.stretch;
         this.inherit = b.inherit;
+        this.teleportDistance = b.teleportDistance;
         this.drag = b.drag;
         this.wander = b.wander;
         this.colorFrom = b.colorFrom;
@@ -135,6 +136,7 @@ public class EmitterSpec {
         private Interpolation alphaInterp = Interpolation.linear;
         private float stretch;
         private float inherit;
+        private float teleportDistance = Float.POSITIVE_INFINITY;
         private float drag;
         private float wander;
         private Color colorFrom = new Color(Color.WHITE), colorTo = new Color(Color.WHITE);
@@ -154,8 +156,7 @@ public class EmitterSpec {
 
         /** Live particles ride the anchor: positions become offsets re-added to the anchor's
          *  current point every frame, so halos/glints stick to a moving caster or projectile
-         *  instead of detaching. Don't pair with stateful anchors ({@code spiralIn}) — follow
-         *  queries the anchor every render. */
+         *  instead of detaching. */
         public Builder followAnchor() { follow = true; return this; }
 
         public Builder speed(Val v) { speed = v; return this; }
@@ -217,11 +218,15 @@ public class EmitterSpec {
          *  become streaks. Overrides rotation/spin: a streak's angle is its velocity. */
         public Builder stretch(float k) { stretch = k; return this; }
 
-        /** Each spawn inherits the anchor's motion since the previous spawn as velocity,
-         *  scaled by k — a moving anchor (e.g. {@code spiralIn}) sheds particles that fly
-         *  along its path instead of hanging where they spawned. Pair with {@link #stretch}
-         *  to turn them into motion-aligned streaks. */
-        public Builder inherit(float k) { inherit = k; return this; }
+        /** Fraction of anchor velocity in world units per second, shared by this update's births. */
+        public Builder inherit(float fraction) { inherit = fraction; return this; }
+
+        /** Displacements beyond this distance reset motion and skip the intervening path. */
+        public Builder teleportDistance(float distance) {
+            if (!(distance > 0)) throw new IllegalArgumentException("Invalid teleport distance");
+            teleportDistance = distance;
+            return this;
+        }
 
         /** Velocity damping per second — burst fast, then hang (0 = none). */
         public Builder drag(float k) { drag = k; return this; }

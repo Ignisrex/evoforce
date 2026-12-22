@@ -4,7 +4,6 @@ import com.silverignis.skills.visuals.*;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.Anchor;
@@ -29,8 +28,9 @@ public final class BeamQuad {
 
     /** Random ground point along the beam span — where emitters spawn. */
     public static Anchor alongSpan(VisualState vs) {
-        return out -> out.set(MathUtils.random(Battlefield.floorX(vs.nearCol), Battlefield.floorX(vs.farCol)),
-                              0f, Battlefield.floorZ(vs.row));
+        float near = Battlefield.floorX(vs.nearCol);
+        float far = Battlefield.floorX(vs.farCol);
+        return Anchor.region((near + far) * .5f, 0f, Battlefield.floorZ(vs.row), Math.abs(far - near) * .5f, 0, 0);
     }
 
     /** Emitter drive: full while firing, dying with the fade. */

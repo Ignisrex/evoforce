@@ -171,6 +171,7 @@ public class PlayState implements GameScreenState {
         encounter.tick(delta);
 
         if (checkBattleOver()) return;
+        particles.fixedUpdate(delta);
 
         // Capture the final tick's feedback before planning filters readiness cues.
         if (encounter.turns().inCombat()) {
@@ -298,6 +299,7 @@ public class PlayState implements GameScreenState {
     }
 
     public void dispose() {
+        encounter.combat().closeVisuals();
         if (battleFrame != null) battleFrame.dispose();
         battlefieldDecor.dispose();
         panelSurfaces.dispose();

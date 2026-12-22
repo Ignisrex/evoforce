@@ -130,13 +130,13 @@ public class RewardScreen implements Screen {
                     Vfx.rewardGatherArm(option.accent()).play(particles,
                         Anchor.spiralIn(c.x, 0f, c.y, Vfx.REWARD_CIRCLE_RADIUS * 0.8f,
                             frame.getWidth() / 2f, frame.getHeight() / 2f, 2.6f,
-                            Vfx.REWARD_GATHER_SPAWNS, arm * 90f, 0.7f),
+                            arm * 90f, 0.7f),
                         Drive.FULL, Channel.MENU);
                 }
                 Vfx.rewardGatherGlyphs(option.accent()).play(particles,
                     Anchor.spiralIn(c.x, 0f, c.y, Vfx.REWARD_CIRCLE_RADIUS * 0.8f,
                         frame.getWidth() / 2f, frame.getHeight() / 2f, 2.0f,
-                        Vfx.REWARD_GATHER_GLYPHS, 45f, 0.7f),
+                        45f, 0.7f),
                     Drive.FULL, Channel.MENU);
                 Vfx.rewardGatherCircle(option.accent()).play(particles,
                     Anchor.at(c.x, 0f, c.y), Drive.FULL, Channel.MENU);

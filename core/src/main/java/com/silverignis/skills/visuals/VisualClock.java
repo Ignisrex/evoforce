@@ -58,13 +58,22 @@ public final class VisualClock {
         }
     }
 
+    /** A released tail has no phase or caster. Preserve any remaining local contact hold. */
+    void tickDetached(float delta) {
+        tick(delta, null, 0f, false);
+    }
+
     void tick(float delta, VisualState state) {
+        tick(delta, state.phase, state.phaseProgress, state.casterInHitstop);
+    }
+
+    private void tick(float delta, Phase currentPhase, float progress, boolean casterStopped) {
         if (policy == Policy.MANUAL) return;
-        boolean stopped = remainingStop > 0 || (policy == Policy.FOLLOW_CASTER && state.casterInHitstop);
+        boolean stopped = remainingStop > 0 || (policy == Policy.FOLLOW_CASTER && casterStopped);
         if (remainingStop > 0) remainingStop--;
         previous = current;
         if (held || stopped) return;
-        if (phase == null) current += delta * fps;
-        else if (phase == state.phase) current = MathUtils.lerp(start, end, MathUtils.clamp(state.phaseProgress, 0, 1));
+        if (phase == null || currentPhase == null) current += delta * fps;
+        else if (phase == currentPhase) current = MathUtils.lerp(start, end, MathUtils.clamp(progress, 0, 1));
     }
 }

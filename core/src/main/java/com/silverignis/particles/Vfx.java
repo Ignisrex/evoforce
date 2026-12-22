@@ -103,8 +103,8 @@ public final class Vfx {
         return fx.build();
     }
 
-    public static EffectDef clawContact() {
-        return EffectDef.effect()
+    public static EffectDef clawContact(GameAssets assets) {
+        return EffectDef.effect().fixedStep()
             // Brief ignition at the torso, then flames rise through hitstop.
             .emitter(e -> e.burst(2).atBody().speed(0).life(.2f).size(1.35f)
                 .texture(assets.light(1)).color(new Color(1, .28f, .025f, .85f)))
@@ -125,9 +125,9 @@ public final class Vfx {
             .build();
     }
 
-    public static EffectDef clawWake(int dir) {
-        return EffectDef.effect()
-            .emitter(e -> e.continuous(180f).jitter(.06f, .18f, 0)
+    public static EffectDef clawWake(GameAssets assets, int dir) {
+        return EffectDef.effect().fixedStep()
+            .emitter(e -> e.continuous(180f).inherit(.055f).teleportDistance(2f).jitter(.06f, .18f, 0)
                 .direction(dir, .6f, 0).spread(95).speed(range(.6f, 3.6f)).drag(3f)
                 .life(range(.16f, .48f)).size(range(.066f, .155f)).stretch(.16f)
                 .animations(assets.fireParticles().fragments()).sizeOverLife(Interpolation.pow2In, 0))
@@ -821,7 +821,7 @@ Color green = new Color(0.5f, 1f, 0.6f, 1f);
     }
 
     // Reveal-ceremony timings/counts — burst windows here must match the choreography
-    // delays in RewardScreen and the totalSpawns fed to the stateful anchors.
+    // delays in RewardScreen.
     public static final float REWARD_GATHER_TIME = 0.6f;
     public static final int   REWARD_GATHER_SPAWNS = 170;
     public static final int   REWARD_GATHER_GLYPHS = 10;
@@ -857,15 +857,14 @@ Color green = new Color(0.5f, 1f, 0.6f, 1f);
     /** One arm of the reveal vortex — pair with {@link Anchor#spiralIn} running outward;
      *  the spawn point does the swirling, and each star inherits its motion so it flies
      *  along the spiral path (drag reins it in) as the energy unwinds from the magic circle
-     *  out to the card borders. Single emitter by design: the anchor is stateful, one step
-     *  per spawn. */
+     *  out to the card borders. The burst samples the entire spiral. */
     public static EffectDef rewardGatherArm(Color tint) {
         Color bright = tint.cpy().lerp(Color.WHITE, 0.4f);
         return EffectDef.effect()
             .emitter(e -> e
                 .burst(REWARD_GATHER_SPAWNS, REWARD_GATHER_TIME).delay(REWARD_GATHER_DELAY)
                 .speed(range(0.02f, 0.08f)).life(range(0.35f, 0.6f)).size(of(0.13f))
-                .inherit(4f)
+                .inherit(4f * REWARD_GATHER_TIME / (REWARD_GATHER_SPAWNS - 1))
                 .textures(assets.star(8))
                 .colorOverLife(Interpolation.linear, bright, tint))
             .build();
