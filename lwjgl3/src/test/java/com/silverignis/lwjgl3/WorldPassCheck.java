@@ -3,6 +3,14 @@ package com.silverignis.lwjgl3;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.*;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Array;
+import com.silverignis.animation.AnimSet;
+import com.silverignis.animation.FrameClip;
+import com.silverignis.components.Caster;
+import com.silverignis.components.Team;
+import com.silverignis.entities.Player;
+import com.silverignis.registry.Monster;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.silverignis.render.*;
@@ -18,6 +26,8 @@ final class WorldPassCheck implements SceneRenderable {
         Gdx.files.internal("shaders/mesh/textured.frag"));
     private final Vector3 tile = CombatSpace.tileCenter(2, 1, new Vector3());
     private int pixel;
+    private CharacterBillboard actor;
+    private final Vector3 probe = new Vector3(tile);
 
     private WorldPassCheck(VfxPreview app, PlayState play) {
         this.app = app;
@@ -38,6 +48,7 @@ final class WorldPassCheck implements SceneRenderable {
                 app.resize(VfxPreview.WIDTH, VfxPreview.HEIGHT);
                 app.bloomEffect.setBloomIntensity(.72f);
                 check.verify();
+                check.verifyActor();
                 if (app.rendering.msaa() != mode) throw new AssertionError("MSAA fallback");
                 System.out.println("World passes verified " + mode);
             }
@@ -71,9 +82,48 @@ final class WorldPassCheck implements SceneRenderable {
         if (sample() != arena) throw new AssertionError("Stale mesh");
     }
 
+    private void verifyActor() {
+        // A two-texel frame has a solid blue left half and an empty right half.
+        Pixmap image = new Pixmap(2, 1, Pixmap.Format.RGBA8888);
+        image.drawPixel(0, 0, 0x0000ffff);
+        Texture texture = new Texture(image);
+        image.dispose();
+        try {
+            var clip = new FrameClip(Array.with(new TextureRegion(texture)), 1f, true);
+            var player = new Player(2, 1, Monster.BEASTKIN, new AnimSet(clip), new Caster(Team.PLAYER),
+                app.session.playerProfile.getStats());
+            actor = new CharacterBillboard(app.characters, player);
+            var camera = app.environment.camera();
+            probe.set(tile).mulAdd(camera.up, .55f).add(-.24f, 0, 0);
+            var behind = plane(0, Color.GREEN, MeshState.SOLID);
+            behind.world().setToLookAt(camera.direction, camera.up).tra()
+                .setTranslation(tile).translate(0, .55f, -.1f);
+            if (sample(behind) != 0x0000ffff) throw new AssertionError("Character coverage");
+            probe.x += .48f;
+            if (sample(behind) != 0x00ff00ff) throw new AssertionError("Transparent hole");
+            probe.x -= .48f;
+            behind.world().translate(0, 0, .2f);
+            if (sample(behind) != 0x00ff00ff) throw new AssertionError("Foreground occlusion");
+            behind.world().translate(0, 0, -.2f);
+            player.getAnimController().enterHurt();
+            if (new Color(sample(behind)).r < .25f) throw new AssertionError("Hurt flash");
+            player.getAnimController().enterDeath();
+            player.getAnimController().update(.5f, false);
+            Color faded = new Color(sample(behind));
+            if (Math.abs(faded.g - .5f) > .02f || Math.abs(faded.b - .5f) > .02f) {
+                throw new AssertionError("Character fade " + faded);
+            }
+        } finally {
+            actor = null;
+            probe.set(tile);
+            texture.dispose();
+        }
+    }
+
     private int sample(WorldMesh... meshes) {
         app.rendering.beginFrame();
         play.renderScene(app.batch, () -> {
+            if (actor != null) actor.submit(app.worldRenderer, app.renderContext);
             for (var mesh : meshes) app.worldRenderer.submit(mesh);
             app.worldRenderer.submit(this);
         });
@@ -88,7 +138,7 @@ final class WorldPassCheck implements SceneRenderable {
     @Override public void render(RenderContext rc) {
         if (Gdx.gl.glIsEnabled(GL20.GL_DEPTH_TEST)) throw new AssertionError("Overlay depth");
         rc.batch.flush();
-        Vector3 p = app.environment.camera().project(tile.cpy(), 0, 0,
+        Vector3 p = app.environment.camera().project(probe.cpy(), 0, 0,
             app.viewport.getScreenWidth(), app.viewport.getScreenHeight());
         Pixmap image = Pixmap.createFromFrameBuffer((int)p.x, (int)p.y, 1, 1);
         pixel = image.getPixel(0, 0);

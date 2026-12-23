@@ -5,7 +5,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -23,7 +22,7 @@ import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.input.GameAction;
 import com.silverignis.render.RenderContext;
-import com.silverignis.render.SceneRenderable;
+import com.silverignis.render.CharacterBillboard;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.rewards.RewardOffer;
 import com.silverignis.screens.GameOverScreen;
@@ -69,8 +68,7 @@ public class PlayState implements GameScreenState {
     private final WorldRenderer worldRenderer;
     private final ParticleEngine particles;
     private final RenderContext renderContext;
-    private final SceneRenderable playerShadow;
-    private final SceneRenderable[] enemyShadows;
+    private final List<CharacterBillboard> characters = new ArrayList<>();
     private final List<GuardFx> guardFx = new ArrayList<>();
     private final BattlefieldDecor battlefieldDecor;
     private final PanelSurfaces panelSurfaces;
@@ -92,13 +90,9 @@ public class PlayState implements GameScreenState {
         this.battlefieldDecor = new BattlefieldDecor(battlefield);
         this.panelSurfaces = new PanelSurfaces(battlefield, screen.game.assets, screen.game.particles);
 
-        Texture shadowTex = screen.game.generated.shadow();
         this.renderContext = screen.game.renderContext;
-        this.playerShadow = player.shadowView(shadowTex);
-        this.enemyShadows = new SceneRenderable[enemies.size()];
-        for (int i = 0; i < enemies.size(); i++){
-            enemyShadows[i] = enemies.get(i).shadowView(shadowTex);
-        }
+        characters.add(new CharacterBillboard(screen.game.characters, player));
+        for (Enemy enemy : enemies) characters.add(new CharacterBillboard(screen.game.characters, enemy));
 
         audio = new BattleAudioController(screen.game.audio);
         audio.attach(encounter);
@@ -257,16 +251,22 @@ public class PlayState implements GameScreenState {
         battlefieldDecor.render(environment.camera());
         panelSurfaces.render(environment.camera());
         submitWorld.run();
+        // Ground markings bypass arena depth but stay beneath character silhouettes.
+        Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+        batch.setProjectionMatrix(screen.game.viewport.getCamera().combined);
+        batch.begin();
+        battlefieldDecor.renderWarnings(renderContext, screen.game.generated.pixel());
+        worldRenderer.flushGround(renderContext);
+        batch.end();
+
         worldRenderer.flushMeshes(environment.camera());
         screen.game.rendering.resolveScene(battleFrame.getFramebufferHandle());
-        // Warnings and legacy sprites bypass depth on both single-sample and resolved targets.
+        // Legacy sprites bypass depth on both single-sample and resolved targets.
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
 
         // ── 2D battle pass ────────────────────────────────────────────────
         Gdx.gl.glViewport(0, 0, width, height);
-        batch.setProjectionMatrix(screen.game.viewport.getCamera().combined);
         batch.begin();
-        battlefieldDecor.renderWarnings(renderContext, screen.game.generated.pixel());
         worldRenderer.flush(renderContext);
         batch.end();
 
@@ -291,14 +291,7 @@ public class PlayState implements GameScreenState {
     }
 
     private void submitWorld() {
-        worldRenderer.submit(playerShadow);
-        if (player.isAlive()) worldRenderer.submit(player);
-        for (int i = 0; i<enemies.size(); i++){
-            Enemy e = enemies.get(i);
-            if (e.isDead()) continue;
-            worldRenderer.submit(enemyShadows[i]);
-            worldRenderer.submit(e);
-        }
+        for (CharacterBillboard actor : characters) actor.submit(worldRenderer, renderContext);
         for (GuardFx fx : guardFx) worldRenderer.submit(fx);
         encounter.combat().submitRenderables(worldRenderer, renderContext);
         worldRenderer.submit(particles.emitters());

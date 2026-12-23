@@ -3,6 +3,7 @@ package com.silverignis.render;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Matrix4;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.environment.GameEnvironment;
 import com.silverignis.systems.FixedStepClock;
@@ -61,6 +62,14 @@ public final class RenderContext {
     public Vector2 project(float worldX, float worldY, float worldZ, Vector2 out) {
         if (env == null) throw new IllegalStateException("World projection requires a scene camera");
         return env.project(worldX, worldY, worldZ, out);
+    }
+
+    /** Convert viewport offsets into a camera-facing plane through the floor anchor. */
+    void billboard(Matrix4 world, float x, float z, float footX, float dx, float dy, float size) {
+        var camera = env.camera();
+        float scale = 1f / (project(x + 1f, z, scratch).x - footX);
+        world.setToLookAt(camera.direction, camera.up).tra();
+        world.setTranslation(x, 0, z).translate(dx * scale, dy * scale, 0).scale(size * scale, size * scale, 1);
     }
 
     public float depthScale(float worldZ){ return env == null ? 1f : env.depthScale(worldZ); }

@@ -6,7 +6,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.utils.Disposable;
 
@@ -14,7 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Owns shared battle shader programs and the optional static ribbon mesh.
+/** Owns skill programs, the shared beam cylinder and optional static ribbon meshes.
  * The pixel texture is borrowed from GeneratedAssets. */
 public final class SkillShaders implements Disposable {
 
@@ -79,7 +78,6 @@ public final class SkillShaders implements Disposable {
         end(batch);
     }
 
-    private final ShaderProgram whiteOut, manaPulse;
 
     public SkillShaders(Texture pixel) {
         this(pixel, Boolean.getBoolean("evoforce.legacyClaw") ? RibbonBackend.SPRITE_BATCH : RibbonBackend.MESH);
@@ -87,8 +85,6 @@ public final class SkillShaders implements Disposable {
 
     public SkillShaders(Texture pixel, RibbonBackend backend) {
         this.pixel = pixel;
-        whiteOut = batchShader("sprites/shaders/white_out.frag");
-        manaPulse = batchShader("sprites/shaders/mana_pulse.frag");
         for (String id : IDS) {
             programs.put(id, batchShader("skills/shaders/" + id + ".frag"));
         }
@@ -180,33 +176,12 @@ public final class SkillShaders implements Disposable {
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    public void drawManaPulse(SpriteBatch batch, TextureRegion frame, float x, float y, float size,
-                              float strength) {
-        batch.setShader(manaPulse);
-        manaPulse.setUniformf("u_strength", strength);
-        manaPulse.setUniformf("u_texel", 1f / frame.getTexture().getWidth(), 1f / frame.getTexture().getHeight());
-        manaPulse.setUniformf("u_frame", frame.getU(), frame.getV(), frame.getU2(), frame.getV2());
-        batch.draw(frame, x, y, size, size);
-        batch.setShader(null);
-    }
-
-    /** Draws a sprite blended toward white by {@code amount} (0..1): the hurt flash. */
-    public void drawWhiteOut(SpriteBatch batch, TextureRegion region, float x, float y, float w, float h,
-                             float amount) {
-        batch.setShader(whiteOut);
-        whiteOut.setUniformf("u_amount", amount);
-        batch.draw(region, x, y, w, h);
-        batch.setShader(null);
-    }
-
     @Override
     public void dispose() {
         cylinder.dispose();
         iceBeam.dispose();
         for (var mesh : meshes.values()) mesh.dispose();
         for (var material : materials.values()) material.dispose();
-        whiteOut.dispose();
-        manaPulse.dispose();
         for (ShaderProgram p : programs.values()) p.dispose();
     }
 }

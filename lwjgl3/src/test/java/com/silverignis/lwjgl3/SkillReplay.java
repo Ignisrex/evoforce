@@ -12,6 +12,7 @@ import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.registry.Monster;
 import com.silverignis.render.RenderContext;
+import com.silverignis.render.CharacterBillboard;
 import com.silverignis.render.RenderLayer;
 import com.silverignis.render.SceneRenderable;
 import com.silverignis.skills.Skill;
@@ -34,7 +35,7 @@ final class SkillReplay implements SceneRenderable {
     private VisualState state;
     private Player player;
     private Enemy enemy;
-    private SceneRenderable playerShadow, enemyShadow;
+    private CharacterBillboard playerView, enemyView;
     private Combatant source, target;
     private GuardFx guard;
 
@@ -114,8 +115,8 @@ final class SkillReplay implements SceneRenderable {
             game.monsterRegistry.getAnimSet(Monster.BEASTKIN, Team.PLAYER), new Caster(Team.PLAYER), stats);
         enemy = new Enemy(dir > 0 ? col : origin, dir > 0 ? targetRow : row, Monster.LICH,
             game.monsterRegistry.getAnimSet(Monster.LICH, Team.ENEMY), stats);
-        playerShadow = player.shadowView(game.generated.shadow());
-        enemyShadow = enemy.shadowView(game.generated.shadow());
+        playerView = new CharacterBillboard(game.characters, player);
+        enemyView = new CharacterBillboard(game.characters, enemy);
         source = dir > 0 ? player : enemy;
         target = dir > 0 ? enemy : player;
         guard = new GuardFx(target);
@@ -205,10 +206,8 @@ final class SkillReplay implements SceneRenderable {
     void submitWorld() {
         var renderer = game.worldRenderer;
         if (showActors) {
-            renderer.submit(playerShadow);
-            renderer.submit(enemyShadow);
-            renderer.submit(player);
-            renderer.submit(enemy);
+            playerView.submit(renderer, game.renderContext);
+            enemyView.submit(renderer, game.renderContext);
             renderer.submit(guard);
         }
         scene.submit(renderer);

@@ -83,7 +83,16 @@ Ice Beam is the first world mesh skill. Battle and replay call `SkillVisual.subm
 - The shader generates a periodic mask in cylindrical UV space with axial distance measured in tiles. Both surfaces blend with back-face culling and depth testing. Their shared origin preserves core-before-shell order. Neither writes depth.
 - In VFX Preview press 3, toggle Core and Shell independently, and use F5 to reload the fragment shader. Placement moves the caster one tile behind the target. Contact rehearses the initial response only. Damage pulses, gathering, frost and impact particles are outside this prototype.
 
+## Phase 5 as built
+
+Battle and preview share a CharacterBillboard per actor. Main owns the shared quad and character shader. Actor views borrow the current atlas frame and shadow texture. Animation, movement and gameplay timing stay with their existing owners.
+
+- Anchor a camera-facing plane at the interpolated floor position. Convert the existing projected sprite width and offsets to plane units using the camera projection at that depth. This retains the authored proportions, enlarged action frames, shake and visual height. Each actor has one plane of depth, with no modeled body thickness.
+- The solid draw writes depth for fully covered pixels. A second draw blends the complementary soft edges and partial alpha without writing depth. A fading actor skips the solid submission. Transparent texels are discarded in both passes. The shader handles status tint, hurt flash and mana glow.
+- Draw warning corners and ground layers, including shadows, before the mesh queue. Frost shells, guards, ribbons and existing particles remain in the post-resolve sprite pass and can still overlap foreground geometry.
+- The hidden preview check puts a two-texel actor in front of and behind a solid prop. It checks coverage, the transparent hole, hurt flash and half-opacity death fade with each supported MSAA mode.
+
 ## Consolidation checklist
-- Phases 5 and 6 should replace manual sprite and particle height scaling, velocity projection and redundant floor inversions where all callers have migrated. Retain UI and overworld mappings still in use.
+- Phase 6 should review particle height scaling, velocity projection and redundant floor inversions where all callers have migrated. Retain UI and overworld mappings still in use.
 - Phase 8 should review RibbonMesh, RibbonMaterial, BillboardRibbon, RibbonPlacement, SkillShaders and the legacy SpriteBatch comparison path. Preserve curve sampling for attached layers and wakes. Retire BeamQuad only once its consumers have moved.
 - Review environment-specific draw code and ownership against the shared renderer. Preserve specialized lighting and shadow work where needed. Remove temporary pass adapters and obsolete switches after validating replacements.

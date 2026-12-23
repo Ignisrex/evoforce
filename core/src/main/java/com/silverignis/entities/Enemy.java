@@ -1,26 +1,19 @@
 package com.silverignis.entities;
 
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.Vector2;
 import com.silverignis.animation.AnimController;
 import com.silverignis.animation.AnimSet;
 import com.silverignis.registry.Monster;
 import com.silverignis.components.*;
-import com.silverignis.render.RenderContext;
-import com.silverignis.render.RenderLayer;
-import com.silverignis.render.SceneRenderable;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillDeck;
 import com.silverignis.skills.slots.SkillSlots;
-import com.silverignis.systems.combat.Combatant;
+import com.silverignis.render.CharacterBillboard;
 import com.silverignis.systems.combat.StatusContainer;
 import com.silverignis.systems.combat.status.visuals.StatusFx;
 
 import java.util.List;
 
-public class Enemy implements Combatant, SceneRenderable {
+public class Enemy implements CharacterBillboard.Actor {
 
     private final AnimController  animController;
     private final Health          health;
@@ -32,9 +25,9 @@ public class Enemy implements Combatant, SceneRenderable {
 
     /** Visual height above the ground plane (world units). Non-zero for jumps/floats. */
     public float visualHeight = 0f;
+    @Override public float visualHeight() { return visualHeight; }
 
     private final Caster      caster   = new Caster(Team.ENEMY);
-    private final Color       spriteTint = new Color();
 
     private final Monster species;
 
@@ -87,52 +80,5 @@ public class Enemy implements Combatant, SceneRenderable {
         caster.update(delta);
         gridMovement.update(delta);
         animController.update(delta, actions.inHitstop());
-    }
-
-    /** Shadow ellipse drawn at ground position before the sprite pass. */
-    private void renderShadow(RenderContext rc, Texture shadowTex) {
-        if (isDead()) return;
-        Vector2 p = rc.tileWorld(getVisualCol(rc.lag()), getVisualRow(rc.lag()));
-        float sw = rc.panelWidth() * 0.75f;
-        float sh = rc.panelRenderHeight() * 0.35f;
-        float alpha = isDying() ? animController.getRenderAlpha() * 0.5f : 0.5f;
-        rc.batch.setColor(1f, 1f, 1f, alpha);
-        rc.batch.draw(shadowTex, p.x - sw * 0.5f, p.y, sw, sh);
-        rc.batch.setColor(Color.WHITE);
-    }
-
-    @Override
-    public void render(RenderContext rc) {
-        if (isDead()) return;
-        TextureRegion frame = animController.currentFrame();
-        if (frame == null) return;
-
-        Vector2 p = rc.tileWorld(getVisualCol(rc.lag()), getVisualRow(rc.lag()));
-        float pw = rc.panelWidth() * rc.tileDepthScale(getVisualRow(rc.lag()));
-        float alpha = animController.getRenderAlpha();
-        rc.batch.setColor(statusFx.spriteColor(spriteTint, alpha));
-        float shake = actions.hitShake() * pw * Player.HIT_SHAKE;
-        float size = pw * animController.frameScale();
-        float x = p.x - size * 0.5f + shake;
-        float y = p.y + visualHeight - (size - pw) * 0.5f;
-        float flash = animController.hurtFlash();
-        if (flash > 0f) {
-            rc.skillShaders.drawWhiteOut(rc.batch, frame, x, y, size, size, flash);
-        } else {
-            rc.batch.draw(frame, x, y, size, size);
-        }
-        rc.batch.setColor(Color.WHITE);
-        statusFx.drawFrost(rc, frame, x, y, size, pw);
-    }
-
-    @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
-    @Override public RenderLayer layer() { return RenderLayer.BILLBOARD; }
-
-    public SceneRenderable shadowView(Texture shadowTex) {
-        return new SceneRenderable() {
-            @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
-            @Override public RenderLayer layer() { return RenderLayer.GROUND; }
-            @Override public void render(RenderContext rc) { renderShadow(rc, shadowTex); }
-        };
     }
 }

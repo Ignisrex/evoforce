@@ -70,8 +70,14 @@ public final class WorldRenderer {
         for (SceneRenderable r : rs) submit(r);
     }
 
+    public void flushGround(RenderContext rc) {
+        List<SceneRenderable> ground = buckets.get(RenderLayer.GROUND);
+        for (SceneRenderable r : ground) r.render(rc);
+        ground.clear();
+    }
+
     public void flush(RenderContext rc) {
-        for (SceneRenderable r : buckets.get(RenderLayer.GROUND)) r.render(rc);
+        flushGround(rc);
 
         List<SceneRenderable> billboards = buckets.get(RenderLayer.BILLBOARD);
         billboards.sort(BACK_TO_FRONT);

@@ -30,6 +30,7 @@ import com.silverignis.registry.MonsterRegistry;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderTools;
 import com.silverignis.render.SkillShaders;
+import com.silverignis.render.CharacterBillboard;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.screens.MainMenuScreen;
 import com.silverignis.sessions.GameSession;
@@ -61,6 +62,7 @@ public class Main extends Game {
     public GameEnvironment environment;
     public WorldRenderer worldRenderer;
     public SkillShaders skillShaders;
+    public CharacterBillboard.Resources characters;
     public RenderContext renderContext;
     public VfxManager vfxManager;
     public BloomEffect bloomEffect;
@@ -90,6 +92,7 @@ public class Main extends Game {
 
         this.environment = new GameEnvironment(viewport, CaveTheme.cave(assets.caveWall(), assets.caveFloor(), null));
         this.worldRenderer = new WorldRenderer();
+        this.characters = new CharacterBillboard.Resources(generated.shadow());
         this.skillShaders = new SkillShaders(generated.pixel());
         SkillVisuals.init(assets, skillShaders);
         this.renderContext = new RenderContext(batch, font, environment, skillShaders);
@@ -145,6 +148,7 @@ public class Main extends Game {
         batch.dispose();
         font.dispose();
         screen.dispose();
+        if (characters != null) characters.dispose();
         if(skillShaders != null) skillShaders.dispose();
         if(generated != null) generated.dispose();
         if(bloomEffect != null) bloomEffect.dispose();

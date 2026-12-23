@@ -1,27 +1,17 @@
 package com.silverignis.entities;
 
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.Vector2;
 import com.silverignis.animation.AnimController;
 import com.silverignis.animation.AnimSet;
 import com.silverignis.registry.Monster;
 import com.silverignis.components.*;
-import com.silverignis.render.RenderContext;
-import com.silverignis.render.RenderLayer;
-import com.silverignis.render.SceneRenderable;
 import com.silverignis.skills.Skill;
 import com.silverignis.skills.SkillDeck;
 import com.silverignis.skills.slots.SkillSlots;
-import com.silverignis.systems.combat.Combatant;
+import com.silverignis.render.CharacterBillboard;
 import com.silverignis.systems.combat.StatusContainer;
 import com.silverignis.systems.combat.status.visuals.StatusFx;
 
-public class Player implements Combatant, SceneRenderable {
-
-    /** Sideways shake of a struck sprite during hitstop, as a fraction of its width. */
-    static final float HIT_SHAKE = 0.05f;
+public class Player implements CharacterBillboard.Actor {
 
     private final Monster species;
     private final ActionController actions;
@@ -34,9 +24,9 @@ public class Player implements Combatant, SceneRenderable {
     private final GridMovement    gridMovement;
 
     public float visualHeight = 0f;
+    @Override public float visualHeight() { return visualHeight; }
 
     private final ManaPulse manaPulse = new ManaPulse();
-    private final Color spriteTint = new Color();
 
     public Player(int col, int row, Monster species, AnimSet animSet, Caster caster, Stats stats) {
         this.species = species;
@@ -90,54 +80,9 @@ public class Player implements Combatant, SceneRenderable {
         animController.update(delta, actions.inHitstop());
     }
 
-    /** Depth-sorts by the *visual* row so a mid-step entity sorts where it looks. */
-    @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
+    public float manaGlow() { return manaPulse.strength(); }
+
     public void updateManaPulse(ManaPool mana, float delta) {
         manaPulse.update(mana, delta);
-    }
-
-    @Override public RenderLayer layer() { return RenderLayer.BILLBOARD; }
-
-    @Override
-    public void render(RenderContext rc) {
-        TextureRegion frame = animController.currentFrame();
-        if (frame == null) return;
-
-        Vector2 p = rc.tileWorld(getVisualCol(rc.lag()), getVisualRow(rc.lag()));
-        float pw = rc.panelWidth() * rc.tileDepthScale(getVisualRow(rc.lag()));
-        float alpha = animController.getRenderAlpha();
-        rc.batch.setColor(statusFx.spriteColor(spriteTint, alpha));
-        float shake = actions.hitShake() * pw * HIT_SHAKE;
-        float size = pw * animController.frameScale();
-        float x = p.x - size * 0.5f + shake;
-        float y = p.y + visualHeight - (size - pw) * 0.5f;
-        float flash = animController.hurtFlash();
-        if (flash > 0f) {
-            rc.skillShaders.drawWhiteOut(rc.batch, frame, x, y, size, size, flash);
-        } else if (manaPulse.strength() > 0f) {
-            rc.skillShaders.drawManaPulse(rc.batch, frame, x, y, size, manaPulse.strength());
-        } else {
-            rc.batch.draw(frame, x, y, size, size);
-        }
-        rc.batch.setColor(Color.WHITE);
-        statusFx.drawFrost(rc, frame, x, y, size, pw);
-    }
-
-    private void renderShadow(RenderContext rc, Texture shadowTex) {
-        Vector2 p = rc.tileWorld(getVisualCol(rc.lag()), getVisualRow(rc.lag()));
-        float sw = rc.panelWidth() * 0.75f;
-        float sh = rc.panelRenderHeight() * 0.35f;
-        rc.batch.setColor(Color.WHITE);
-        rc.batch.draw(shadowTex, p.x - sw * 0.5f, p.y, sw, sh);
-    }
-
-    public SceneRenderable shadowView(Texture shadowTex) {
-        return new SceneRenderable() {
-            @Override public float       depth() { return Battlefield.floorZ(getVisualRow()); }
-            @Override public RenderLayer layer() { return RenderLayer.GROUND; }
-            @Override public void render(RenderContext rc) {
-                if (isAlive()) renderShadow(rc, shadowTex);
-            }
-        };
     }
 }
