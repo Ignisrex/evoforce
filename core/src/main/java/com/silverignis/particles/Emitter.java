@@ -236,9 +236,19 @@ public final class Emitter implements SceneRenderable {
         return RenderLayer.BILLBOARD;
     }
 
-    public void render(RenderContext rc) {
+    private Vector3 base() {
         if (spec.follow) anchor.point(scratch);
         else scratch.setZero();
-        engine.draw(live, spec, scratch, rc);
+        return scratch;
+    }
+
+    void collect(ParticleFrame frame) {
+        if (live.size == 0) return;
+        Vector3 offset = base();
+        for (int i = 0; i < live.size; i++) frame.add(live.get(i), spec, offset);
+    }
+
+    @Override public void render(RenderContext rc) {
+        engine.draw(live, spec, base(), rc);
     }
 }

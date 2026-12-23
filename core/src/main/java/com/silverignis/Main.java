@@ -25,6 +25,7 @@ import com.silverignis.particles.Anchor;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.EmitterSpec;
 import com.silverignis.particles.ParticleEngine;
+import com.silverignis.particles.ParticleBatch;
 import com.silverignis.particles.Vfx;
 import com.silverignis.registry.MonsterRegistry;
 import com.silverignis.render.RenderContext;
@@ -73,6 +74,7 @@ public class Main extends Game {
     public final InputMultiplexer inputMux = new InputMultiplexer();
 
     public ParticleEngine particles;
+    public ParticleBatch particleBatch;
 
     public void create(){
         System.out.println("[Graphics] " + Gdx.graphics.getGLVersion().getDebugVersionString());
@@ -98,6 +100,7 @@ public class Main extends Game {
         this.renderContext = new RenderContext(batch, font, environment, skillShaders);
 
         this.particles = new ParticleEngine();
+        this.particleBatch = new ParticleBatch();
         Vfx.ambientDust().play(particles, Anchor.region(0f, 2.5f, -5f,  7f, 2.5f, 1.8f), Channel.AMBIENT);  // back
         Vfx.ambientDust().play(particles, Anchor.region(0f, 2.5f,  3.8f, 7f, 2.5f, 1.5f), Channel.AMBIENT); // fore
 
@@ -148,6 +151,7 @@ public class Main extends Game {
         batch.dispose();
         font.dispose();
         screen.dispose();
+        if (particleBatch != null) particleBatch.dispose();
         if (characters != null) characters.dispose();
         if(skillShaders != null) skillShaders.dispose();
         if(generated != null) generated.dispose();

@@ -92,7 +92,20 @@ Battle and preview share a CharacterBillboard per actor. Main owns the shared qu
 - Draw warning corners and ground layers, including shadows, before the mesh queue. Frost shells, guards, ribbons and existing particles remain in the post-resolve sprite pass and can still overlap foreground geometry.
 - The hidden preview check puts a two-texel actor in front of and behind a solid prop. It checks coverage, the transparent hole, hurt flash and half-opacity death fade with each supported MSAA mode.
 
+## Phase 6 as built
+
+1. ParticleEngine and Emitter still own pooling, schedules, physics and anchors. Particle supplies common size and tint sampling. The preview supplies its own seeded engine and can skip collection while simulation continues.
+2. Main owns one reusable ParticleBatch with a dynamic vertex buffer, fixed quad indices and a shader. ParticleFrame keeps reusable quad storage up to the largest observed count. Collection copies position, axes, packed color and atlas region, retaining no pooled Particle. Sorting uses the camera-forward dot product of each center, with stable ties.
+3. WorldRenderer draws opaque meshes first. Before each transparent mesh it drains particles further away than the mesh origin, then submits the mesh. Equal-depth particles follow that mesh. The remaining particles finish before MSAA resolve. Per-center ordering remains approximate for large overlapping transparent surfaces.
+4. MeshRenderer draws indexed ranges from the current 1,024-quad page. Adjacent compatible particles can share a draw across emitter boundaries. Program and projection bindings are reused within a draw group. A page boundary changes upload size and draw count without limiting simulation.
+
+See [particle authoring](PARTICLES.md#3-render-integration-as-built). Run core:test and the hidden preview checks for camera orientation, perspective stretch, stable order, moving across a character, transparency, animated atlas blending, cleanup and page boundaries. The desktop stress probe submits 2,049 same-material particles across two emitters in three draws. Legacy ribbons still render after resolve, so wakes authored against their projected height may require alignment when ribbons migrate.
+
+### Two-cast Flame Claw measurement
+
+In the Phase 6 desktop run on the RTX 4080, the mesh ribbon path measured 4.70 ms median, 5.39 ms p95, 113 total draws, 43 shader binds and 3,192 allocated bytes per frame. The Phase 5 run on the same machine measured 3.82 ms median, 4.97 ms p95, 98 draws, 42 shader binds and 3,964 bytes. Both measurements cover the entire render including GPU completion. Mixed texture and blend order can split batches. Recheck this scene during stabilization before deciding whether to pack more particles onto shared atlases.
+
 ## Consolidation checklist
-- Phase 6 should review particle height scaling, velocity projection and redundant floor inversions where all callers have migrated. Retain UI and overworld mappings still in use.
+- Keep UI and overworld mappings still in use. Recheck legacy ribbon wake alignment and floor inversions during consolidation.
 - Phase 8 should review RibbonMesh, RibbonMaterial, BillboardRibbon, RibbonPlacement, SkillShaders and the legacy SpriteBatch comparison path. Preserve curve sampling for attached layers and wakes. Retire BeamQuad only once its consumers have moved.
 - Review environment-specific draw code and ownership against the shared renderer. Preserve specialized lighting and shadow work where needed. Remove temporary pass adapters and obsolete switches after validating replacements.

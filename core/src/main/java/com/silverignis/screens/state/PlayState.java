@@ -223,11 +223,11 @@ public class PlayState implements GameScreenState {
 
     @Override
     public void render(SpriteBatch batch) {
-        renderScene(batch, this::submitWorld);
+        renderScene(batch, particles, this::submitWorld);
     }
 
     /** Share the arena, scene target and postprocessing with desktop visual tools. */
-    public void renderScene(SpriteBatch batch, Runnable submitWorld) {
+    public void renderScene(SpriteBatch batch, ParticleEngine effects, Runnable submitWorld) {
         var viewport = screen.game.viewport;
         int width = viewport.getScreenWidth();
         int height = viewport.getScreenHeight();
@@ -259,7 +259,9 @@ public class PlayState implements GameScreenState {
         worldRenderer.flushGround(renderContext);
         batch.end();
 
-        worldRenderer.flushMeshes(environment.camera());
+        var particleBatch = screen.game.particleBatch;
+        particleBatch.collect(effects, environment.camera());
+        worldRenderer.flushMeshes(environment.camera(), particleBatch);
         screen.game.rendering.resolveScene(battleFrame.getFramebufferHandle());
         // Legacy sprites bypass depth on both single-sample and resolved targets.
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
@@ -294,7 +296,6 @@ public class PlayState implements GameScreenState {
         for (CharacterBillboard actor : characters) actor.submit(worldRenderer, renderContext);
         for (GuardFx fx : guardFx) worldRenderer.submit(fx);
         encounter.combat().submitRenderables(worldRenderer, renderContext);
-        worldRenderer.submit(particles.emitters());
     }
 
     public void dispose() {

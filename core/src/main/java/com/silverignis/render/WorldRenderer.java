@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
+import com.silverignis.particles.ParticleBatch;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,13 +44,17 @@ public final class WorldRenderer {
     }
 
     /** Arena and combat share the current depth attachment until scene resolve. */
-    public void flushMeshes(Camera camera) {
-        if (solid.isEmpty() && transparent.isEmpty()) return;
+    public void flushMeshes(Camera camera, ParticleBatch particles) {
+        if (solid.isEmpty() && transparent.isEmpty() && particles.size() == 0) return;
         try (var draws = renderer.begin(camera.combined)) {
             for (WorldMesh m : solid) draws.draw(m.mesh, m.material, m.world);
             forward.set(camera.direction);
             transparent.sort(farFirst);
-            for (WorldMesh m : transparent) draws.draw(m.mesh, m.material, m.world);
+            for (WorldMesh m : transparent) {
+                particles.drawBehind(draws, m.depth(forward));
+                draws.draw(m.mesh, m.material, m.world);
+            }
+            particles.drawBehind(draws, Float.NEGATIVE_INFINITY);
         } finally {
             solid.clear();
             transparent.clear();

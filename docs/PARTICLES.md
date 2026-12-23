@@ -1,6 +1,6 @@
 # Particle System — Design & Handoff
 
-Status: design agreed, not yet implemented.
+Implemented. Section 3 describes current rendering. Earlier milestones below record the original design and migration history.
 Package root: `com.silverignis` (engine lives in `com.silverignis.particles`).
 
 ## 1. Purpose & scope
@@ -51,28 +51,19 @@ What you author and name: `EMBER_BURST`, `AMBIENT_DUST`, `CAST_CHARGE`. An effec
 usually **several emitters layered** (e.g. core flash + flying embers + lingering smoke).
 Immutable template (see §6). Built via fluent builder (see §4).
 
-## 3. Render integration (the critical bit)
+## 3. Render integration as built
 
-Particles ride the **existing** render pipeline — do not invent a parallel one.
-Relevant existing types: `RenderLayer` (`GROUND, BILLBOARD, OVERLAY`; only `BILLBOARD`
-is depth-sorted back-to-front by world Z), `SceneRenderable` (`depth()`, `layer()`,
-`render(rc)`), `WorldRenderer` (per-layer buckets, cleared and re-collected each frame),
-and `SceneCamera` (`project`, `depthScale`).
+Battle and VFX Preview collect all emitters in the selected engine once per frame. ParticleFrame samples XYZ positions, including a single current anchor offset for each following emitter. ParticleBatch uses a dynamic mesh with the battle camera. Opaque surfaces and character silhouettes can hide particles. Transparent draws are ordered by camera depth and leave depth unchanged. The same engine still supports projected overworld sprites and flat menu effects.
 
-**Invariant — the emitter is the unit of submission; the particle is the unit of
-simulation.** Do NOT submit one `SceneRenderable` per particle (thousands of objects in
-the sorted `BILLBOARD` bucket = death). Each emitter submits as **one**
-`SceneRenderable` whose `render()` draws all its live particles in a tight internal loop,
-and whose `depth()` is the emitter's representative world Z. This gives correct ordering
-around entities at emitter granularity without per-particle sorting.
+### Authoring world particles
 
-Particles use the same `(groundX, groundZ, height)` convention as entities and project
-through `SceneCamera.project` + `depthScale`, inheriting 2.5D fake-height and parallax
-for free (deeper particles shrink).
+- Use world units for position and size. Positive Y is elevation. The camera handles perspective. Avoid adding a second depth scale. A particle centered at floor height can intersect the ground.
+- The default facing is CAMERA. A positive `stretch(k)` selects VELOCITY by default. It points the width axis along the projected velocity and scales it by `1 + k * speed`. A stationary or purely radial trajectory falls back to horizontal.
+- Use `.facing(EmitterSpec.Facing.WORLD_XZ)` for a horizontal surface or WORLD_XY for an upright plane. Explicit facing overrides the stretch default. Rotation and spin act within the plane except with VELOCITY. Raise a horizontal ground effect slightly above the panel to avoid coincident surfaces.
+- Animations use the original variant and normalized age. Regions on one atlas can share a draw. An intervening transparent mesh, a change of texture or blend mode, or a full 1,024-quad page starts another draw. Keep frames sharing one texture where possible.
+- UI and overworld use their existing emitter-level SpriteBatch path. World-facing options apply to battle and VFX Preview only.
 
-Blend mode lives on the particle/emitter. Skill energy wants additive (`GL_ONE, GL_ONE`);
-dust wants normal alpha. Group draw by blend mode within a batch to avoid per-particle
-GL state changes.
+See [world rendering](EvoForce_World_Rendering.md#phase-6-as-built) for ownership and verification.
 
 ## 4. Construction — fluent builder is the single path
 

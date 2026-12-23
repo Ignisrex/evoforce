@@ -15,12 +15,21 @@ public final class Particle implements Poolable {
     public float sizeFrom;
     public float sizeEndScale = 1f;
     public Interpolation sizeInterp = Interpolation.linear;
-    /** Index into the spec's texture set, picked at spawn. Doubles as the start
-     *  frame when age-based cycling arrives (frame = (texIndex + ageOffset) % n). */
+    /** Clip variant chosen at spawn. Age selects a frame within that clip. */
     public int texIndex;
     public final Color colorFrom = new Color(1,1,1,1);
     public final Color colorTo = new Color(1,1,1,1);
     public Interpolation colorInterp = Interpolation.linear;
+
+    float size(float progress) {
+        return sizeInterp.apply(sizeFrom, sizeFrom * sizeEndScale, progress);
+    }
+
+    void tint(EmitterSpec spec, float progress, Color out) {
+        out.set(colorFrom).lerp(colorTo, colorInterp.apply(progress));
+        out.a *= spec.alphaInterp.apply(1f - progress);
+        if (progress < spec.fadeIn) out.a *= progress / spec.fadeIn;
+    }
 
     @Override
     public void reset() {

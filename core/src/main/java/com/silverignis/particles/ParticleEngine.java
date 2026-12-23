@@ -12,8 +12,7 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Pool;
 import com.silverignis.render.RenderContext;
 
-/** Manager: owns the shared pool, the live emitters, and the draw routine.
- *  Emitters own their particle lists + sort depth and delegate drawing back here. */
+/** Owns pooled simulation and the legacy UI/overworld sprite draw path. */
 public final class ParticleEngine {
 
     private static final float STRETCH_EPS = 0.05f;   // seconds of travel used to sample the screen angle
@@ -41,7 +40,7 @@ public final class ParticleEngine {
 
     public void add(Emitter e) { e.bind(this); emitters.add(e); }
 
-    /** Submit these to the WorldRenderer — each emitter draws at its own depth. */
+    /** Borrowed for collection by ParticleFrame or legacy sprite submission. */
     public Array<Emitter> emitters() { return emitters; }
 
     // Pool access + draw for the emitters (package-private — this pairing is internal).
@@ -59,13 +58,11 @@ public final class ParticleEngine {
             float px = base.x + p.pos.x, py = base.y + p.pos.y, pz = base.z + p.pos.z;
             rc.project(px, pz, scratch);
             float ds = rc.depthScale(pz);
-            float size = p.sizeInterp.apply(p.sizeFrom, p.sizeFrom * p.sizeEndScale, t) * ds;
+            float size = p.size(t) * ds;
             float sy = scratch.y + py * ds;
 
-            float alpha = spec.alphaInterp.apply(1f - t);
-            if (t < spec.fadeIn) alpha *= t / spec.fadeIn;
-            tmp.set(p.colorFrom).lerp(p.colorTo, p.colorInterp.apply(t));
-            batch.setColor(tmp.r, tmp.g, tmp.b, alpha * tmp.a);   // color alpha caps peak opacity
+            p.tint(spec, t, tmp);
+            batch.setColor(tmp);
 
             float rot = p.rot;
             float w = size;

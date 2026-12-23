@@ -188,7 +188,7 @@ public final class VfxPreview extends Main {
         ui.unproject(pointer.set(Gdx.input.getX(), Gdx.input.getY()));
         rendering.beginFrame();
         bloomEffect.setBloomIntensity(bloom ? .72f : 0);
-        battle.playState.renderScene(batch, replay::submitWorld);
+        battle.playState.renderScene(batch, replay.showParticles ? replay.particles : null, replay::submitWorld);
         ui.apply();
         panel.draw();
         rendering.endFrame();

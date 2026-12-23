@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 public final class ShaderCheck extends ApplicationAdapter {
     private static final String[][] PAIRS = {
         {"shaders/mesh/textured.vert", "shaders/mesh/textured.frag"},
+        {"shaders/mesh/particle.vert", "shaders/mesh/particle.frag"},
         {"shaders/mesh/textured.vert", "skills/shaders/ice_beam.frag"},
         {"ui/shaders/sprite_batch.vert", "ui/shaders/celestial_veil.frag"},
         {"ui/shaders/sprite_batch.vert", "ui/shaders/menu_backdrop.frag"},

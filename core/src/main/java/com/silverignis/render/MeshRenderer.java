@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.utils.BufferUtils;
 
@@ -23,6 +24,7 @@ public final class MeshRenderer implements AutoCloseable {
     private int depthFunc, face, winding, srcRGB, dstRGB, srcAlpha, dstAlpha, eqRGB, eqAlpha;
     private int program, unit, texture, arrayBuffer, indexBuffer, vao;
     private MeshState applied;
+    private ShaderProgram bound;
     private int draws;
 
     public MeshRenderer begin(Matrix4 camera) {
@@ -56,6 +58,7 @@ public final class MeshRenderer implements AutoCloseable {
         gl.glActiveTexture(GL_TEXTURE0);
         texture = get(GL_TEXTURE_BINDING_2D);
         applied = null;
+        bound = null;
         draws = 0;
         active = true;
         return this;
@@ -87,8 +90,11 @@ public final class MeshRenderer implements AutoCloseable {
             applied = material.state();
         }
         var shader = material.shader();
-        shader.bind();
-        shader.setUniformMatrix("u_projView", projectionView);
+        if (shader != bound) {
+            shader.bind();
+            shader.setUniformMatrix("u_projView", projectionView);
+            bound = shader;
+        }
         shader.setUniformMatrix("u_world", world);
         material.bindings().bind(shader);
         mesh.render(shader, GL_TRIANGLES, offset, count);

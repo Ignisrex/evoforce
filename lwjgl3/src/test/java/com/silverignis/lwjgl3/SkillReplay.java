@@ -212,7 +212,6 @@ final class SkillReplay implements SceneRenderable {
         }
         scene.submit(renderer);
         if (!visual.isDone()) visual.submit(renderer, game.renderContext, state, this);
-        if (showParticles) renderer.submit(particles.emitters());
     }
 
     @Override public float depth() { return Battlefield.floorZ(row); }

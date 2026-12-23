@@ -9,6 +9,9 @@ import com.badlogic.gdx.math.Vector3;
 
 public class EmitterSpec {
 
+    /** Battle quad axes. XZ lies flat on the ground, XY stays upright in world space. */
+    public enum Facing { CAMERA, VELOCITY, WORLD_XY, WORLD_XZ }
+
     public enum Mode { CONTINUOUS, BURST }
 
     /** Fallback texture baked into every spec that doesn't set one. Wired once at
@@ -39,6 +42,7 @@ public class EmitterSpec {
     final float fadeIn;
     final Interpolation alphaInterp;
     final float stretch;
+    final Facing facing;
     final float inherit, teleportDistance;
     final float drag;
     final float wander;
@@ -87,6 +91,7 @@ public class EmitterSpec {
         this.fadeIn = b.fadeIn;
         this.alphaInterp = b.alphaInterp;
         this.stretch = b.stretch;
+        this.facing = b.facing != null ? b.facing : stretch > 0f ? Facing.VELOCITY : Facing.CAMERA;
         this.inherit = b.inherit;
         this.teleportDistance = b.teleportDistance;
         this.drag = b.drag;
@@ -135,6 +140,7 @@ public class EmitterSpec {
         private float fadeIn;
         private Interpolation alphaInterp = Interpolation.linear;
         private float stretch;
+        private Facing facing;
         private float inherit;
         private float teleportDistance = Float.POSITIVE_INFINITY;
         private float drag;
@@ -214,8 +220,10 @@ public class EmitterSpec {
         /** Shape the fade-out curve (default linear — today's straight 1−t fade). */
         public Builder alphaOverLife(Interpolation interp) { alphaInterp = interp; return this; }
 
-        /** Align the quad to its motion and stretch width by {@code 1 + k×speed} — sparks
-         *  become streaks. Overrides rotation/spin: a streak's angle is its velocity. */
+        /** Explicit facing takes precedence over the stretch default. */
+        public Builder facing(Facing facing) { this.facing = facing; return this; }
+
+        /** Scale width by 1 + k * speed. Positive stretch defaults to velocity facing. */
         public Builder stretch(float k) { stretch = k; return this; }
 
         /** Fraction of anchor velocity in world units per second, shared by this update's births. */

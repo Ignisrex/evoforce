@@ -11,6 +11,9 @@ import com.silverignis.components.Caster;
 import com.silverignis.components.Team;
 import com.silverignis.entities.Player;
 import com.silverignis.registry.Monster;
+import com.silverignis.particles.Channel;
+import com.silverignis.particles.EffectDef;
+import com.silverignis.particles.ParticleEngine;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.silverignis.render.*;
@@ -27,6 +30,7 @@ final class WorldPassCheck implements SceneRenderable {
     private final Vector3 tile = CombatSpace.tileCenter(2, 1, new Vector3());
     private int pixel;
     private CharacterBillboard actor;
+    private final ParticleEngine effects = new ParticleEngine();
     private final Vector3 probe = new Vector3(tile);
 
     private WorldPassCheck(VfxPreview app, PlayState play) {
@@ -49,6 +53,7 @@ final class WorldPassCheck implements SceneRenderable {
                 app.bloomEffect.setBloomIntensity(.72f);
                 check.verify();
                 check.verifyActor();
+                check.verifyParticles();
                 if (app.rendering.msaa() != mode) throw new AssertionError("MSAA fallback");
                 System.out.println("World passes verified " + mode);
             }
@@ -105,6 +110,13 @@ final class WorldPassCheck implements SceneRenderable {
             behind.world().translate(0, 0, .2f);
             if (sample(behind) != 0x00ff00ff) throw new AssertionError("Foreground occlusion");
             behind.world().translate(0, 0, -.2f);
+            Vector3 moving = probe.cpy().mulAdd(camera.direction, .12f);
+            particle(1, Color.RED, moving);
+            effects.update(.001f);
+            if (sample() != 0x0000ffff) throw new AssertionError("Particle leaked through actor");
+            moving.mulAdd(camera.direction, -.24f);
+            if (new Color(sample()).r < .98f) throw new AssertionError("Particle failed to cross actor");
+            effects.clear(Channel.COMBAT);
             player.getAnimController().enterHurt();
             if (new Color(sample(behind)).r < .25f) throw new AssertionError("Hurt flash");
             player.getAnimController().enterDeath();
@@ -120,9 +132,64 @@ final class WorldPassCheck implements SceneRenderable {
         }
     }
 
+    private void particle(int count, Color color, Vector3 position) {
+        EffectDef.effect().emitter(e -> e.burst(count).size(.15f).speed(0).life(1).alphaBlend()
+            .texture(app.generated.pixel()).color(color).followAnchor())
+            .build().play(effects, out -> out.set(position), Channel.COMBAT);
+    }
+
+    private void verifyParticles() {
+        // Two particles submitted near-first straddle a translucent green plane.
+        var eye = app.environment.camera().position;
+        particle(1, new Color(1, 0, 0, .5f), tile.cpy().lerp(eye, .09f));
+        particle(1, Color.BLUE, tile.cpy().lerp(eye, .03f));
+        effects.update(.001f);
+        var glass = plane(.06f, new Color(0, 1, 0, .5f), MeshState.TRANSLUCENT);
+        Color mixed = new Color(sample(glass));
+        if (Math.abs(mixed.r - .5f) > .02f || Math.abs(mixed.g - .25f) > .02f ||
+            Math.abs(mixed.b - .25f) > .02f || app.particleBatch.drawCalls() != 2) {
+            throw new AssertionError("Particle/mesh order " + mixed);
+        }
+        effects.clear(Channel.COMBAT);
+        // Animated atlas frame switches from red to green, then blends additively over blue.
+        Pixmap atlas = new Pixmap(2, 1, Pixmap.Format.RGBA8888);
+        atlas.drawPixel(0, 0, 0xff0000ff);
+        atlas.drawPixel(1, 0, 0x00ff00ff);
+        Texture texture = new Texture(atlas);
+        atlas.dispose();
+        try {
+            TextureRegion[][] clip = {{new TextureRegion(texture, 0, 0, 1, 1), new TextureRegion(texture, 1, 0, 1, 1)}};
+            var position = tile.cpy().lerp(eye, .09f);
+            EffectDef.effect().emitter(e -> e.animations(clip).burst(1).size(.2f).speed(0).life(1))
+                .build().play(effects, out -> out.set(position), Channel.COMBAT);
+            var blue = plane(.03f, Color.BLUE, MeshState.SOLID);
+            effects.update(.25f);
+            Color early = new Color(sample(blue));
+            effects.update(.5f);
+            Color late = new Color(sample(blue));
+            if (early.r < .72f || early.g > .01f || late.g < .23f || late.r > .01f || late.b < .99f) {
+                throw new AssertionError("Animated additive particle " + early + " / " + late);
+            }
+        } finally {
+            effects.clear(Channel.COMBAT);
+            texture.dispose();
+        }
+
+        // Same texture and blend across emitters. Only the 1024-quad page limit should split draws.
+        particle(1024, Color.BLUE, tile.cpy().lerp(eye, .03f));
+        particle(1025, Color.RED, tile.cpy().lerp(eye, .09f));
+        effects.update(.001f);
+        if (new Color(sample()).r < .98f || app.particleBatch.size() != 2049 || app.particleBatch.drawCalls() != 3) {
+            throw new AssertionError("Particle page boundary");
+        }
+        effects.clear(Channel.COMBAT);
+        sample();
+        if (app.particleBatch.drawCalls() != 0) throw new AssertionError("Stale particle draw");
+    }
+
     private int sample(WorldMesh... meshes) {
         app.rendering.beginFrame();
-        play.renderScene(app.batch, () -> {
+        play.renderScene(app.batch, effects, () -> {
             if (actor != null) actor.submit(app.worldRenderer, app.renderContext);
             for (var mesh : meshes) app.worldRenderer.submit(mesh);
             app.worldRenderer.submit(this);
