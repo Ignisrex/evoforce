@@ -41,6 +41,7 @@ final class SkillReplay implements SceneRenderable {
 
     Skill skill;
     Outcome outcome = Outcome.HIT;
+    boolean extendedWindup;
     int frame = -1, dir = 1, col = 4, row = 1, hitstop;
     boolean showActors = true, showParticles = true, showGuard = true;
 
@@ -54,7 +55,13 @@ final class SkillReplay implements SceneRenderable {
     int originCol() { return col - dir; }
     int targetRow() { return outcome == Outcome.MISS ? (row + 1) % Battlefield.ROWS : row; }
 
-    int contact() { return skill.getFrames().startup(); }
+
+    void toggleWindup() {
+        extendedWindup = !extendedWindup;
+        reset();
+    }
+
+    int contact() { return beam() && extendedWindup ? 24 : skill.getFrames().startup(); }
     boolean beam() { return skill.getShape() == Skill.Shape.BEAM; }
 
     int stop() {
@@ -103,6 +110,7 @@ final class SkillReplay implements SceneRenderable {
             var span = SkillTargeting.beam(origin, row, dir);
             state.nearCol = span.firstCol();
             state.farCol = span.lastCol();
+            state.startupFrames = contact();
             state.activeFrames = skill.getFrames().active();
         } else {
             var strike = SkillTargeting.strike(skill.getShapeConfig(), origin, row, dir, false, x -> x == col);

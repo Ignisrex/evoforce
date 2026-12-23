@@ -271,16 +271,26 @@ public final class VfxPreview extends Main {
     }
 
     private void checkBeamLayers() {
-        for (int frame : new int[]{replay.contact() - 1, replay.contact(), replay.recovery() - 1, replay.recovery()}) {
+        int gathering = replay.contact() / 4;
+        for (int frame : new int[]{gathering, replay.contact()/2, replay.contact()*3/4, replay.contact()-3, replay.contact()-2, replay.contact() - 1, replay.contact(),
+            replay.contact() + 1, replay.contact() + 14, replay.recovery() - 1, replay.recovery()}) {
             scrub(frame);
-            boolean active = frame >= replay.contact() && frame < replay.recovery();
+            boolean chargingOrFiring = frame < replay.recovery();
+            capture((replay.extendedWindup ? "beam-long-" : "beam-stage-") + frame);
             int both = battlefieldHash();
+            if (frame == gathering || frame == replay.contact() + 14 || frame == replay.recovery()) {
+                replay.showParticles = false;
+                int noMotes = battlefieldHash();
+                replay.showParticles = true;
+                if (noMotes == both) throw new AssertionError("Missing beam motes at frame " + frame);
+            }
             renderContext.drawAttachments = false;
             int core = battlefieldHash();
             renderContext.drawRoots = false;
             int neither = battlefieldHash();
             renderContext.drawRoots = renderContext.drawAttachments = true;
-            if ((both != core) != active || (core != neither) != active) {
+            boolean accents = (frame >= replay.contact() && chargingOrFiring) || frame < .6f * replay.contact();
+            if ((both != core) != accents || (core != neither) != chargingOrFiring) {
                 throw new AssertionError("Beam layer visibility on frame " + frame);
             }
         }
@@ -305,7 +315,34 @@ public final class VfxPreview extends Main {
             reload();
             if (!notice.equals("Shader reloaded")) throw new AssertionError(notice);
             notice = "";
-            if (replay.beam()) checkBeamLayers();
+            if (replay.beam()) {
+                replay.extendedWindup = true;
+                rebuild();
+                checkBeamLayers();
+                replay.extendedWindup = false;
+                rebuild();
+                checkBeamLayers();
+                int initialDir = replay.dir;
+                int initialCol = replay.col;
+                int initialRow = replay.row;
+                for (int facing : new int[]{-1, 1}) {
+                    replay.dir = facing;
+                    replay.col = facing > 0 ? 1 : Battlefield.COLS - 2;
+                    for (int row = 0; row < Battlefield.ROWS; row++) {
+                        replay.row = row;
+                        rebuild();
+                        scrub(replay.contact()/2);
+                        capture("beam-orb-" + facing + "-" + row);
+                    }
+                    replay.row = initialRow;
+                    rebuild();
+                    scrub(replay.contact() + 14);
+                    capture("beam-reach-" + facing);
+                }
+                replay.dir = initialDir;
+                replay.col = initialCol;
+                rebuild();
+            }
             for (var outcome : SkillReplay.Outcome.values()) {
                 replay.outcome = outcome;
                 replay.dir = outcome == SkillReplay.Outcome.PARRY ? -1 : 1;

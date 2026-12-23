@@ -2,6 +2,8 @@ package com.silverignis.render;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -28,8 +30,14 @@ public final class SkillShaders implements Disposable {
         VertexAttribute.TexCoords(0))
         .setVertices(new float[]{0,-1,0,0,0, 1,-1,0,1,0, 1,1,0,1,1, 0,1,0,0,1})
         .setIndices(new short[]{0,1,2,2,3,0});
-    private final Mesh cylinder = MeshPrimitives.cylinder(48);
-    public Mesh cylinder() { return cylinder; }
+    private final GlbAssets models = new GlbAssets();
+    private final ModelInstance beam =
+        models.place("skills/meshes/ice_beam.glb", new Matrix4());
+
+    /** Each authored part has one primitive and an identity node transform. */
+    public Mesh beamMesh(String name) {
+        return beam.getNode(name).parts.first().meshPart.mesh;
+    }
 
     private final Mesh barrier = GuardGeometry.create();
     private final ShaderProgram glass = meshProgram("skills/shaders/guard.vert", "guard");
@@ -45,7 +53,7 @@ public final class SkillShaders implements Disposable {
     public ShaderProgram iceBeam() { return iceBeam; }
 
     private static ShaderProgram beamProgram() {
-        return meshProgram("shaders/mesh/textured.vert", "ice_beam");
+        return meshProgram("skills/shaders/ice_beam.vert", "ice_beam");
     }
 
     private static ShaderProgram meshProgram(String vertex, String name) {
@@ -183,7 +191,7 @@ public final class SkillShaders implements Disposable {
         glass.dispose();
         parry.dispose();
         plane.dispose();
-        cylinder.dispose();
+        models.dispose();
         iceBeam.dispose();
         for (var mesh : meshes.values()) mesh.dispose();
         for (var program : materials.values()) program.dispose();

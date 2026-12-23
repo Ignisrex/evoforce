@@ -2,6 +2,7 @@ package com.silverignis.particles;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.math.MathUtils;
 import com.silverignis.assets.GameAssets;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.skills.elements.Element;
@@ -109,6 +110,56 @@ public final class Vfx {
                 .speed(range(.18f, .86f)).spread(66).drag(3).stretch(.42f)
                 .life(range(.10f, .28f)).size(range(.085f, .17f)).texture(assets.star(1))
                 .colorOverLife(Interpolation.linear, new Color(.85f, 1f, .91f, 1), new Color(.12f, .83f, .7f, 0)))
+            .build();
+    }
+
+    /** A staggered burst of glints. Each path terminates at the same cast anchor. */
+    public static EffectDef beamGather(GameAssets assets, float seconds, int facing) {
+        var effect = EffectDef.effect().fixedStep();
+        for (int i = 0; i < 10; i++) {
+            float a = i * 2.39996f;
+            float x = facing * (.48f + .57f * MathUtils.cos(a));
+            float y = MathUtils.sin(a) * .81f;
+            float z = .29f * MathUtils.sin(i * 3.7f);
+            float travel = seconds * (.74f + .11f * MathUtils.cos(a));
+            effect.emitter(e -> e.burst(3, seconds * .2f).offset(x, y, z)
+                .jitter(.022f, .022f, .022f).speed(0).drift(-x / travel, -y / travel, -z / travel)
+                .life(travel).texture(assets.star(4)).size(range(.115f, .225f))
+                .color(Color.WHITE).sizeOverLife(Interpolation.pow3In, 0));
+        }
+        return effect.build();
+    }
+
+    /** Surface slipstream. Forward momentum decays while the displaced air moves out. */
+    public static EffectDef beamShear(GameAssets assets, int facing, int side, int tiles) {
+        return EffectDef.effect().fixedStep()
+            .emitter(e -> e.continuous(11f * tiles)
+                .direction(facing, .22f * side, -.16f * side).spread(10)
+                .speed(range(3.8f, 6.6f)).drag(6f).accel(0, 11f * side, -7f * side)
+                .stretch(.93f).texture(assets.star(1)).size(range(.135f, .215f))
+                .life(range(.12f, .24f)).sizeOverLife(Interpolation.pow2In, .12f)
+                .colorOverLife(Interpolation.pow2In, new Color(1f,.97f,1f,.87f), new Color(.65f,.6f,.85f,0)))
+            .build();
+    }
+
+    /** Emit across the spent lane, then let each glint slow, sink and drift independently. */
+    public static EffectDef beamTrail(GameAssets assets, int facing, int tiles) {
+        return EffectDef.effect().fixedStep()
+            .emitter(e -> e.burst(tiles * 8).jitter(.048f, .08f, .09f)
+                .direction(facing, -.3f, 0).spread(76).speed(range(.24f, 1.35f))
+                .drag(3.3f).accel(0, -2.8f, 0).wander(2.4f)
+                .texture(assets.star(4)).life(range(.18f, .42f)).size(range(.09f, .19f))
+                .sizeOverLife(Interpolation.pow2In, .08f)
+                .colorOverLife(Interpolation.linear, Color.WHITE, new Color(.72f, .66f, .86f, 0)))
+            .build();
+    }
+
+    public static EffectDef iceBeamContact(GameAssets assets, int dir) {
+        return EffectDef.effect().fixedStep()
+            .emitter(e -> e.burst(10, .035f).jitter(.04f, .14f, .06f)
+                .direction(-dir, .2f, .25f).speed(range(2.6f, 6.3f)).spread(78).drag(3f).stretch(.9f)
+                .life(range(.13f, .3f)).size(range(.09f, .17f)).texture(assets.star(1))
+                .colorOverLife(Interpolation.linear, new Color(1f, .97f, 1f, 1), new Color(.57f, .52f, .76f, 0)))
             .build();
     }
 

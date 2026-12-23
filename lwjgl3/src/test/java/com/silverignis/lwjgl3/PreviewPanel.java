@@ -132,17 +132,25 @@ final class PreviewPanel implements Disposable {
                 app.rebuild();
             });
         }
-        if (replay.outcome == SkillReplay.Outcome.BLOCK || replay.outcome == SkillReplay.Outcome.BREAK) {
+        boolean blocking = replay.outcome == SkillReplay.Outcome.BLOCK || replay.outcome == SkillReplay.Outcome.BREAK;
+        if (blocking) {
             toggle("Break", 1122, 623, replay.outcome == SkillReplay.Outcome.BREAK, () -> {
                 replay.outcome = replay.outcome == SkillReplay.Outcome.BREAK
                     ? SkillReplay.Outcome.BLOCK : SkillReplay.Outcome.BREAK;
                 app.rebuild();
             });
-        } else if (!replay.beam() && replay.outcome == SkillReplay.Outcome.HIT) {
+        }
+        if (replay.beam()) {
+            if (!blocking) label(body, "Windup", 1122, 639, WHITE);
+            toggle("24 frames", 1261, 623, replay.extendedWindup, () -> {
+                replay.toggleWindup();
+                app.restart();
+            });
+        } else if (replay.outcome == SkillReplay.Outcome.HIT) {
             stepper("Hitstop", replay.hitstop, 621,
                 () -> { replay.hitstop = Math.max(0, replay.hitstop - 1); app.rebuild(); },
                 () -> { replay.hitstop = Math.min(60, replay.hitstop + 1); app.rebuild(); });
-        } else {
+        } else if (!blocking) {
             label(body, "Hitstop", 1122, 639, WHITE);
             label(mono, replay.stop() + " frames", 1300, 639, DIM);
         }
@@ -158,8 +166,8 @@ final class PreviewPanel implements Disposable {
         rect(1122, 401, 270, 1, HARD);
         label(small, "03   VISIBLE LAYERS", 1122, 376, DIM);
         var rc = app.renderContext;
-        toggle(replay.beam() ? "Core" : "Blade", 1122, 321, rc.drawRoots, () -> rc.drawRoots = !rc.drawRoots);
-        toggle(replay.beam() ? "Shell" : replay.skill.getId().equals("flame_claw") ? "Flames" : "Eddy", 1261, 321,
+        toggle(replay.beam() ? "Beam" : "Blade", 1122, 321, rc.drawRoots, () -> rc.drawRoots = !rc.drawRoots);
+        toggle(replay.beam() ? "Accents" : replay.skill.getId().equals("flame_claw") ? "Flames" : "Eddy", 1261, 321,
             rc.drawAttachments, () -> rc.drawAttachments = !rc.drawAttachments);
         toggle("Particles", 1122, 277, replay.showParticles, () -> replay.showParticles = !replay.showParticles);
         toggle("Actors", 1261, 277, replay.showActors, () -> replay.showActors = !replay.showActors);
@@ -250,7 +258,9 @@ final class PreviewPanel implements Disposable {
         line(base, point, LILAC);
         marker(base, 4, WHITE);
         marker(point, 4, LILAC);
-        project(CombatSpace.castOrigin(col, row, facing, world), point);
+        if (replay.beam()) CombatSpace.beamOrigin(col, row, facing, world);
+        else CombatSpace.castOrigin(col, row, facing, world);
+        project(world, point);
         marker(point, 5, AMBER);
     }
 

@@ -23,6 +23,16 @@ public final class CombatSpace {
         return tileCenter(col, row, out).add(0, BODY_HEIGHT * Battlefield.panelFloorWidth(), 0);
     }
 
+    public static float beamHeight() {
+        return .66f * Battlefield.panelFloorWidth();
+    }
+
+    /** Leave the caster silhouette clear even at the widest point of the charge. */
+    public static Vector3 beamOrigin(float col, float row, int facing, Vector3 out) {
+        if (facing != -1 && facing != 1) throw new IllegalArgumentException("Expected facing -1 or +1");
+        return tileCenter(col, row, out).add(.68f * facing * Battlefield.panelFloorWidth(), beamHeight(), 0);
+    }
+
     /** Facing is the horizontal cast direction, independent of the creature and its pose. */
     public static Vector3 castOrigin(float col, float row, int facing, Vector3 out) {
         if (facing != -1 && facing != 1) throw new IllegalArgumentException("Expected facing -1 or +1");

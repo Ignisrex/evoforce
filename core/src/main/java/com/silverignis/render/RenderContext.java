@@ -3,6 +3,7 @@ package com.silverignis.render;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.Matrix4;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.environment.GameEnvironment;
@@ -81,6 +82,12 @@ public final class RenderContext {
                 z * keep + eye.z * fraction).scale(keep, keep, 1);
         }
         return new RibbonPlacement(0, 0, span, 1);
+    }
+
+    /** Orient a world-space effect at its actual elevation without projecting it onto the floor. */
+    public void faceCamera(Matrix4 world, Vector3 center) {
+        var camera = env.camera();
+        world.setToLookAt(camera.direction, camera.up).tra().setTranslation(center);
     }
 
     /** Convert viewport offsets into a camera-facing plane through the floor anchor. */

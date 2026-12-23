@@ -34,6 +34,7 @@ public class BeamInstance extends SkillInstance {
         var beam = SkillTargeting.beam(originCol, originRow, dir);
         this.row = beam.row();
         this.ticks = (def.getFrames().active() + TICK_FRAMES - 1) / TICK_FRAMES;
+        visualState.startupFrames = def.getFrames().startup();
         visualState.activeFrames = def.getFrames().active();
         visualState.nearCol = beam.firstCol();
         visualState.farCol = beam.lastCol();

@@ -26,7 +26,8 @@ The existing grid remains authoritative. A column advances along +X, height rise
 | --- | ---: | ---: | --- |
 | tileCenter | 0 | 0 | Footprint and ground effects |
 | bodyCenter | 0 | 0.45 | Representative body point |
-| castOrigin | 0.40 | 0.55 | Common launch point for beams and projectiles |
+| castOrigin | 0.40 | 0.55 | Default launch guide |
+| beamOrigin | 0.68 | 0.66 | Beam charge, stream and trail origin |
 
 Both offsets use floor tile width. These are initial visual calibration values. Collision, targeting and current runtime origins remain unchanged.
 
@@ -172,3 +173,29 @@ Same two-cast setup and instrumentation as Phase 8, now with fixed enemy selecti
 | B | 5.31 ms | 6.73 ms | 120 | 30 | 1 | 48 | 5,036 |
 
 The p95 spread warrants more samples before attributing a timing change to the renderer. The 80 particles used 30 draws within one page. Increasing page capacity cannot reduce those draws. Keep transparent order intact. If particle cost becomes limiting, measure splits by texture, blend mode and intervening mesh before repacking compatible textures. No batching or resource ownership changes were required for this phase.
+
+## Ice Beam after stabilization
+
+The Phase 4 cylinders were a prototype. Edit art/blender/vfx/ice_beam.blend and run
+`blender -b --factory-startup -P tools/export_ice_beam.py` to export and reimport the GLB.
+The optional `-- --create` regenerates the Blender source and replaces manual edits.
+
+SkillShaders owns the GLB through GlbAssets, the focus plane and the reloadable shader. The five identity nodes each contain one UV-mapped mesh. Orb is a faceted sphere. Gather comes from seven editable Bezier splines in Gather guides. The exporter samples their control points into tapered strips. Keep each endpoint at the local origin. Lance and Fins span normalized lane X with radial dimensions in YZ. Fracture faces back toward the caster. The Ice Beam slot currently demonstrates an element-neutral effect. Preview Beam toggles the focus, lance and contact mesh. Accents controls the gathering ribbons and wrapped strips. Particles and bloom retain their own controls.
+
+### Beam study and reference review
+
+The preview can stretch the windup to 24 frames for comparison. Combat keeps its 13-frame startup. Both use the same normalized charge and release curves.
+
+The [Unity portfolio clip](https://youtu.be/4D-xS7QJhmY) supplies visual timing. In the 60 fps capture the dark launch starts around frame 219, the full stream settles around 231 and remains broad through 394, then contracts to a thread around 398 and leaves sparks around 400. The [Roblox Studio timelapse](https://youtu.be/gh29Z7Z51DY) demonstrates a separate construction method. Its author describes rotating multiple curved beams around a luminous part and varying their properties. The original Unity implementation is unknown.
+
+| Cue | Game implementation |
+| --- | --- |
+| Gathering and release | Fixed-step motes and seven curved strips converge at the cast origin. The ball compresses before a rotating four-point glint over the final startup ticks. Timing derives from the existing startup length. No lane coverage before ACTIVE. |
+| Launch | Local high-contrast flash, split jets and a short reversal in the shader. No screen-wide flashing or floor symbol. |
+| Sustained stream | Blender supplies the throat, shaft silhouette and curved fins. The vertex shader adds a small traveling ripple. The fragment shader uses tile distance for scroll and a radial coordinate for dark cuts. Two Fins instances use different rotations, lengths and scrolling speeds. |
+| Reach | The luminous center reaches the outer edge of the final tile in either direction. Only the peripheral strokes feather out early. |
+| Hits | HIT and BLOCK add a short fracture and particle spray at the existing contact. The source video has no visible target. In game, the central jet ends at the lane boundary. |
+| Edge flow | Two fixed-step emitters sample the shaft profile on opposite edges. Streaks start along the lane, then drag slows them while outward acceleration separates them from the core. Emission ends at collapse. |
+| Collapse | BeamMotion derives width and travel from active progress. The last tenth narrows to a bright thread. A burst distributed over the spent span drifts and falls in world space after the thread disappears. |
+
+Both review passes used the same game camera. The first flagged regularly spaced dark hoops, a flat cutoff and a dim release. The second prompted shallower strokes, a narrower throat for adjacent targets and a less regular aperture. Subsequent art review removed the aperture entirely. Real-time combat compresses the source timing into existing frames. Gather and recovery motes use the combat particle engine. Only the pinpoint, rotating star and local launch flash use the camera-facing effect plane. Element-specific styling is deferred.
