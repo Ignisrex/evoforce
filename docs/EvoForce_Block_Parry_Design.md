@@ -56,7 +56,12 @@ The controller stores nothing visual. `GuardFx` learns about hits from the two t
 keeps its own render-side timers. It reads guardRatio for barrier fractures at
 half meter and a warm pulse at a quarter. A change in guardBreaks triggers
 shards and a 120 ms battlefield shake. Voluntary release stays quiet.
-A parry adds a contact flash, ring and sparks that finish after release.
+GuardGeometry builds a shared 144-degree bowed panel with triangle-local coordinates and pivots.
+The guard vertex shader rotates and scatters the same triangles on exhaustion. GuardFx submits
+the depth-tested surface through WorldRenderer. A parry compresses the glass, sends a wave
+across it and adds a gold flash, ring and sparks that finish after release. All responses use
+the existing combat signals. Preview Block > Break pre-drains the isolated defender so the
+meter expires at the contact frame. In battle only holding guard drains the meter.
 
 ## Open after playtesting
 

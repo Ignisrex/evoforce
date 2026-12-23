@@ -26,7 +26,7 @@ import static com.silverignis.systems.FixedStepClock.DT;
 
 /** Strike and beam rehearsal. No combat ticks, damage rolls, input or encounter progression. */
 final class SkillReplay implements SceneRenderable {
-    enum Outcome { HIT, MISS, BLOCK, PARRY }
+    enum Outcome { HIT, MISS, BLOCK, PARRY, BREAK }
 
     private final Main game;
     final ParticleEngine particles = new ParticleEngine();
@@ -42,7 +42,7 @@ final class SkillReplay implements SceneRenderable {
     Skill skill;
     Outcome outcome = Outcome.HIT;
     int frame = -1, dir = 1, col = 4, row = 1, hitstop;
-    boolean showActors = true, showParticles = true;
+    boolean showActors = true, showParticles = true, showGuard = true;
 
     SkillReplay(Main game) {
         this.game = game;
@@ -120,8 +120,12 @@ final class SkillReplay implements SceneRenderable {
         source = dir > 0 ? player : enemy;
         target = dir > 0 ? enemy : player;
         guard = new GuardFx(target);
-        if (outcome == Outcome.BLOCK || outcome == Outcome.PARRY) {
-            target.getActionController().raiseGuard(outcome == Outcome.PARRY);
+        if (outcome == Outcome.BLOCK || outcome == Outcome.PARRY || outcome == Outcome.BREAK) {
+            var controller = target.getActionController();
+            controller.raiseGuard(outcome == Outcome.PARRY);
+            if (outcome == Outcome.BREAK) {
+                for (int i = contact(); i < ActionController.GUARD_HOLD_TICKS; i++) controller.advance();
+            }
         }
         state.casterPos.set(Battlefield.floorX(origin), 0, depth());
         send(VisualEvent.Lifecycle.CAST);
@@ -155,7 +159,7 @@ final class SkillReplay implements SceneRenderable {
     }
 
     private void contactTarget() {
-        if (outcome == Outcome.MISS) return;
+        if (outcome == Outcome.MISS || outcome == Outcome.BREAK) return;
         ContactResult result = switch (outcome) {
             case HIT -> {
                 target.getAnimController().enterHurt();
@@ -169,7 +173,7 @@ final class SkillReplay implements SceneRenderable {
                 guard.blocked();
                 yield ContactResult.BLOCK;
             }
-            case MISS -> throw new IllegalStateException();
+            case MISS, BREAK -> throw new IllegalStateException();
         };
         var point = new VisualEvent.Point(Battlefield.floorX(col), 0, depth());
         send(new VisualEvent.Contact(point, result, () -> point));
@@ -198,6 +202,10 @@ final class SkillReplay implements SceneRenderable {
         source.getAnimController().holdAction(frame < recovery() + skill.getFrames().recovery());
         source.getAnimController().update(DT, state.casterInHitstop);
         target.getAnimController().update(DT, state.casterInHitstop);
+        if (outcome == Outcome.BREAK && frame > 0 && frame <= contact()) {
+            target.getActionController().advance();
+        }
+        if (frame == recovery()) target.getActionController().dropGuard();
         guard.update(DT);
         particles.fixedUpdate(DT);
         particles.update(DT);
@@ -208,7 +216,7 @@ final class SkillReplay implements SceneRenderable {
         if (showActors) {
             playerView.submit(renderer, game.renderContext);
             enemyView.submit(renderer, game.renderContext);
-            renderer.submit(guard);
+            if (showGuard) guard.submit(renderer, game.renderContext);
         }
         scene.submit(renderer, game.renderContext);
         if (!visual.isDone()) visual.submit(renderer, game.renderContext, state, this);

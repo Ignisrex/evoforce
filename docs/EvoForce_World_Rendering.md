@@ -140,7 +140,7 @@ Flame Claw and Wind Strike share the world mesh renderer. Each cast builds one c
 ### Retained paths
 
 - BeamQuad still supplies sprite rendering, span and intensity for Thunder, Flame Torrent and Miasma Beam. Revisit each during its redesign.
-- SkillShaders retains sprite helpers for Dark Blast, Wind Slash, Shield, Frost Trap, guard and freeze. Menu and overworld particle draws still use SpriteBatch.
+- SkillShaders retains sprite helpers for Dark Blast, Wind Slash, Shield, Frost Trap and freeze. Menu and overworld particle draws still use SpriteBatch.
 - Terrain, foliage, shadows, water, mist and contours retain their specialized lighting and pass requirements.
 
 ### Verification and baseline correction

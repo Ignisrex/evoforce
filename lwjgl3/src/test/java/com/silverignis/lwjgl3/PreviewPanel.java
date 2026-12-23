@@ -119,18 +119,26 @@ final class PreviewPanel implements Disposable {
         rect(1100, Y, 316, H, PANEL);
         label(small, "01   CONTACT", 1122, 770, DIM);
         for (var outcome : SkillReplay.Outcome.values()) {
+            if (outcome == SkillReplay.Outcome.BREAK) continue;
             int i = outcome.ordinal();
             button(switch (outcome) {
                 case HIT -> "Hit";
                 case MISS -> "Miss";
-                case BLOCK -> "Block";
+                case BLOCK, BREAK -> "Block";
                 case PARRY -> "Parry";
-            }, 1122 + i % 2 * 139, 714 - i / 2 * 43, 131, outcome == replay.outcome, () -> {
+            }, 1122 + i % 2 * 139, 714 - i / 2 * 43, 131,
+                outcome == replay.outcome || (outcome == SkillReplay.Outcome.BLOCK && replay.outcome == SkillReplay.Outcome.BREAK), () -> {
                 replay.outcome = outcome;
                 app.rebuild();
             });
         }
-        if (!replay.beam() && replay.outcome == SkillReplay.Outcome.HIT) {
+        if (replay.outcome == SkillReplay.Outcome.BLOCK || replay.outcome == SkillReplay.Outcome.BREAK) {
+            toggle("Break", 1122, 623, replay.outcome == SkillReplay.Outcome.BREAK, () -> {
+                replay.outcome = replay.outcome == SkillReplay.Outcome.BREAK
+                    ? SkillReplay.Outcome.BLOCK : SkillReplay.Outcome.BREAK;
+                app.rebuild();
+            });
+        } else if (!replay.beam() && replay.outcome == SkillReplay.Outcome.HIT) {
             stepper("Hitstop", replay.hitstop, 621,
                 () -> { replay.hitstop = Math.max(0, replay.hitstop - 1); app.rebuild(); },
                 () -> { replay.hitstop = Math.min(60, replay.hitstop + 1); app.rebuild(); });

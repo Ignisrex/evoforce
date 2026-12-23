@@ -3,13 +3,11 @@
 #extension GL_OES_standard_derivatives : enable
 precision highp float;
 #endif
-varying vec2 v_texCoords;
-uniform sampler2D u_texture;
+varying vec2 v_uv;
 uniform float u_time;
-uniform vec3 u_tint;
 
 void main() {
-    vec2 p = (v_texCoords - 0.5) * 72.0;
+    vec2 p = (v_uv - 0.5) * 72.0;
     float aa = .65 * fwidth(p.x);
     float r = length(p);
     float fade = 1.0 - u_time;
@@ -26,6 +24,6 @@ void main() {
         sparks = max(sparks, 1.0 - smoothstep(-aa, aa, ray));
     }
     float alpha = max(core, max(ring, sparks * fade));
-    gl_FragColor = vec4(mix(u_tint, vec3(1.0), max(core, flash)) * alpha, alpha)
-                 * texture2D(u_texture, v_texCoords).a;
+    vec3 gold = mix(vec3(1.,.55,.09),vec3(1.,.94,.62),sparks);
+    gl_FragColor = vec4(mix(gold,vec3(1.),max(core,flash)),alpha);
 }

@@ -2,6 +2,7 @@ package com.silverignis.render;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
@@ -13,25 +14,43 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Owns skill programs, the shared beam cylinder and static ribbon meshes.
+/** Owns skill programs, the shared effect plane and static ribbon meshes.
  * The pixel texture is borrowed from GeneratedAssets. */
 public final class SkillShaders implements Disposable {
 
     private static final List<String> SHAPES = List.of("flame_claw", "wind_strike");
     private static final List<String> MATERIALS = List.of("flame_claw", "wind_strike");
-    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap", "guard", "parry", "freeze_shell" };
+    private static final String[] IDS = { "dark_blast", "wind_slash", "shield", "frost_trap", "freeze_shell" };
 
     private final Map<String, ShaderProgram> programs = new HashMap<>();
     private final Texture pixel;
+    private final Mesh plane = new Mesh(true, 4, 6, VertexAttribute.Position(),
+        VertexAttribute.TexCoords(0))
+        .setVertices(new float[]{0,-1,0,0,0, 1,-1,0,1,0, 1,1,0,1,1, 0,1,0,0,1})
+        .setIndices(new short[]{0,1,2,2,3,0});
     private final Mesh cylinder = MeshPrimitives.cylinder(48);
+    public Mesh cylinder() { return cylinder; }
+
+    private final Mesh barrier = GuardGeometry.create();
+    private final ShaderProgram glass = meshProgram("skills/shaders/guard.vert", "guard");
+    private final ShaderProgram parry = meshProgram("shaders/mesh/textured.vert", "parry");
     private ShaderProgram iceBeam = beamProgram();
 
-    public Mesh cylinder() { return cylinder; }
+    public Mesh barrier() { return barrier; }
+    public ShaderProgram glass() { return glass; }
+    public ShaderProgram parry() { return parry; }
+
+    /** Local X spans 0..1, Y spans -1..1, UV spans the full rectangle. */
+    public Mesh effectPlane() { return plane; }
     public ShaderProgram iceBeam() { return iceBeam; }
 
     private static ShaderProgram beamProgram() {
-        ShaderProgram shader = new ShaderProgram(Gdx.files.internal("shaders/mesh/textured.vert"),
-            Gdx.files.internal("skills/shaders/ice_beam.frag"));
+        return meshProgram("shaders/mesh/textured.vert", "ice_beam");
+    }
+
+    private static ShaderProgram meshProgram(String vertex, String name) {
+        ShaderProgram shader = new ShaderProgram(Gdx.files.internal(vertex),
+            Gdx.files.internal("skills/shaders/" + name + ".frag"));
         if (!shader.isCompiled()) {
             String log = shader.getLog();
             shader.dispose();
@@ -160,6 +179,10 @@ public final class SkillShaders implements Disposable {
 
     @Override
     public void dispose() {
+        barrier.dispose();
+        glass.dispose();
+        parry.dispose();
+        plane.dispose();
         cylinder.dispose();
         iceBeam.dispose();
         for (var mesh : meshes.values()) mesh.dispose();

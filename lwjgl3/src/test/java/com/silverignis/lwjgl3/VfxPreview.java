@@ -286,6 +286,16 @@ public final class VfxPreview extends Main {
         }
     }
 
+    private void checkGuard(boolean expected) {
+        int visible = battlefieldHash();
+        replay.showGuard = false;
+        int hidden = battlefieldHash();
+        replay.showGuard = true;
+        if ((visible != hidden) != expected) {
+            throw new AssertionError("Guard visibility " + replay.outcome + " at " + replay.frame);
+        }
+    }
+
     private void verify() {
         checkProjection();
         checkStrikePlanes();
@@ -305,7 +315,16 @@ public final class VfxPreview extends Main {
                 scrub(0);
                 scrub(replay.contact() + 2);
                 if (first != capture(null)) throw new AssertionError("Replay diverged for " + id + " " + outcome);
+                checkGuard(outcome == SkillReplay.Outcome.BLOCK || outcome == SkillReplay.Outcome.PARRY
+                    || outcome == SkillReplay.Outcome.BREAK);
+                if (outcome == SkillReplay.Outcome.BREAK) {
+                    scrub(replay.contact() + 10);
+                    checkGuard(true);
+                    scrub(replay.contact() + 20);
+                    checkGuard(false);
+                }
                 scrub(replay.last());
+                checkGuard(false);
                 if (replay.particles.liveCount() != 0) throw new AssertionError("Particles survived tail");
             }
         }
