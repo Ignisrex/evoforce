@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 /** Throwaway: compiles every ui shader against a real GL context and reports. */
 public final class ShaderCheck extends ApplicationAdapter {
     private static final String[][] PAIRS = {
+        {"shaders/mesh/textured.vert", "shaders/mesh/textured.frag"},
         {"ui/shaders/sprite_batch.vert", "ui/shaders/celestial_veil.frag"},
         {"ui/shaders/sprite_batch.vert", "ui/shaders/menu_backdrop.frag"},
         {"ui/shaders/rounded_rect.vert", "ui/shaders/aurora.frag"},

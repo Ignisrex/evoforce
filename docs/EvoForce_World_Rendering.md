@@ -45,6 +45,25 @@ Measured on commit `5002522` with `.\gradlew.bat lwjgl3:clawRenderCheck` on NVID
 
 The mesh run had two batch-to-mesh round trips per frame. This is a single local workload. Recheck on the same hardware and settings before drawing performance conclusions. The preview UI is outside the measurement.
 
+## Phase 2 as built
+
+The new renderer runs in the desktop verification scene. Phase 3 will choose its place in the live passes. Keep pass ownership of the camera, viewport, target, clears, ordering and resolve. Reuse one renderer on the render thread. Each call submits triangles immediately.
+
+```java
+try (var draws = renderer.begin(camera.combined, batch)) {
+    draws.draw(mesh, material, world);
+    draws.draw(mesh, otherMaterial, otherWorld);
+}
+```
+
+- **Geometry** uses libGDX Mesh with a caller-owned Matrix4 per instance. Static indexed meshes and dynamic buffers share the draw path. The range overload measures offsets and counts in indices when an index buffer exists, otherwise vertices. Upload dynamic changes through Mesh before drawing. No particle batching or GPU instancing is implied.
+- **Materials** borrow a compiled ShaderProgram and declare a MeshState. Active float or vector attributes match the supplied mesh by alias and component count. Every program needs vec3 a_position and mat4 u_projView and u_world. Material callbacks set their own uniforms and may bind a 2D texture on unit zero. Leave other GL state to the renderer. The supplied unlit textured shader multiplies the sampled RGBA by a tint. Premultiplied blending requires premultiplied shader output.
+- **State** supports opaque, straight alpha, premultiplied and additive draws. Depth testing uses LEQUAL. Depth writes require testing. Front and back culling use counterclockwise front faces. Use rotation when reversing the cylinder to preserve winding. Transparent geometry generally tests depth without writing it and requires caller-controlled ordering.
+- **Handoff** flushes a drawing SpriteBatch before saving GL state. No sprite or external GL draws may interleave until the group closes. Closing restores the saved program, texture unit and binding, buffer bindings, blend, depth and culling state, including on rejected input. A group does not own or dispose GPU resources. Dispose meshes, textures and shaders once in their resource owner. Group adjacent mesh submissions to amortize state queries. Profile handoff costs before adopting per-object groups.
+- **Cylinder** is an open tube along local +X from 0 to 1, with unit radius, outward normals, U along its axis and V around the circumference. Its duplicated seam vertices carry distinct V endpoints. Scale X by length, Y and Z by radius. A capped cylinder or a second shell can be added when a visual requires it.
+
+Run `.\gradlew.bat core:test lwjgl3:shaderCheck lwjgl3:meshRenderCheck`. The hidden test renders a depth-backed framebuffer with both orthographic and perspective cameras. It checks pixel values, resource release and state restoration. Inspect `lwjgl3/build/mesh-check/probes.png` for the orthographic test pattern.
+
 ## Consolidation checklist
 
 - Phase 3 must address the color-only MSAA resolve and depth clear in PlayState before sharing world depth. Keep overlays intentional.

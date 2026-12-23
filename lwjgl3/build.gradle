@@ -97,6 +97,17 @@ tasks.register('audioPreview', JavaExec) {
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
 }
 
+tasks.register('meshRenderCheck', JavaExec) {
+  group = 'verification'
+  description = 'Verify world meshes, materials, depth, blending and SpriteBatch handoff.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'com.silverignis.lwjgl3.MeshRenderCheck'
+  workingDir = rootProject.file('assets')
+  systemProperty 'mesh.output', layout.buildDirectory.dir('mesh-check').get().asFile.absolutePath
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+}
+
 tasks.register('clawRenderCheck', JavaExec) {
   group = 'verification'
   description = 'Compare Flame Claw and Wind Strike billboard paths in a hidden battle with bloom.'
