@@ -229,11 +229,11 @@ public class PlayState implements GameScreenState {
 
     @Override
     public void render(SpriteBatch batch) {
-        renderScene(batch, this::renderWorld);
+        renderScene(batch, this::submitWorld);
     }
 
     /** Share the arena, scene target and postprocessing with desktop visual tools. */
-    public void renderScene(SpriteBatch batch, Runnable drawWorld) {
+    public void renderScene(SpriteBatch batch, Runnable submitWorld) {
         var viewport = screen.game.viewport;
         int width = viewport.getScreenWidth();
         int height = viewport.getScreenHeight();
@@ -256,16 +256,18 @@ public class PlayState implements GameScreenState {
         environment.render(width, height);
         battlefieldDecor.render(environment.camera());
         panelSurfaces.render(environment.camera());
+        submitWorld.run();
+        worldRenderer.flushMeshes(environment.camera());
         screen.game.rendering.resolveScene(battleFrame.getFramebufferHandle());
-        // Clear depth so 2D sprites always draw on top regardless of 3D depth
-        Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
+        // Warnings and legacy sprites bypass depth on both single-sample and resolved targets.
+        Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
 
         // ── 2D battle pass ────────────────────────────────────────────────
         Gdx.gl.glViewport(0, 0, width, height);
         batch.setProjectionMatrix(screen.game.viewport.getCamera().combined);
         batch.begin();
         battlefieldDecor.renderWarnings(renderContext, screen.game.generated.pixel());
-        drawWorld.run();
+        worldRenderer.flush(renderContext);
         batch.end();
 
         battleFrame.end();
@@ -288,7 +290,7 @@ public class PlayState implements GameScreenState {
         viewport.apply();
     }
 
-    public void renderWorld() {
+    private void submitWorld() {
         worldRenderer.submit(playerShadow);
         if (player.isAlive()) worldRenderer.submit(player);
         for (int i = 0; i<enemies.size(); i++){
@@ -300,7 +302,6 @@ public class PlayState implements GameScreenState {
         for (GuardFx fx : guardFx) worldRenderer.submit(fx);
         encounter.combat().submitRenderables(worldRenderer);
         worldRenderer.submit(particles.emitters());
-        worldRenderer.flush(renderContext);
     }
 
     public void dispose() {

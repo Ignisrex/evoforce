@@ -27,9 +27,19 @@ public record MeshMaterial(ShaderProgram shader, MeshState state, Bindings bindi
 
     /** Texture and tint are borrowed. A mutable tint may be animated between draws. */
     public static MeshMaterial textured(ShaderProgram shader, MeshState state, Texture texture, Color tint) {
+        return textured(shader, state, texture, tint, 0f);
+    }
+
+    /** A positive threshold discards holes before they can write depth. */
+    public static MeshMaterial textured(ShaderProgram shader, MeshState state, Texture texture, Color tint,
+                                        float alphaCutoff) {
+        if (!(alphaCutoff >= 0f && alphaCutoff <= 1f)) throw new IllegalArgumentException("Invalid alpha cutoff");
+        boolean supportsCutoff = shader.hasUniform("u_alphaCutoff");
+        if (supportsCutoff || alphaCutoff > 0f) require(shader, "u_alphaCutoff", GL_FLOAT);
         require(shader, "u_texture", GL_SAMPLER_2D);
         require(shader, "u_tint", GL_FLOAT_VEC4);
         return new MeshMaterial(shader, state, program -> {
+            if (supportsCutoff) program.setUniformf("u_alphaCutoff", alphaCutoff);
             texture.bind(0);
             program.setUniformi("u_texture", 0);
             program.setUniformf("u_tint", tint);

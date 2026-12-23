@@ -64,9 +64,17 @@ try (var draws = renderer.begin(camera.combined, batch)) {
 
 Run `.\gradlew.bat core:test lwjgl3:shaderCheck lwjgl3:meshRenderCheck`. The hidden test renders a depth-backed framebuffer with both orthographic and perspective cameras. It checks pixel values, resource release and state restoration. Inspect `lwjgl3/build/mesh-check/probes.png` for the orthographic test pattern.
 
-## Consolidation checklist
+## Phase 3 as built
 
-- Phase 3 must address the color-only MSAA resolve and depth clear in PlayState before sharing world depth. Keep overlays intentional.
+PlayState owns the scene target and pass boundaries in battle and VFX Preview. The cave, arena decor and panel surfaces retain their specialized draws. Their depth attachment stays bound while WorldRenderer draws queued meshes with the same camera. Environment and combat producers can submit to the same queue. Submit before the mesh flush and keep borrowed resources and matrices stable until it finishes. Submission callbacks run outside SpriteBatch.
+
+1. Submit a reusable `WorldRenderer.WorldMesh` with a mesh, material and model matrix. Solid draws write depth. Cutouts share this pass using a positive alpha cutoff in `MeshMaterial.textured`. Discarded pixels leave the background depth intact.
+2. Blended draws test depth without writing. They sort far to near along the camera direction using the model origin, preserving submission order for ties. This handles separate objects. Intersecting transparent surfaces and long meshes with origins at one end may need explicit ordering in future.
+3. Resolve color only. Disable depth testing for warnings and existing ground, billboard and overlay sprites, then apply bloom to the combined frame. Characters and particles still draw over meshes until their respective migrations.
+
+Run `./gradlew lwjgl3:vfxPreview -PvfxCheck` to check arena occlusion, cutout depth, blend order, overlay state and queue clearing at two sizes across available MSAA modes. The probes read scene color before bloom. The preview also exercises final presentation and strike replay.
+
+## Consolidation checklist
 - Phases 5 and 6 should replace manual sprite and particle height scaling, velocity projection and redundant floor inversions where all callers have migrated. Retain UI and overworld mappings still in use.
 - Phase 8 should review RibbonMesh, RibbonMaterial, BillboardRibbon, RibbonPlacement, SkillShaders and the legacy SpriteBatch comparison path. Preserve curve sampling for attached layers and wakes. Retire BeamQuad only once its consumers have moved.
 - Review environment-specific draw code and ownership against the shared renderer. Preserve specialized lighting and shadow work where needed. Remove temporary pass adapters and obsolete switches after validating replacements.

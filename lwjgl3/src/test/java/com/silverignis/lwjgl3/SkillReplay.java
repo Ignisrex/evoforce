@@ -192,7 +192,7 @@ final class SkillReplay implements SceneRenderable {
         particles.update(DT);
     }
 
-    void drawWorld() {
+    void submitWorld() {
         var renderer = game.worldRenderer;
         if (showActors) {
             renderer.submit(playerShadow);
@@ -204,7 +204,6 @@ final class SkillReplay implements SceneRenderable {
         scene.submit(renderer);
         if (!visual.isDone()) renderer.submit(this);
         if (showParticles) renderer.submit(particles.emitters());
-        renderer.flush(game.renderContext);
     }
 
     @Override public float depth() { return Battlefield.floorZ(row); }
