@@ -76,6 +76,7 @@ public final class VfxPreview extends Main {
                     case Keys.F5 -> reload();
                     case Keys.NUM_1 -> select("wind_strike");
                     case Keys.NUM_2 -> select("flame_claw");
+                    case Keys.NUM_3 -> select("ice_beam");
                     case Keys.ESCAPE -> Gdx.app.exit();
                     default -> { return false; }
                 }
@@ -231,14 +232,43 @@ public final class VfxPreview extends Main {
         }
     }
 
+    private int battlefieldHash() {
+        draw();
+        // Exclude the inspector, whose toggle colors also change between samples.
+        Pixmap field = Pixmap.createFromFrameBuffer(viewport.getScreenX(), viewport.getScreenY(),
+            viewport.getScreenWidth(), viewport.getScreenHeight());
+        try {
+            return field.getPixels().hashCode();
+        } finally {
+            field.dispose();
+        }
+    }
+
+    private void checkBeamLayers() {
+        for (int frame : new int[]{replay.contact() - 1, replay.contact(), replay.recovery() - 1, replay.recovery()}) {
+            scrub(frame);
+            boolean active = frame >= replay.contact() && frame < replay.recovery();
+            int both = battlefieldHash();
+            renderContext.drawAttachments = false;
+            int core = battlefieldHash();
+            renderContext.drawRoots = false;
+            int neither = battlefieldHash();
+            renderContext.drawRoots = renderContext.drawAttachments = true;
+            if ((both != core) != active || (core != neither) != active) {
+                throw new AssertionError("Beam layer visibility on frame " + frame);
+            }
+        }
+    }
+
     private void verify() {
         checkProjection();
         WorldPassCheck.run(this, battle.playState);
-        for (String id : new String[]{"wind_strike", "flame_claw"}) {
+        for (String id : new String[]{"ice_beam", "wind_strike", "flame_claw"}) {
             select(id);
             reload();
             if (!notice.equals("Shader reloaded")) throw new AssertionError(notice);
             notice = "";
+            if (replay.beam()) checkBeamLayers();
             for (var outcome : SkillReplay.Outcome.values()) {
                 replay.outcome = outcome;
                 replay.dir = outcome == SkillReplay.Outcome.PARRY ? -1 : 1;

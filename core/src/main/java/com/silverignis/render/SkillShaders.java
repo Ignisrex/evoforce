@@ -1,6 +1,7 @@
 package com.silverignis.render;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
@@ -25,6 +26,22 @@ public final class SkillShaders implements Disposable {
 
     private final Map<String, ShaderProgram> programs = new HashMap<>();
     private final Texture pixel;
+    private final Mesh cylinder = MeshPrimitives.cylinder(48);
+    private ShaderProgram iceBeam = beamProgram();
+
+    public Mesh cylinder() { return cylinder; }
+    public ShaderProgram iceBeam() { return iceBeam; }
+
+    private static ShaderProgram beamProgram() {
+        ShaderProgram shader = new ShaderProgram(Gdx.files.internal("shaders/mesh/textured.vert"),
+            Gdx.files.internal("skills/shaders/ice_beam.frag"));
+        if (!shader.isCompiled()) {
+            String log = shader.getLog();
+            shader.dispose();
+            throw new IllegalStateException(log);
+        }
+        return shader;
+    }
     /** Shared CPU geometry and its selected material, borrowed by a cast. */
     public record Ribbon(RibbonGeometry geometry, String material) {}
 
@@ -92,6 +109,12 @@ public final class SkillShaders implements Disposable {
 
     /** Compile the replacement first so an edit error leaves the live material usable. */
     public void reloadEffect(String name) {
+        if (name.equals("ice_beam")) {
+            ShaderProgram next = beamProgram();
+            iceBeam.dispose();
+            iceBeam = next;
+            return;
+        }
         if (programs.containsKey(name)) {
             programs.put(name, batchShader("skills/shaders/" + name + ".frag")).dispose();
             return;
@@ -178,6 +201,8 @@ public final class SkillShaders implements Disposable {
 
     @Override
     public void dispose() {
+        cylinder.dispose();
+        iceBeam.dispose();
         for (var mesh : meshes.values()) mesh.dispose();
         for (var material : materials.values()) material.dispose();
         whiteOut.dispose();

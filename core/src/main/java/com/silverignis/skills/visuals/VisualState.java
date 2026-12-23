@@ -22,7 +22,7 @@ public final class VisualState {
     public int row;
 
     /** Columns raked by a strike this cast. */
-    public int nearCol, farCol;
+    public int nearCol, farCol, activeFrames;
     /** Columns raked by a strike this cast. */
     public final IntArray hitTiles = new IntArray();
 

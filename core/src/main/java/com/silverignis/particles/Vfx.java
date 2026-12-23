@@ -497,26 +497,6 @@ public final class Vfx {
             .build();
     }
 
-    /** Icy vapor rolling off a beam — soft translucent puffs that bloom and thin out, not glowing embers.
-     *  Each puff morphs through the smoke frames over its life; the order is authored right here. */
-    public static EffectDef beamIceMist(Color tint, int dir) {
-        Color near = new Color(0.85f, 0.92f, 1f, 0.4f);       // pale icy white, translucent
-        Color far  = new Color(tint.r, tint.g, tint.b, 0f);   // thin out toward the element tint, fully faded
-        return EffectDef.effect()
-            .emitter(e -> e
-                .continuous(45f)
-                .speed(range(0.15f, 0.6f)).life(range(1.0f, 2.0f)).size(range(0.5f, 1.1f)).spread(180f)
-                .drift(-dir * 0.4f, 0.15f, 0f)                // roll back toward the caster + slow rise
-                .spin(range(-25f, 25f)).fadeIn(0.3f)          // rolling vapor, not popping puffs
-                .alphaBlend()                                 // soft translucent vapor, not additive glow
-                .sizeOverLife(Interpolation.pow2Out, 2.0f)    // bloom outward as it dissipates
-                .texturesOverLife(
-                    assets.smoke(1), assets.smoke(2), assets.smoke(3), assets.smoke(4), assets.smoke(5),
-                    assets.smoke(6), assets.smoke(7), assets.smoke(8), assets.smoke(9), assets.smoke(10))
-                .colorOverLife(Interpolation.linear, near, far))
-            .build();
-    }
-
     /** Gentle green restoration — glow bloom + ground ring, then hearts and motes rising off the body. */
     public static EffectDef heal() {
 Color green = new Color(0.5f, 1f, 0.6f, 1f);

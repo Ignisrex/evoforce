@@ -74,6 +74,15 @@ PlayState owns the scene target and pass boundaries in battle and VFX Preview. T
 
 Run `./gradlew lwjgl3:vfxPreview -PvfxCheck` to check arena occlusion, cutout depth, blend order, overlay state and queue clearing at two sizes across available MSAA modes. The probes read scene color before bloom. The preview also exercises final presentation and strike replay.
 
+## Phase 4 as built
+
+Ice Beam is the first world mesh skill. Battle and replay call `SkillVisual.submit`. The default queues the existing sprite adapter. Ice Beam submits two reusable WorldMesh instances sharing the session cylinder and a shader owned by SkillShaders. Per-cast matrices and material bindings stay independent.
+
+- BeamMotion samples active progress using the frame count and interpolates between ticks. It uses the cast tile and facing from the beam span. No hand socket or target tracking is involved. Empty spans draw nothing.
+- The outer radius reaches 0.29 tile widths in the first 10% of active. The core radius is 68% of the shell radius. The shell completes 1.35 turns, reaching full speed at 25% and braking at 90%. Both layers collapse to a faint line on the last active frame.
+- The shader generates a periodic mask in cylindrical UV space with axial distance measured in tiles. Both surfaces blend with back-face culling and depth testing. Their shared origin preserves core-before-shell order. Neither writes depth.
+- In VFX Preview press 3, toggle Core and Shell independently, and use F5 to reload the fragment shader. Placement moves the caster one tile behind the target. Contact rehearses the initial response only. Damage pulses, gathering, frost and impact particles are outside this prototype.
+
 ## Consolidation checklist
 - Phases 5 and 6 should replace manual sprite and particle height scaling, velocity projection and redundant floor inversions where all callers have migrated. Retain UI and overworld mappings still in use.
 - Phase 8 should review RibbonMesh, RibbonMaterial, BillboardRibbon, RibbonPlacement, SkillShaders and the legacy SpriteBatch comparison path. Preserve curve sampling for attached layers and wakes. Retire BeamQuad only once its consumers have moved.

@@ -300,7 +300,7 @@ public class PlayState implements GameScreenState {
             worldRenderer.submit(e);
         }
         for (GuardFx fx : guardFx) worldRenderer.submit(fx);
-        encounter.combat().submitRenderables(worldRenderer);
+        encounter.combat().submitRenderables(worldRenderer, renderContext);
         worldRenderer.submit(particles.emitters());
     }
 

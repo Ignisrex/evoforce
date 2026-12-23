@@ -89,14 +89,14 @@ final class PreviewPanel implements Disposable {
     private void skill(String id, int x, String key) {
         var skill = app.session.skills.get(id);
         boolean active = replay.skill == skill;
-        Rectangle area = new Rectangle(x, 824, 224, 54);
+        Rectangle area = new Rectangle(x, 824, 198, 54);
         buttons.add(new Button(area, () -> app.select(id)));
-        rect(x, 824, 224, 54, active ? DARK : area.contains(app.pointer) ? HARD : PANEL);
-        if (active) rect(x, 824, 224, 3, MINT);
+        rect(x, 824, 198, 54, active ? DARK : area.contains(app.pointer) ? HARD : PANEL);
+        if (active) rect(x, 824, 198, 3, MINT);
         batch.setColor(Color.WHITE);
         batch.draw(skill.getIcon(), x + 10, 832, 38, 38);
         label(body, skill.getDisplayName(), x + 59, 852, active ? MINT : WHITE);
-        label(small, key, x + 200, 852, DIM);
+        label(small, key, x + 176, 852, DIM);
     }
 
     private void stepper(String name, int value, int y, Runnable less, Runnable more) {
@@ -130,7 +130,7 @@ final class PreviewPanel implements Disposable {
                 app.rebuild();
             });
         }
-        if (replay.outcome == SkillReplay.Outcome.HIT) {
+        if (!replay.beam() && replay.outcome == SkillReplay.Outcome.HIT) {
             stepper("Hitstop", replay.hitstop, 621,
                 () -> { replay.hitstop = Math.max(0, replay.hitstop - 1); app.rebuild(); },
                 () -> { replay.hitstop = Math.min(60, replay.hitstop + 1); app.rebuild(); });
@@ -150,8 +150,8 @@ final class PreviewPanel implements Disposable {
         rect(1122, 401, 270, 1, HARD);
         label(small, "03   VISIBLE LAYERS", 1122, 376, DIM);
         var rc = app.renderContext;
-        toggle("Blade", 1122, 321, rc.drawRoots, () -> rc.drawRoots = !rc.drawRoots);
-        toggle(replay.skill.getId().equals("flame_claw") ? "Flames" : "Eddy", 1261, 321,
+        toggle(replay.beam() ? "Core" : "Blade", 1122, 321, rc.drawRoots, () -> rc.drawRoots = !rc.drawRoots);
+        toggle(replay.beam() ? "Shell" : replay.skill.getId().equals("flame_claw") ? "Flames" : "Eddy", 1261, 321,
             rc.drawAttachments, () -> rc.drawAttachments = !rc.drawAttachments);
         toggle("Particles", 1122, 277, replay.showParticles, () -> replay.showParticles = !replay.showParticles);
         toggle("Actors", 1261, 277, replay.showActors, () -> replay.showActors = !replay.showActors);
@@ -281,9 +281,10 @@ final class PreviewPanel implements Disposable {
         rect(X + W, Y, WIDTH - X - W, H, BG);
         rect(24, 835, 5, 34, MINT);
         label(title, "VFX Preview", 45, 854, WHITE);
-        label(small, "EVOFORCE   /   SKILLS", 237, 852, DIM);
-        skill("wind_strike", 468, "1");
-        skill("flame_claw", 702, "2");
+        label(small, "EVOFORCE", 237, 852, DIM);
+        skill("wind_strike", 347, "1");
+        skill("flame_claw", 552, "2");
+        skill("ice_beam", 757, "3");
         button("Anchors   A", 966, 834, 216, app.showAnchors, () -> app.showAnchors = !app.showAnchors);
         if (app.showAnchors) drawAnchors();
         button("Reload shader   F5", 1200, 834, 216, false, app::reload);

@@ -7,6 +7,7 @@ import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
+import com.silverignis.render.WorldRenderer;
 import com.silverignis.render.SceneRenderable;
 import com.silverignis.skills.effects.Effect;
 import com.silverignis.skills.visuals.Phase;
@@ -244,6 +245,10 @@ public abstract class SkillInstance implements SceneRenderable {
     public abstract void update(float delta, SkillContext ctx);
 
     public float depth() { return worldZ; }
+
+    public void submit(WorldRenderer renderer, RenderContext rc) {
+        if (castFired) visual.submit(renderer, rc, visualState, this);
+    }
 
     public RenderLayer layer() { return visual.layer(); }
 

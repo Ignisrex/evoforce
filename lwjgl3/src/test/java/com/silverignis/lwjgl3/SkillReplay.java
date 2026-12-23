@@ -23,7 +23,7 @@ import com.silverignis.visuals.VisualScene;
 
 import static com.silverignis.systems.FixedStepClock.DT;
 
-/** Post-dash strike rehearsal. No combat ticks, damage rolls, input or encounter progression. */
+/** Strike and beam rehearsal. No combat ticks, damage rolls, input or encounter progression. */
 final class SkillReplay implements SceneRenderable {
     enum Outcome { HIT, MISS, BLOCK, PARRY }
 
@@ -54,7 +54,10 @@ final class SkillReplay implements SceneRenderable {
     int targetRow() { return outcome == Outcome.MISS ? (row + 1) % Battlefield.ROWS : row; }
 
     int contact() { return skill.getFrames().startup(); }
+    boolean beam() { return skill.getShape() == Skill.Shape.BEAM; }
+
     int stop() {
+        if (beam()) return 0;
         return switch (outcome) {
             case HIT -> hitstop;
             case PARRY -> ActionController.PARRY_STOP;
@@ -95,8 +98,15 @@ final class SkillReplay implements SceneRenderable {
         state.row = row;
         state.element = skill.getElement();
         int origin = originCol();
-        var strike = SkillTargeting.strike(skill.getShapeConfig(), origin, row, dir, false, x -> x == col);
-        for (int i = 0; i < strike.hitTiles(); i++) state.hitTiles.add(strike.hitCol(i));
+        if (beam()) {
+            var span = SkillTargeting.beam(origin, row, dir);
+            state.nearCol = span.firstCol();
+            state.farCol = span.lastCol();
+            state.activeFrames = skill.getFrames().active();
+        } else {
+            var strike = SkillTargeting.strike(skill.getShapeConfig(), origin, row, dir, false, x -> x == col);
+            for (int i = 0; i < strike.hitTiles(); i++) state.hitTiles.add(strike.hitCol(i));
+        }
 
         int targetRow = targetRow();
         var stats = game.session.playerProfile.getStats();
@@ -202,7 +212,7 @@ final class SkillReplay implements SceneRenderable {
             renderer.submit(guard);
         }
         scene.submit(renderer);
-        if (!visual.isDone()) renderer.submit(this);
+        if (!visual.isDone()) visual.submit(renderer, game.renderContext, state, this);
         if (showParticles) renderer.submit(particles.emitters());
     }
 

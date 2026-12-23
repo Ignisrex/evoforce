@@ -8,6 +8,7 @@ import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.Channel;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.render.WorldRenderer;
+import com.silverignis.render.RenderContext;
 import com.silverignis.skills.*;
 import com.silverignis.skills.elements.Element;
 import com.silverignis.skills.keywords.Keywords;
@@ -212,11 +213,11 @@ public class CombatSystem {
         b.fireClash(x, IMPACT_HEIGHT, z, particleEngine);
     }
 
-    public void submitRenderables(WorldRenderer renderer) {
+    public void submitRenderables(WorldRenderer renderer, RenderContext rc) {
         visuals.submit(renderer);
         for (SkillInstance s : active) {
             if(s.isFinished()) continue;
-            renderer.submit(s);
+            s.submit(renderer, rc);
         }
     }
 
