@@ -13,14 +13,17 @@ import com.silverignis.Main;
 import com.silverignis.entities.Battlefield;
 import com.silverignis.particles.Channel;
 import com.silverignis.render.RenderContext;
-import com.silverignis.render.RenderLayer;
-import com.silverignis.render.SceneRenderable;
-import com.silverignis.render.RibbonPlacement;
+import com.silverignis.render.MeshMaterial;
+import com.silverignis.render.MeshPrimitives;
+import com.silverignis.render.MeshState;
+import com.badlogic.gdx.math.Matrix4;
 import com.silverignis.skills.SkillInstance;
 import com.silverignis.skills.SkillContext;
-import com.silverignis.render.SkillShaders;
 import com.silverignis.screens.GameScreen;
 import com.silverignis.skills.visuals.Phase;
+import com.silverignis.skills.visuals.AbstractSkillVisual;
+import com.silverignis.skills.visuals.VisualClock;
+import com.silverignis.skills.visuals.draw.RibbonStroke;
 import com.silverignis.visuals.VisualScene;
 import com.silverignis.render.WorldRenderer;
 import com.silverignis.skills.visuals.VisualEvent;
@@ -35,10 +38,8 @@ public final class ClawRenderCheck extends Main {
     private static final float DT = 1f / 60;
     private static final int SAMPLES = 100;
     private GameScreen battle;
-    private RenderContext selected;
-    private RenderContext reference;
     private boolean ran;
-    private SceneRenderable probe;
+    private AbstractSkillVisual probe;
 
     private ClawRenderCheck() {
         super(new DesktopRenderTools());
@@ -55,7 +56,6 @@ public final class ClawRenderCheck extends Main {
 
     private final class Cast extends SkillInstance {
         private final VisualScene scene = new VisualScene();
-        private final WorldRenderer tails = new WorldRenderer();
         private final VisualState state = visualState;
         private final boolean hit;
 
@@ -97,98 +97,133 @@ public final class ClawRenderCheck extends Main {
             visual.transferTo(scene);
         }
 
-        public float depth() { return Battlefield.floorZ(state.row); }
-        public RenderLayer layer() { return RenderLayer.BILLBOARD; }
-        public void render(RenderContext rc) {
-            var shader = batch.getShader();
-            int color = Float.floatToRawIntBits(batch.getPackedColor());
-            int src = batch.getBlendSrcFunc(), dst = batch.getBlendDstFunc();
-            visual.render(selected, state);
-            scene.submit(tails);
-            tails.flush(selected);
-            if (!batch.isDrawing() || batch.getShader() != shader || batch.getBlendSrcFunc() != src
-                || batch.getBlendDstFunc() != dst || Float.floatToRawIntBits(batch.getPackedColor()) != color) {
-                throw new AssertionError("Strike changed the following sprite's batch state");
-            }
+        // The script drives events directly so it never sets SkillInstance's first-tick flag.
+        @Override public void submit(WorldRenderer renderer, RenderContext rc) {
+            scene.submit(renderer, rc);
+            if (!visual.isDone()) visual.submit(renderer, rc, state, this);
+            if (probe != null && hit) probe.submit(renderer, rc, state, this);
         }
+
+        void interrupt() {
+            visual.onEvent(VisualEvent.Lifecycle.INTERRUPTED, state, particles);
+            visual.onEvent(VisualEvent.Lifecycle.END, state, particles);
+            visual.transferTo(scene);
+        }
+
+        public float depth() { return Battlefield.floorZ(state.row); }
     }
 
-    private void draw(RenderContext context) {
-        selected = context;
+    private void draw() {
         rendering.beginFrame();
-        if (probe != null) worldRenderer.submit(probe);
         battle.playState.render(batch);
         rendering.endFrame();
         if (Gdx.gl.glGetError() != GL20.GL_NO_ERROR) throw new AssertionError("GL error");
     }
 
-    private Pixmap capture(RenderContext context, String name) {
-        draw(context);
+    private int capture(String name) {
+        draw();
         Pixmap image = Pixmap.createFromFrameBuffer(0, 0, viewport.getScreenWidth(), viewport.getScreenHeight());
-        PixmapIO.writePNG(Gdx.files.absolute(System.getProperty("claw.output")).child(name + ".png"), image, 3, true);
-        return image;
-    }
-
-    private void compare(RenderContext candidate, String name) {
-        Pixmap a = capture(reference, name + "-batch");
-        Pixmap b = capture(candidate, name + "-mesh");
-        int changed = 0, peak = 0;
-        var left = a.getPixels();
-        var right = b.getPixels();
-        for (int i = 0; i < left.limit(); i++) {
-            int diff = Math.abs((left.get(i) & 255) - (right.get(i) & 255));
-            if (diff > 2) changed++;
-            peak = Math.max(peak, diff);
+        try {
+            if (name != null) PixmapIO.writePNG(Gdx.files.absolute(System.getProperty("claw.output"))
+                .child(name + "-mesh.png"), image, 3, true);
+            return image.getPixels().hashCode();
+        } finally {
+            image.dispose();
         }
-        int channels = left.limit();
-        a.dispose();
-        b.dispose();
-        System.out.printf("%s: peak=%d, channels above 2=%d%n", name, peak, changed);
-        if (peak > 16 || changed > channels / 10000) throw new AssertionError("Render mismatch: " + name);
     }
 
-    private void profile(RenderContext candidate, Cast[] casts) {
+    private void compare(String name, boolean checkLayers) {
+        int both = capture(name);
+        if (both != capture(null)) throw new AssertionError("Unstable snapshot " + name);
+        if (!checkLayers) return;
+        renderContext.drawAttachments = false;
+        int blade = capture(null);
+        renderContext.drawRoots = false;
+        int neither = capture(null);
+        renderContext.drawAttachments = renderContext.drawRoots = true;
+        if (blade == neither || (probe == null && blade == both)) throw new AssertionError("Missing layer " + name);
+    }
+
+    private void checkOcclusion() {
+        var cover = MeshPrimitives.quads(1);
+        try {
+            float gray = com.badlogic.gdx.graphics.Color.GRAY.toFloatBits();
+            cover.setVertices(new float[]{
+                -2, -2, 0, gray, 0, 0,  2, -2, 0, gray, 1, 0,
+                 2,  2, 0, gray, 1, 1, -2,  2, 0, gray, 0, 1
+            });
+            var camera = environment.camera();
+            var transform = new Matrix4().setToLookAt(camera.direction, camera.up).tra()
+                .setTranslation(camera.position).translate(0, 0, -1);
+            var material = new MeshMaterial(renderContext.sprites.shader(), MeshState.SOLID, program -> {
+                generated.pixel().bind(0);
+                program.setUniformi("u_texture", 0);
+            });
+            var blocker = new WorldRenderer.WorldMesh(cover, material, transform);
+            worldRenderer.submit(blocker);
+            int covered = capture(null);
+            renderContext.drawRoots = renderContext.drawAttachments = false;
+            worldRenderer.submit(blocker);
+            if (covered != capture(null)) throw new AssertionError("Strike leaked through foreground geometry");
+        } finally {
+            renderContext.drawRoots = renderContext.drawAttachments = true;
+            cover.dispose();
+        }
+    }
+
+    private void checkRelease(String skill) {
+        var cast = new Cast(skill, 1, 1, 3, 1, true);
+        for (int t = -8; t < -3; t++) cast.step(t);
+        cast.interrupt();
+        int stopped = capture(null);
+        renderContext.drawRoots = renderContext.drawAttachments = false;
+        if (capture(null) != stopped) throw new AssertionError("Interrupted windup still visible");
+        renderContext.drawRoots = renderContext.drawAttachments = true;
+
+        var active = new Cast(skill, 1, 1, 3, 1, true);
+        for (int t = -8; t <= 0; t++) active.step(t);
+        checkOcclusion();
+        int held = capture(null);
+        active.interrupt();
+        if (capture(null) != held) throw new AssertionError("Release changed strike placement");
+        compare(skill + "-tail", true);
+        for (int t = 1; t <= 60; t++) active.step(t);
+        int ended = capture(null);
+        renderContext.drawRoots = renderContext.drawAttachments = false;
+        if (capture(null) != ended) throw new AssertionError("Strike tail did not expire");
+        renderContext.drawRoots = renderContext.drawAttachments = true;
+    }
+
+    private void profile() {
         var profiler = new GLProfiler(Gdx.graphics);
         profiler.enable();
         var memory = ManagementFactory.getPlatformMXBean(com.sun.management.ThreadMXBean.class);
-        long[][] times = new long[2][SAMPLES];
-        long[] bytes = new long[2];
-        int[] calls = new int[2], flushes = new int[2], switches = new int[2];
-        // Alternate order to limit warmup and scheduling bias. glFinish includes GPU completion.
+        long[] times = new long[SAMPLES];
+        long bytes = 0;
+        int calls = 0, flushes = 0, switches = 0;
         for (int i = -30; i < SAMPLES; i++) {
-            for (int j = 0; j < 2; j++) {
-                int k = (i + j) & 1;
-                profiler.reset();
-                int before = batch.totalRenderCalls;
-                long alloc = memory.getCurrentThreadAllocatedBytes();
-                long start = System.nanoTime();
-                draw(k == 0 ? reference : candidate);
-                Gdx.gl.glFinish();
-                if (i < 0) continue;
-                times[k][i] = System.nanoTime() - start;
-                bytes[k] += memory.getCurrentThreadAllocatedBytes() - alloc;
-                calls[k] += profiler.getDrawCalls();
-                switches[k] += profiler.getShaderSwitches();
-                flushes[k] += batch.totalRenderCalls - before;
-            }
+            profiler.reset();
+            int before = batch.totalRenderCalls;
+            long alloc = memory.getCurrentThreadAllocatedBytes();
+            long start = System.nanoTime();
+            draw();
+            Gdx.gl.glFinish();
+            if (i < 0) continue;
+            times[i] = System.nanoTime() - start;
+            bytes += memory.getCurrentThreadAllocatedBytes() - alloc;
+            calls += profiler.getDrawCalls();
+            switches += profiler.getShaderSwitches();
+            flushes += batch.totalRenderCalls - before;
         }
         profiler.disable();
-        System.out.printf("Two-way batch/mesh handoffs per frame: %d%n", casts.length);
-        for (int k = 0; k < 2; k++) {
-            Arrays.sort(times[k]);
-            System.out.printf("%s p50=%.3fms p95=%.3fms draws=%d spriteFlushes=%d shaderBinds=%d bytes/frame=%d%n",
-                k == 0 ? "batch" : "mesh", times[k][49]/1e6, times[k][94]/1e6, calls[k]/SAMPLES,
-                flushes[k]/SAMPLES, switches[k]/SAMPLES, bytes[k]/SAMPLES);
-        }
+        Arrays.sort(times);
+        System.out.printf("mesh p50=%.3fms p95=%.3fms draws=%d spriteFlushes=%d shaderBinds=%d bytes/frame=%d%n",
+            times[49]/1e6, times[94]/1e6, calls/SAMPLES, flushes/SAMPLES, switches/SAMPLES, bytes/SAMPLES);
     }
 
     @Override public void render() {
         if (ran) return;
         ran = true;
-        if (Boolean.getBoolean("evoforce.legacyClaw")) throw new IllegalStateException("Mesh path disabled");
-        var shaders = new SkillShaders(generated.pixel(), SkillShaders.RibbonBackend.SPRITE_BATCH);
-        reference = new RenderContext(batch, font, environment, shaders);
-        var candidate = renderContext;
         for (int pass = 0; pass < 3; pass++) {
             MathUtils.random.setSeed(42);
             battle = new GameScreen(this);
@@ -216,30 +251,29 @@ public final class ClawRenderCheck extends Main {
                 particles.fixedUpdate(DT);
                 particles.update(DT);
                 if (t == -4 || t == 0 || t == 10 || t == 16 || t == 26 || t == 33 || t == 36 || (pass == 2 && (t == 4 || t == 21))) {
-                    compare(candidate, prefix + "-tick" + t);
-                    if (t == 10) compare(candidate, prefix + "-paused");
+                    compare(prefix + "-tick" + t, t == 0);
+                    if (t == 10) compare(prefix + "-paused", false);
                 }
-                if (pass == 0 && t == 0) profile(candidate, casts);
+                if (pass == 0 && t == 0) profile();
             }
             if (pass == 2) {
                 // Exercise a material swap without changing the game catalog.
                 var swapped = skillShaders.ribbon("flame_claw", "wind_strike");
-                probe = new SceneRenderable() {
-                    public float depth() { return 0; }
-                    public RenderLayer layer() { return RenderLayer.BILLBOARD; }
-                    public void render(RenderContext rc) {
-                        var center = rc.project(0, 0);
-                        float scale = rc.depthScale(0);
-                        var pose = new RibbonPlacement(center.x - scale, center.y, 2 * scale, scale);
-                        selected.skillShaders.drawRibbon(batch, swapped, pose, .4f);
-                    }
-                };
-                compare(candidate, "swap");
+                probe = new AbstractSkillVisual() {{
+                    var clock = clock(VisualClock.Policy.MANUAL, 60);
+                    clock.seekFrame(4);
+                    var group = compose(0);
+                    float span = renderContext.depthScale(0) / (renderContext.project(1, 0).x - renderContext.project(0, 0).x);
+                    group.add(new RibbonStroke(renderContext::placeRibbon, swapped, clock, 4, 10, -span, span, 0), 0);
+                    group.start();
+                }};
+                compare("swap", true);
+                probe.cancel();
                 probe = null;
             }
+            if (pass != 1) checkRelease(pass == 0 ? "flame_claw" : "wind_strike");
             battle.dispose();
         }
-        shaders.dispose();
         Gdx.app.exit();
     }
 }

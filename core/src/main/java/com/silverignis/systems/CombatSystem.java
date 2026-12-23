@@ -214,7 +214,7 @@ public class CombatSystem {
     }
 
     public void submitRenderables(WorldRenderer renderer, RenderContext rc) {
-        visuals.submit(renderer);
+        visuals.submit(renderer, rc);
         for (SkillInstance s : active) {
             if(s.isFinished()) continue;
             s.submit(renderer, rc);

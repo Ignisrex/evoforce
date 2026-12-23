@@ -525,12 +525,6 @@ public class GameEnvironment implements Disposable {
 
     public float depthScale(float worldZ) { return sceneCamera.depthScale(worldZ); }
 
-    public float unprojectX(float viewportX, float worldZ) { return sceneCamera.unprojectX(viewportX, worldZ); }
-
-    public float unprojectHeight(float viewportY, float worldX, float worldZ) {
-        return sceneCamera.unprojectHeight(viewportY, worldX, worldZ);
-    }
-
     @Override
     public void dispose() {
         if (arena != null) arena.dispose();

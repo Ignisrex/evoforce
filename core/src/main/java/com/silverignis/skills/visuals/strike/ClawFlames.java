@@ -1,24 +1,24 @@
 package com.silverignis.skills.visuals.strike;
 
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.silverignis.render.RibbonGeometry.Segment;
-import com.silverignis.render.RibbonPlacement;
-
-import java.util.List;
+import com.silverignis.render.WorldRenderer;
+import com.silverignis.render.WorldSprites;
+import com.silverignis.skills.visuals.draw.RibbonStroke;
 
 /** Optional fire behind the cutting edges. Roots follow the mesh, tips bend in the apparent wind. */
 final class ClawFlames {
     private ClawFlames() {}
 
-    static void draw(SpriteBatch batch, List<Segment> path, TextureRegion[][] clips,
-                     RibbonPlacement placement, float sweep, float elapsed) {
-        float saved = batch.getPackedColor();
+    static void draw(WorldRenderer renderer, WorldSprites sprites, RibbonStroke stroke, TextureRegion[][] clips,
+                     float sweep, float elapsed) {
+        var placement = stroke.placement();
         float dir = Math.signum(placement.span());
         Vector2 tangent = new Vector2();
-        for (Segment point : path) {
+        for (Segment point : stroke.geometry().segments()) {
             // Stagger the roots across blades so they don't form rows.
             float position = point.u() * 16f + point.lane() * .4f;
             int sample = MathUtils.ceil(position);
@@ -46,10 +46,10 @@ final class ClawFlames {
             // The atlas frames lift off as they burn out. Keep the base
             // embedded in the blade until the last wisp breaks free.
             float root = height * (.33f - .13f * MathUtils.sin(MathUtils.PI * phase));
-            batch.setColor(1f, .87f, .63f, .94f * envelope);
-            batch.draw(frame, placement.placeX(point.x()) - width * .5f, placement.placeY(point.y()) - root,
-                width * .5f, root, width, height, dir, 1f, angle);
+            float color = Color.toFloatBits(1f, .87f, .63f, .94f * envelope);
+            sprites.add(renderer, stroke.plane(), frame, placement.placeX(point.x()) - width * .5f, placement.placeY(point.y()) - root,
+                width * .5f, root, width, height, dir, 1f, angle, color);
         }
-        batch.setPackedColor(saved);
+        sprites.finishLayer(renderer, stroke.plane());
     }
 }

@@ -210,7 +210,7 @@ final class SkillReplay implements SceneRenderable {
             enemyView.submit(renderer, game.renderContext);
             renderer.submit(guard);
         }
-        scene.submit(renderer);
+        scene.submit(renderer, game.renderContext);
         if (!visual.isDone()) visual.submit(renderer, game.renderContext, state, this);
     }
 

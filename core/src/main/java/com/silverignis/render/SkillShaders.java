@@ -13,11 +13,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Owns skill programs, the shared beam cylinder and optional static ribbon meshes.
+/** Owns skill programs, the shared beam cylinder and static ribbon meshes.
  * The pixel texture is borrowed from GeneratedAssets. */
 public final class SkillShaders implements Disposable {
-
-    public enum RibbonBackend { SPRITE_BATCH, MESH }
 
     private static final List<String> SHAPES = List.of("flame_claw", "wind_strike");
     private static final List<String> MATERIALS = List.of("flame_claw", "wind_strike");
@@ -42,13 +40,11 @@ public final class SkillShaders implements Disposable {
         return shader;
     }
     /** Shared CPU geometry and its selected material, borrowed by a cast. */
-    public record Ribbon(RibbonGeometry geometry, String material) {}
+    public record Ribbon(RibbonGeometry geometry, Mesh mesh, String material) {}
 
     private final Map<String, RibbonGeometry> shapes = new HashMap<>();
-    private final Map<RibbonGeometry, RibbonMesh> meshes = new HashMap<>();
-    private final Map<String, RibbonMaterial> materials = new HashMap<>();
-    private final BillboardRibbon renderer = new BillboardRibbon();
-    private final float[] ribbonBatch;
+    private final Map<RibbonGeometry, Mesh> meshes = new HashMap<>();
+    private final Map<String, ShaderProgram> materials = new HashMap<>();
 
     /** Pair compatible position/UV/lane geometry with any registered ribbon material. */
     public Ribbon ribbon(String shape, String material) {
@@ -56,51 +52,39 @@ public final class SkillShaders implements Disposable {
         if (geometry == null || !MATERIALS.contains(material)) {
             throw new IllegalArgumentException("Unknown ribbon " + shape + " / " + material);
         }
-        return new Ribbon(geometry, material);
+        return new Ribbon(geometry, meshes.get(geometry), material);
     }
 
-    public void drawRibbon(SpriteBatch batch, Ribbon ribbon, RibbonPlacement placement, float time) {
-        if (ribbonBatch == null) {
-            renderer.draw(batch, meshes.get(ribbon.geometry), materials.get(ribbon.material), placement, time);
-            return;
-        }
-        float[] vertices = ribbon.geometry.vertices();
-        for (int i = 0; i < vertices.length; i += 5) {
-            ribbonBatch[i] = placement.placeX(vertices[i]);
-            ribbonBatch[i + 1] = placement.placeY(vertices[i + 1]);
-            ribbonBatch[i + 2] = Color.WHITE_FLOAT_BITS;
-            ribbonBatch[i + 3] = vertices[i + 2];
-            ribbonBatch[i + 4] = vertices[i + 3] + 2 * vertices[i + 4];
-        }
-        ShaderProgram shader = begin(batch, ribbon.material);
-        shader.setUniformf("u_time", time);
-        batch.draw(pixel, ribbonBatch, 0, vertices.length);
-        end(batch);
-    }
-
+    public ShaderProgram ribbonProgram(Ribbon ribbon) { return materials.get(ribbon.material()); }
+    public Texture pixel() { return pixel; }
 
     public SkillShaders(Texture pixel) {
-        this(pixel, Boolean.getBoolean("evoforce.legacyClaw") ? RibbonBackend.SPRITE_BATCH : RibbonBackend.MESH);
-    }
-
-    public SkillShaders(Texture pixel, RibbonBackend backend) {
         this.pixel = pixel;
-        for (String id : IDS) {
-            programs.put(id, batchShader("skills/shaders/" + id + ".frag"));
-        }
-        int maxFloats = 0;
+        for (String id : IDS) programs.put(id, batchShader("skills/shaders/" + id + ".frag"));
         for (String name : SHAPES) {
             var geometry = RibbonGeometry.decode(Gdx.files.internal("skills/meshes/" + name + ".quads").readBytes());
             shapes.put(name, geometry);
-            if (backend == RibbonBackend.MESH) meshes.put(geometry, new RibbonMesh(geometry));
-            maxFloats = Math.max(maxFloats, geometry.vertices().length);
+            meshes.put(geometry, MeshPrimitives.ribbon(geometry));
         }
-        for (String name : MATERIALS) {
-            String fragment = "skills/shaders/" + name + ".frag";
-            if (backend == RibbonBackend.MESH) materials.put(name, new RibbonMaterial(fragment, pixel));
-            else programs.put(name, batchShader(fragment));
+        for (String name : MATERIALS) materials.put(name, ribbonShader(name));
+    }
+
+    private ShaderProgram ribbonShader(String name) {
+        ShaderProgram shader = new ShaderProgram(Gdx.files.internal("skills/shaders/ribbon.vert"),
+            Gdx.files.internal("skills/shaders/" + name + ".frag"));
+        try {
+            var material = new MeshMaterial(shader, MeshState.TRANSLUCENT, program -> {});
+            for (Mesh mesh : meshes.values()) material.validate(mesh.getVertexAttributes());
+            for (String input : new String[]{"a_texCoord0", "a_lane"}) {
+                if (!shader.hasAttribute(input)) throw new IllegalArgumentException(name + " requires " + input);
+            }
+            MeshMaterial.require(shader, "u_time", GL20.GL_FLOAT);
+            MeshMaterial.require(shader, "u_texture", GL20.GL_SAMPLER_2D);
+            return shader;
+        } catch (RuntimeException failure) {
+            shader.dispose();
+            throw failure;
         }
-        ribbonBatch = backend == RibbonBackend.MESH ? null : new float[maxFloats];
     }
 
     /** Compile the replacement first so an edit error leaves the live material usable. */
@@ -116,9 +100,7 @@ public final class SkillShaders implements Disposable {
             return;
         }
         if (!MATERIALS.contains(name)) throw new IllegalArgumentException("Unknown material " + name);
-        String fragment = "skills/shaders/" + name + ".frag";
-        RibbonMaterial next = new RibbonMaterial(fragment, pixel);
-        materials.put(name, next).dispose();
+        materials.put(name, ribbonShader(name)).dispose();
     }
 
     private static ShaderProgram batchShader(String path) {
@@ -181,7 +163,7 @@ public final class SkillShaders implements Disposable {
         cylinder.dispose();
         iceBeam.dispose();
         for (var mesh : meshes.values()) mesh.dispose();
-        for (var material : materials.values()) material.dispose();
+        for (var program : materials.values()) program.dispose();
         for (ShaderProgram p : programs.values()) p.dispose();
     }
 }

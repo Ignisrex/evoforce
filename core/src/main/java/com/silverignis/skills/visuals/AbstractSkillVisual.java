@@ -5,6 +5,8 @@ import com.badlogic.gdx.utils.Array;
 import com.silverignis.particles.*;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
+import com.silverignis.render.WorldRenderer;
+import com.silverignis.render.SceneRenderable;
 import com.silverignis.visuals.VisualComponent;
 import com.silverignis.visuals.VisualGroup;
 import com.silverignis.visuals.VisualScene;
@@ -47,9 +49,12 @@ public abstract class AbstractSkillVisual implements SkillVisual {
         return group;
     }
 
-    @Override public void render(RenderContext rc, VisualState state) {
-        if (group != null) group.render(rc);
+    @Override public void submit(WorldRenderer renderer, RenderContext rc, VisualState state, SceneRenderable sprite) {
+        if (group != null) group.submit(renderer, rc);
+        else if (!transferred) SkillVisual.super.submit(renderer, rc, state, sprite);
     }
+
+    @Override public void render(RenderContext rc, VisualState state) {}
 
     @Override public final void transferTo(VisualScene scene) {
         if (pending != null && pending.size > 0) {

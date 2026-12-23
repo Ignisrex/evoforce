@@ -9,6 +9,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.silverignis.render.CombatSpace;
@@ -206,6 +207,31 @@ public final class VfxPreview extends Main {
         }
     }
 
+    private void checkStrikePlanes() {
+        for (String name : new String[]{"flame_claw", "wind_strike"}) {
+            var bounds = skillShaders.ribbon(name, name).geometry().bounds();
+            for (int row = 0; row < Battlefield.ROWS; row++) {
+                float z = Battlefield.floorZ(row);
+                for (int facing : new int[]{-1, 1}) {
+                    float x = facing * -2;
+                    var plane = new Matrix4();
+                    float span = renderContext.placeRibbon(plane, x, x + facing * 2, z, bounds.minY()).span();
+                    for (float u : new float[]{bounds.minX(), bounds.maxX()}) {
+                        for (float height : new float[]{bounds.minY(), bounds.maxY()}) {
+                            var point = new Vector3(u * span, height, 0).mul(plane);
+                            var projected = renderContext.project(point.x, point.y, point.z, new Vector2());
+                            var expected = renderContext.project(x + u * facing * 2, z);
+                            expected.y += height * renderContext.depthScale(z);
+                            if (point.y <= 0 || !projected.epsilonEquals(expected, .0001f)) {
+                                throw new AssertionError("Strike plane drift " + name + " " + row);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private void checkProjection() {
         var position = new Vector3();
         var expected = new Vector3();
@@ -262,6 +288,7 @@ public final class VfxPreview extends Main {
 
     private void verify() {
         checkProjection();
+        checkStrikePlanes();
         WorldPassCheck.run(this, battle.playState);
         for (String id : new String[]{"ice_beam", "wind_strike", "flame_claw"}) {
             select(id);

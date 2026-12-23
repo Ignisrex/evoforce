@@ -8,7 +8,7 @@ import com.silverignis.skills.visuals.zone.*;
 import com.silverignis.skills.visuals.aura.*;
 import com.silverignis.assets.GameAssets;
 
-import com.silverignis.render.SkillShaders;
+import com.silverignis.render.RenderContext;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -21,10 +21,11 @@ public final class SkillVisuals {
     private static FlameClawVisual.Resources claw;
     private static WindStrikeVisual.Resources wind;
 
-    public static void init(GameAssets gameAssets, SkillShaders shaders) {
+    public static void init(GameAssets gameAssets, RenderContext rc) {
+        var shaders = rc.skillShaders;
         assets = gameAssets;
-        claw = FlameClawVisual.Resources.load(gameAssets, shaders.ribbon("flame_claw", "flame_claw"));
-        wind = WindStrikeVisual.Resources.load(gameAssets, shaders.ribbon("wind_strike", "wind_strike"));
+        claw = FlameClawVisual.Resources.load(gameAssets, rc::placeRibbon, shaders.ribbon("flame_claw", "flame_claw"));
+        wind = WindStrikeVisual.Resources.load(gameAssets, rc::placeRibbon, shaders.ribbon("wind_strike", "wind_strike"));
     }
 
     private static final Map<String, Supplier<SkillVisual>> CATALOG = Map.ofEntries(

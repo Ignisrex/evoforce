@@ -2,12 +2,13 @@ package com.silverignis.visuals;
 
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
+import com.silverignis.render.WorldRenderer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** A single sorted submission. Register dependencies first and choose draw order separately. */
+/** Submit components in authored order. Equal-depth submissions retain that order. Register dependencies first and choose draw order separately. */
 public class VisualGroup extends VisualComponent {
     private record Part(VisualComponent component, int order, boolean automatic, VisualComponent parent) {}
     private final List<Part> parts = new ArrayList<>();
@@ -34,7 +35,7 @@ public class VisualGroup extends VisualComponent {
 
     private void add(VisualComponent component, int order, boolean automatic, VisualComponent parent) {
         if (started || done() || component == this) throw new IllegalStateException("Invalid group composition");
-        component.claim();
+        component.claim(this);
         parts.add(new Part(component, order, automatic, parent));
     }
 
@@ -60,9 +61,9 @@ public class VisualGroup extends VisualComponent {
         prune();
     }
 
-    @Override protected void draw(RenderContext rc) {
+    @Override protected void enqueue(WorldRenderer renderer, RenderContext rc) {
         for (Part part : drawing) {
-            if (rc == null || (part.parent == null ? rc.drawRoots : rc.drawAttachments)) part.component.render(rc);
+            if (rc == null || (part.parent == null ? rc.drawRoots : rc.drawAttachments)) part.component.submit(renderer, rc);
         }
     }
 

@@ -25,6 +25,7 @@ public final class RenderContext {
 
     /** Procedural skill visuals; {@code null} in screen-space contexts. */
     public final SkillShaders skillShaders;
+    public final WorldSprites sprites;
 
     private final GameEnvironment env;
 
@@ -41,7 +42,8 @@ public final class RenderContext {
     public float lag() { return (1f - alpha) * FixedStepClock.DT; }
 
     public RenderContext(SpriteBatch batch, BitmapFont font, GameEnvironment gameEnvironment,
-                         SkillShaders skillShaders) {
+                         SkillShaders skillShaders, WorldSprites sprites) {
+        this.sprites = sprites;
         this.batch = batch;
         this.font = font;
         this.env = gameEnvironment;
@@ -50,7 +52,7 @@ public final class RenderContext {
 
     /** Identity projection for flat UI stages: (x, z) pass through as screen coords. */
     public static RenderContext screenSpace(SpriteBatch batch) {
-        return new RenderContext(batch, null, null, null);
+        return new RenderContext(batch, null, null, null, null);
     }
 
     public Vector2 project(float worldX, float worldZ) { return env.project(worldX, worldZ); }
@@ -62,6 +64,23 @@ public final class RenderContext {
     public Vector2 project(float worldX, float worldY, float worldZ, Vector2 out) {
         if (env == null) throw new IllegalStateException("World projection requires a scene camera");
         return env.project(worldX, worldY, worldZ, out);
+    }
+
+    /** Preserve the authored reach and height while keeping the lowest vertex above the panels. */
+    public RibbonPlacement placeRibbon(Matrix4 plane, float startX, float endX, float z, float minY) {
+        float footX = project(startX, z, scratch).x;
+        billboard(plane, startX, z, footX, 0, 0, depthScale(z));
+        float span = (endX - startX) / plane.getScaleX();
+        float bottom = minY * plane.val[Matrix4.M11];
+        if (bottom < .04f) {
+            // Moving every vertex the same fraction along its view ray preserves projection.
+            var eye = env.camera().position;
+            float fraction = (.04f - bottom) / (eye.y - bottom);
+            float keep = 1f - fraction;
+            plane.setTranslation(startX * keep + eye.x * fraction, eye.y * fraction,
+                z * keep + eye.z * fraction).scale(keep, keep, 1);
+        }
+        return new RibbonPlacement(0, 0, span, 1);
     }
 
     /** Convert viewport offsets into a camera-facing plane through the floor anchor. */

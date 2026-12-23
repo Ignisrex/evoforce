@@ -7,6 +7,8 @@ import com.silverignis.particles.EffectDef;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.render.RenderContext;
+import com.silverignis.render.RibbonPlacement.Projection;
+import com.silverignis.render.WorldRenderer;
 import com.silverignis.render.SkillShaders.Ribbon;
 import com.silverignis.skills.visuals.AbstractSkillVisual;
 import com.silverignis.skills.visuals.Phase;
@@ -23,10 +25,10 @@ public final class FlameClawVisual extends AbstractSkillVisual {
     private final VisualClock flicker = clock(VisualClock.Policy.CONTINUE, 60);
 
     /** Shared definitions only. Every play creates its own emitters. */
-    public record Resources(Ribbon ribbon, TextureRegion[][] flames, EffectDef leftWake,
+    public record Resources(Projection projection, Ribbon ribbon, TextureRegion[][] flames, EffectDef leftWake,
                             EffectDef rightWake, EffectDef contact) {
-        public static Resources load(GameAssets assets, Ribbon ribbon) {
-            return new Resources(ribbon, assets.fireParticles().tongues(), Vfx.clawWake(assets, -1),
+        public static Resources load(GameAssets assets, Projection projection, Ribbon ribbon) {
+            return new Resources(projection, ribbon, assets.fireParticles().tongues(), Vfx.clawWake(assets, -1),
                 Vfx.clawWake(assets, 1), Vfx.clawContact(assets));
         }
     }
@@ -43,7 +45,7 @@ public final class FlameClawVisual extends AbstractSkillVisual {
             case VisualEvent.Enter(Phase phase) when phase == Phase.WINDUP -> {
                 if (state.hitTiles.size == 0) return;
                 blade.follow(Phase.WINDUP, 0, CONTACT);
-                var stroke = RibbonStroke.across(state, -.48f, resources.ribbon, blade, CONTACT, DURATION);
+                var stroke = RibbonStroke.across(resources.projection, state, -.48f, resources.ribbon, blade, CONTACT, DURATION);
                 var group = compose(stroke.depth());
                 group.add(stroke, 1);
                 group.attach(stroke, new Fire(stroke, resources.flames, flicker), 0);
@@ -70,8 +72,8 @@ public final class FlameClawVisual extends AbstractSkillVisual {
             this.flicker = flicker;
         }
 
-        @Override protected void draw(RenderContext rc) {
-            ClawFlames.draw(rc.batch, stroke.geometry().segments(), clips, stroke.placement(rc),
+        @Override protected void enqueue(WorldRenderer renderer, RenderContext rc) {
+            ClawFlames.draw(renderer, rc.sprites, stroke, clips,
                 stroke.sweep(rc.alpha), flicker.seconds(rc.alpha));
         }
     }

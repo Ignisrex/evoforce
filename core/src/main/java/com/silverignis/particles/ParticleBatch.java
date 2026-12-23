@@ -1,10 +1,9 @@
 package com.silverignis.particles;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.VertexAttribute;
+import com.silverignis.render.MeshPrimitives;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.utils.Disposable;
@@ -19,33 +18,15 @@ public final class ParticleBatch implements Disposable {
     private final float[] vertices = new float[CAPACITY * 4 * 6];
     private final Matrix4 identity = new Matrix4();
     private final Mesh mesh;
-    private final ShaderProgram shader;
     private final MeshMaterial alpha, additive;
     private Texture texture;
     private int cursor, pageStart, pageEnd, draws;
 
-    public ParticleBatch() {
-        shader = new ShaderProgram(Gdx.files.internal("shaders/mesh/particle.vert"),
-            Gdx.files.internal("shaders/mesh/particle.frag"));
-        if (!shader.isCompiled()) {
-            String log = shader.getLog();
-            shader.dispose();
-            throw new IllegalStateException(log);
-        }
+    public ParticleBatch(ShaderProgram shader) {
         alpha = new MeshMaterial(shader, MeshState.TRANSLUCENT, this::bind);
         additive = new MeshMaterial(shader, new MeshState(MeshState.Blend.ADDITIVE, true, false,
             MeshState.Cull.NONE), this::bind);
-        short[] indices = new short[CAPACITY * 6];
-        for (int i = 0, v = 0; i < indices.length; v += 4) {
-            indices[i++] = (short) v;
-            indices[i++] = (short) (v + 1);
-            indices[i++] = (short) (v + 2);
-            indices[i++] = (short) (v + 2);
-            indices[i++] = (short) (v + 3);
-            indices[i++] = (short) v;
-        }
-        mesh = new Mesh(false, CAPACITY * 4, indices.length, VertexAttribute.Position(),
-            VertexAttribute.ColorPacked(), VertexAttribute.TexCoords(0)).setIndices(indices);
+        mesh = MeshPrimitives.quads(CAPACITY);
     }
 
     private void bind(ShaderProgram program) {
@@ -89,6 +70,5 @@ public final class ParticleBatch implements Disposable {
 
     @Override public void dispose() {
         mesh.dispose();
-        shader.dispose();
     }
 }

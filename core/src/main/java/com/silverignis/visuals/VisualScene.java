@@ -1,6 +1,7 @@
 package com.silverignis.visuals;
 
 import com.silverignis.render.WorldRenderer;
+import com.silverignis.render.RenderContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +12,7 @@ public final class VisualScene {
     private boolean closed;
 
     public void adopt(VisualComponent component) {
-        component.claim();
+        component.claim(null);
         if (closed) {
             component.cancel();
             return;
@@ -26,8 +27,8 @@ public final class VisualScene {
         active.removeIf(VisualComponent::done);
     }
 
-    public void submit(WorldRenderer renderer) {
-        for (VisualComponent component : active) if (!component.done()) renderer.submit(component);
+    public void submit(WorldRenderer renderer, RenderContext rc) {
+        for (VisualComponent component : active) component.submit(renderer, rc);
     }
 
     public boolean isClosed() { return closed; }

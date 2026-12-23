@@ -33,6 +33,7 @@ import com.silverignis.render.RenderTools;
 import com.silverignis.render.SkillShaders;
 import com.silverignis.render.CharacterBillboard;
 import com.silverignis.render.WorldRenderer;
+import com.silverignis.render.WorldSprites;
 import com.silverignis.screens.MainMenuScreen;
 import com.silverignis.sessions.GameSession;
 import com.silverignis.settings.DisplaySettings;
@@ -75,6 +76,7 @@ public class Main extends Game {
 
     public ParticleEngine particles;
     public ParticleBatch particleBatch;
+    private WorldSprites worldSprites;
 
     public void create(){
         System.out.println("[Graphics] " + Gdx.graphics.getGLVersion().getDebugVersionString());
@@ -97,11 +99,12 @@ public class Main extends Game {
             worldRenderer);
         this.characters = new CharacterBillboard.Resources(generated.shadow());
         this.skillShaders = new SkillShaders(generated.pixel());
-        SkillVisuals.init(assets, skillShaders);
-        this.renderContext = new RenderContext(batch, font, environment, skillShaders);
+        this.worldSprites = new WorldSprites();
+        this.renderContext = new RenderContext(batch, font, environment, skillShaders, worldSprites);
+        SkillVisuals.init(assets, renderContext);
 
         this.particles = new ParticleEngine();
-        this.particleBatch = new ParticleBatch();
+        this.particleBatch = new ParticleBatch(worldSprites.shader());
         Vfx.ambientDust().play(particles, Anchor.region(0f, 2.5f, -5f,  7f, 2.5f, 1.8f), Channel.AMBIENT);  // back
         Vfx.ambientDust().play(particles, Anchor.region(0f, 2.5f,  3.8f, 7f, 2.5f, 1.5f), Channel.AMBIENT); // fore
 
@@ -153,6 +156,7 @@ public class Main extends Game {
         font.dispose();
         screen.dispose();
         if (particleBatch != null) particleBatch.dispose();
+        if (worldSprites != null) worldSprites.dispose();
         if (characters != null) characters.dispose();
         if(skillShaders != null) skillShaders.dispose();
         if(generated != null) generated.dispose();

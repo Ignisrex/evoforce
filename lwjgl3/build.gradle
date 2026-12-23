@@ -110,7 +110,7 @@ tasks.register('meshRenderCheck', JavaExec) {
 
 tasks.register('clawRenderCheck', JavaExec) {
   group = 'verification'
-  description = 'Compare Flame Claw and Wind Strike billboard paths in a hidden battle with bloom.'
+  description = 'Verify layered world strikes, playback stability and material swaps in a hidden battle with bloom.'
   classpath = sourceSets.test.runtimeClasspath
   mainClass = 'com.silverignis.lwjgl3.ClawRenderCheck'
   workingDir = rootProject.file('assets')
@@ -169,7 +169,6 @@ tasks.register('shaderCheck', JavaExec) {
 }
 
 run {
-  systemProperty 'evoforce.legacyClaw', project.hasProperty('legacyClaw')
   workingDir = rootProject.file('assets').path
 // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)

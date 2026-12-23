@@ -46,7 +46,7 @@ class VisualSceneTest {
         scene.tick(DT);
         assertEquals(0, manual.ticks);
         manual.tick(DT);
-        scene.submit(renderer);
+        scene.submit(renderer, null);
         renderer.flush(null);
         assertEquals(List.of("tick blade", "tick fire", "tick other", "tick manual",
             "draw other", "draw fire", "draw blade", "draw manual"), log);
@@ -68,7 +68,8 @@ class VisualSceneTest {
         group.start();
         group.release();
         group.tick(DT);
-        group.render(null);
+        group.submit(renderer, null);
+        renderer.flush(null);
         group.tick(DT);
         assertEquals(List.of("tick stroke", "tick eddy", "draw eddy", "draw stroke", "tick stroke"), log);
         assertEquals(1, child.ends);

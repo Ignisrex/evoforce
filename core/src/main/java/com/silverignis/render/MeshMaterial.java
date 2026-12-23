@@ -46,7 +46,7 @@ public record MeshMaterial(ShaderProgram shader, MeshState state, Bindings bindi
         });
     }
 
-    private static void require(ShaderProgram shader, String name, int type) {
+    static void require(ShaderProgram shader, String name, int type) {
         if (!shader.hasUniform(name) || shader.getUniformType(name) != type) {
             throw new IllegalArgumentException("Missing or incompatible uniform " + name);
         }

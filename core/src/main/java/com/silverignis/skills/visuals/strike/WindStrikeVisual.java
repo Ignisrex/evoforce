@@ -1,5 +1,6 @@
 package com.silverignis.skills.visuals.strike;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
@@ -9,6 +10,8 @@ import com.silverignis.particles.EffectDef;
 import com.silverignis.particles.ParticleEngine;
 import com.silverignis.particles.Vfx;
 import com.silverignis.render.RenderContext;
+import com.silverignis.render.RibbonPlacement.Projection;
+import com.silverignis.render.WorldRenderer;
 import com.silverignis.render.SkillShaders.Ribbon;
 import com.silverignis.skills.visuals.AbstractSkillVisual;
 import com.silverignis.skills.visuals.Phase;
@@ -24,9 +27,9 @@ public final class WindStrikeVisual extends AbstractSkillVisual {
     private final VisualClock air = clock(VisualClock.Policy.CONTINUE, 60);
     private final Resources resources;
 
-    public record Resources(Ribbon ribbon, TextureRegion eddy, EffectDef wake, EffectDef left, EffectDef right) {
-        public static Resources load(GameAssets assets, Ribbon ribbon) {
-            return new Resources(ribbon, new TextureRegion(assets.twirl(2)), Vfx.windWake(assets),
+    public record Resources(Projection projection, Ribbon ribbon, TextureRegion eddy, EffectDef wake, EffectDef left, EffectDef right) {
+        public static Resources load(GameAssets assets, Projection projection, Ribbon ribbon) {
+            return new Resources(projection, ribbon, new TextureRegion(assets.twirl(2)), Vfx.windWake(assets),
                 Vfx.windContact(assets, -1), Vfx.windContact(assets, 1));
         }
     }
@@ -40,7 +43,7 @@ public final class WindStrikeVisual extends AbstractSkillVisual {
                 blade.follow(Phase.WINDUP, 0, CONTACT);
                 float x = Battlefield.floorX(state.hitTiles.first());
                 float z = Battlefield.floorZ(state.row);
-                var stroke = new RibbonStroke(resources.ribbon, blade, CONTACT, DURATION, x, x + state.dir, z);
+                var stroke = new RibbonStroke(resources.projection, resources.ribbon, blade, CONTACT, DURATION, x, x + state.dir, z);
                 var group = compose(z);
                 group.add(stroke, 1);
                 group.attach(stroke, new Eddy(stroke, air, resources.eddy), 0);
@@ -67,19 +70,18 @@ public final class WindStrikeVisual extends AbstractSkillVisual {
             this.sprite = sprite;
         }
 
-        @Override protected void draw(RenderContext rc) {
-            var pose = stroke.placement(rc);
+        @Override protected void enqueue(WorldRenderer renderer, RenderContext rc) {
+            var pose = stroke.placement();
             float sweep = stroke.sweep(rc.alpha);
             float age = air.seconds(rc.alpha);
             float opacity = Math.min(1, sweep * 2) * MathUtils.clamp(1.85f - sweep, 0, 1);
             if (opacity <= 0) return;
             float radius = pose.scale() * (.65f + .4f * Math.min(1, sweep));
-            float color = rc.batch.getPackedColor();
-            rc.batch.setColor(.36f, 1, .83f, opacity);
-            rc.batch.draw(sprite, pose.placeX(-.18f) - radius, pose.placeY(.18f + age * .7f) - radius,
+            float color = Color.toFloatBits(.36f, 1, .83f, opacity);
+            rc.sprites.add(renderer, stroke.plane(), sprite, pose.placeX(-.18f) - radius, pose.placeY(.18f + age * .7f) - radius,
                 radius, radius, radius * 2, radius * 2, Math.signum(pose.span()), .36f,
-                Math.signum(pose.span()) * (5 + 55 * age));
-            rc.batch.setPackedColor(color);
+                Math.signum(pose.span()) * (5 + 55 * age), color);
+            rc.sprites.finishLayer(renderer, stroke.plane());
         }
     }
 }

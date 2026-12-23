@@ -128,7 +128,30 @@ The round trip checks bounds, triangle counts, vertex color presence and transfo
 - CaveCrystals supplies the prism shader, eye, key light and per-cluster pulse. WorldRenderer.drawEnvironment draws opaque parts at the original point in the cave pass using the same MeshRenderer as combat. Transparent meshes go through the sorted queue. Specialized terrain, water, foliage and contour paths remain in place.
 - The hidden VFX Preview checks shared fan geometry, four distinct placements, mesh release and occlusion of a character, particle and Ice Beam by a test placement of the actual prism with an unlit material.
 
-## Consolidation checklist
-- Keep UI and overworld mappings still in use. Recheck legacy ribbon wake alignment and floor inversions during consolidation.
-- Phase 8 should review RibbonMesh, RibbonMaterial, BillboardRibbon, RibbonPlacement, SkillShaders and the legacy SpriteBatch comparison path. Preserve curve sampling for attached layers and wakes. Retire BeamQuad only once its consumers have moved.
-- Review environment-specific draw code and ownership against the shared renderer. Preserve specialized lighting and shadow work where needed. Remove temporary pass adapters and obsolete switches after validating replacements.
+## Phase 8 as built
+
+Flame Claw and Wind Strike share the world mesh renderer. Each cast builds one camera-facing plane during windup. RenderContext.placeRibbon preserves the authored screen reach and height. If the lowest blade vertex would intersect the panels, it moves the plane toward the camera along the view rays and scales it proportionally. The lowest point clears the floor by 0.04 world units. This placement assumes the fixed battle camera. Re-evaluate it if camera motion is added.
+
+1. RibbonGeometry keeps the CPU curve, normalized UVs and lane data. MeshPrimitives.ribbon expands local XY to XYZ once. SkillShaders owns the resulting meshes and reloadable programs. Each RibbonStroke binds its own time and signed transform through MeshMaterial with premultiplied blending and no face culling.
+2. Active casts and released VisualScene tails both call VisualComponent.submit. VisualGroup preserves authored submission order and preview filters. Fire and eddy update after their parent and submit before it. Their translation matches the blade so the stable depth sort preserves their relative order.
+3. Main owns WorldSprites. It collects sprite vertices in reusable 256-quad pages, splitting draw ranges at texture and layer boundaries. It shares the packed-color shader and quad layout with ParticleBatch. PlayState uploads the attachment geometry before the mesh pass. Both layers test depth without writing. Wake particles sample the same plane at birth and subsequently simulate in world space.
+4. BillboardRibbon, RibbonMesh, RibbonMaterial, the legacy CPU fallback, its Gradle switch and unused inverse floor projections were removed. No strike draw interrupts SpriteBatch.
+
+### Retained paths
+
+- BeamQuad still supplies sprite rendering, span and intensity for Thunder, Flame Torrent and Miasma Beam. Revisit each during its redesign.
+- SkillShaders retains sprite helpers for Dark Blast, Wind Slash, Shield, Frost Trap, guard and freeze. Menu and overworld particle draws still use SpriteBatch.
+- Terrain, foliage, shadows, water, mist and contours retain their specialized lighting and pass requirements.
+
+### Verification and baseline correction
+
+The old scripted harness bypassed SkillInstance's first combat tick. After the submission guard was added, those casts could skip the blade and attachment while still rendering particles. Treat the Phase 5 through 7 two-cast measurements as incomplete. The corrected harness submits the scripted visual and its released scene explicitly. It checks that disabling each layer changes contact pixels, that a foreground blocker hides the strike, and that interruption, release, expiration, repeat draws and material swaps behave consistently.
+
+Run `./gradlew core:test lwjgl3:shaderCheck lwjgl3:meshRenderCheck lwjgl3:clawRenderCheck lwjgl3:vfxPreview -PvfxCheck`. The preview verifies signed placement and floor clearance for both directions on every row. The strike harness writes snapshots under `lwjgl3/build/claw-check`.
+
+Two visible Flame Claw casts at contact, 1280 by 720, RTX 4080, MSAA off, bloom on, 30 warmups and 100 measured frames with GPU completion. These are separate local runs. Phase 9 should revisit batching and allocation costs.
+
+| Path | Median | p95 | Draws | SpriteBatch flushes | Shader binds | Allocated bytes/frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Corrected pre-migration mesh | 4.92 ms | 5.97 ms | 117 | 3 | 48 | 4,095 |
+| Shared world pass | 5.43 ms | 6.60 ms | 120 | 1 | 48 | 4,830 |

@@ -3,16 +3,19 @@ package com.silverignis.visuals;
 import com.silverignis.render.RenderContext;
 import com.silverignis.render.RenderLayer;
 import com.silverignis.render.SceneRenderable;
+import com.silverignis.render.WorldRenderer;
 
 /** One lifetime with a single update owner. No combat or asset ownership. */
 public abstract class VisualComponent implements SceneRenderable {
     private enum State { READY, PLAYING, RELEASING, DONE }
     private State state = State.READY;
     private boolean owned;
+    private VisualGroup group;
 
-    final void claim() {
+    final void claim(VisualGroup group) {
         if (owned || done()) throw new IllegalStateException("Visual already owned or finished");
         owned = true;
+        this.group = group;
     }
 
     public final void start() {
@@ -46,8 +49,14 @@ public abstract class VisualComponent implements SceneRenderable {
     protected void onRelease() { finish(); }
     protected void onEnd() {}
 
-    @Override public float depth() { return 0; }
-    @Override public RenderLayer layer() { return RenderLayer.BILLBOARD; }
+    public final void submit(WorldRenderer renderer, RenderContext rc) {
+        if (state == State.PLAYING || state == State.RELEASING) enqueue(renderer, rc);
+    }
+
+    protected void enqueue(WorldRenderer renderer, RenderContext rc) { renderer.submit(this); }
+
+    @Override public float depth() { return group == null ? 0 : group.depth(); }
+    @Override public RenderLayer layer() { return group == null ? RenderLayer.BILLBOARD : group.layer(); }
     @Override public final void render(RenderContext rc) {
         if (state == State.PLAYING || state == State.RELEASING) draw(rc);
     }

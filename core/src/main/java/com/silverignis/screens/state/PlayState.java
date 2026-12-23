@@ -250,7 +250,9 @@ public class PlayState implements GameScreenState {
         environment.render(width, height);
         battlefieldDecor.render(environment.camera());
         panelSurfaces.render(environment.camera());
+        renderContext.sprites.beginFrame();
         submitWorld.run();
+        renderContext.sprites.upload();
         // Ground markings bypass arena depth but stay beneath character silhouettes.
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         batch.setProjectionMatrix(screen.game.viewport.getCamera().combined);
