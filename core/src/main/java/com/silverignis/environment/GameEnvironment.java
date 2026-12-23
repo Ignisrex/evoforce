@@ -1,5 +1,6 @@
 package com.silverignis.environment;
 
+import com.silverignis.render.WorldRenderer;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -59,11 +60,13 @@ public class GameEnvironment implements Disposable {
     private CrystalCave arena;
     private long currentSeed = Long.MIN_VALUE;
 
+    private final WorldRenderer renderer;
     private final SceneCamera sceneCamera;
 
     private final ModelBuilder modelBuilder = new ModelBuilder();
 
-    public GameEnvironment(Viewport viewport, CaveTheme theme) {
+    public GameEnvironment(Viewport viewport, CaveTheme theme, WorldRenderer renderer) {
+        this.renderer = renderer;
         // Theme textures are borrowed from GameAssets / GeneratedAssets (loaded + filtered
         // centrally); this class neither owns nor disposes them.
         this.theme = theme;
@@ -497,7 +500,7 @@ public class GameEnvironment implements Disposable {
     }
 
     private void drawScene(PerspectiveCamera cam) {
-        if (arena != null) arena.render(cam);
+        if (arena != null) arena.render(cam, renderer);
         modelBatch.begin(cam);
         if (arena != null) arena.drawContacts(modelBatch);
         for (ModelInstance inst : instances) modelBatch.render(inst, environment);

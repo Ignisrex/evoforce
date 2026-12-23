@@ -2,7 +2,7 @@ attribute vec3 a_position;
 attribute vec3 a_normal;
 attribute vec4 a_color;
 uniform mat4 u_world;
-uniform mat4 u_camera;
+uniform mat4 u_projView;
 uniform vec3 u_eye;
 varying vec3 v_inner;
 varying vec3 v_world;
@@ -22,5 +22,5 @@ void main() {
     v_inner = a_position + .23 * normalize(ray * basis);
     v_local = a_position;
     v_tint = a_color.rgb;
-    gl_Position = u_camera * world;
+    gl_Position = u_projView * world;
 }

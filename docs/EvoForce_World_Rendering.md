@@ -105,6 +105,29 @@ See [particle authoring](PARTICLES.md#3-render-integration-as-built). Run core:t
 
 In the Phase 6 desktop run on the RTX 4080, the mesh ribbon path measured 4.70 ms median, 5.39 ms p95, 113 total draws, 43 shader binds and 3,192 allocated bytes per frame. The Phase 5 run on the same machine measured 3.82 ms median, 4.97 ms p95, 98 draws, 42 shader binds and 3,964 bytes. Both measurements cover the entire render including GPU completion. Mixed texture and blend order can split batches. Recheck this scene during stabilization before deciding whether to pack more particles onto shared atlases.
 
+## Phase 7 as built
+
+The existing Blender prism and four-shard fan exercise the shared environment pass in battle, Arena Preview and VFX Preview. Their placements, lighting pulse, point lights, baked shadows, contact patches and ink contours stay in the cave. No additional prop occupies the board.
+
+### Export and verify
+
+The linked prism in `art/blender/environments/CrystalStudy.blend` supplies both deliveries. One Blender unit equals one game world unit. Blender (x, y, z) becomes (x, z, -y) at export. Keep the local pivot and the fan's individual node transforms. Use uniform scale with the prism shader. The exporter bakes color ramps to vertex colors and keeps normals and UVs.
+
+Run this from the project root with Blender 5.3 on PATH to verify both temporary exports and the existing runtime files without replacing them.
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P tools/export_crystal_study.py -- --check-prisms
+```
+
+The round trip checks bounds, triangle counts, vertex color presence and transformed position/UV pairs within 0.0001. Expect 44 triangles for the single and 176 for the fan. Omitting the check flag publishes the full crystal study after verification.
+
+### Runtime ownership
+
+- CrystalCave owns GlbAssets. Its place method loads a GLB once per path and returns a ModelInstance for each placement. The original instances still feed the shadow and contour builders. Release the cache after all borrowers when the scene is replaced.
+- GlbAssets.collectStatic accepts a placement, a Java MeshMaterial and a destination list. It multiplies placement by each node's global transform once and preserves each mesh part's offset and count. Recollect after changing a placement. Use rigid triangles only. Skinned animation, morph playback and automatic translation of Blender materials are outside this path.
+- CaveCrystals supplies the prism shader, eye, key light and per-cluster pulse. WorldRenderer.drawEnvironment draws opaque parts at the original point in the cave pass using the same MeshRenderer as combat. Transparent meshes go through the sorted queue. Specialized terrain, water, foliage and contour paths remain in place.
+- The hidden VFX Preview checks shared fan geometry, four distinct placements, mesh release and occlusion of a character, particle and Ice Beam by a test placement of the actual prism with an unlit material.
+
 ## Consolidation checklist
 - Keep UI and overworld mappings still in use. Recheck legacy ribbon wake alignment and floor inversions during consolidation.
 - Phase 8 should review RibbonMesh, RibbonMaterial, BillboardRibbon, RibbonPlacement, SkillShaders and the legacy SpriteBatch comparison path. Preserve curve sampling for attached layers and wakes. Retire BeamQuad only once its consumers have moved.

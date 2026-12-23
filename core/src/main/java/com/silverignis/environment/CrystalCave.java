@@ -1,6 +1,5 @@
 package com.silverignis.environment;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -19,18 +18,16 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
-import com.badlogic.gdx.utils.GdxRuntimeException;
-import net.mgsx.gltf.loaders.glb.GLBLoader;
+import com.silverignis.render.GlbAssets;
+import com.silverignis.render.WorldRenderer;
 import net.mgsx.gltf.scene3d.attributes.PBRFloatAttribute;
 import net.mgsx.gltf.scene3d.lights.DirectionalLightEx;
 import net.mgsx.gltf.scene3d.lights.DirectionalShadowLight;
 import net.mgsx.gltf.scene3d.lights.PointLightEx;
-import net.mgsx.gltf.scene3d.scene.SceneAsset;
 import net.mgsx.gltf.scene3d.shaders.PBRShaderProvider;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -61,7 +58,7 @@ final class CrystalCave implements Disposable {
         );
     }
 
-    private final Map<String, SceneAsset> assets = new HashMap<>();
+    private final GlbAssets assets = new GlbAssets();
     private final List<ModelInstance> plants = new ArrayList<>();
     private final List<ModelInstance> mushrooms = new ArrayList<>();
     private final List<CaveSway> swaying = new ArrayList<>();
@@ -102,8 +99,7 @@ final class CrystalCave implements Disposable {
             Vector2 fan = new Vector2();
             Vector2 prism = new Vector2();
             for (Placement placement : layout()) {
-                SceneAsset asset = assets.computeIfAbsent(placement.file(), this::load);
-                ModelInstance instance = new ModelInstance(asset.scene.model, placement.transform());
+                ModelInstance instance = assets.place(placement.file(), placement.transform());
                 if (placement.file().equals(CAVE + "water.glb")) {
                     water = instance;
                     continue;
@@ -217,14 +213,6 @@ final class CrystalCave implements Disposable {
         lights.add(new DirectionalLightEx().set(color, new Vector3(x, y, z).nor(), intensity));
     }
 
-    private SceneAsset load(String file) {
-        try {
-            return new GLBLoader().load(Gdx.files.internal(file));
-        } catch (RuntimeException failure) {
-            throw new GdxRuntimeException("Cannot load arena asset " + file, failure);
-        }
-    }
-
     void update(float delta) {
         spring.update(delta);
         crystals.update(delta);
@@ -236,10 +224,10 @@ final class CrystalCave implements Disposable {
         for (CaveSway plant : swaying) plant.apply(breezeTime);
     }
 
-    void render(Camera camera) {
+    void render(Camera camera, WorldRenderer renderer) {
         drawLit(camera, CaveMaterial.SLATE, stone);
         spring.render(camera);
-        crystals.render(camera, key.direction);
+        crystals.render(renderer, camera, key.direction);
         drawLit(camera, CaveMaterial.FLORA, plants);
         drawLit(camera, CaveMaterial.EMBER_CAP, mushrooms);
         air.render(camera, spring.phase());
@@ -263,6 +251,6 @@ final class CrystalCave implements Disposable {
         key.dispose();
         if (ink != null) ink.dispose();
         for (ModelBatch batch : litBatches.values()) batch.dispose();
-        for (SceneAsset asset : assets.values()) asset.dispose();
+        assets.dispose();
     }
 }

@@ -13,6 +13,10 @@ class CaveShaderTest {
         var previous = Gdx.files;
         try {
             Gdx.files = new HeadlessFiles();
+            String prism = CaveCrystals.fragmentSource(Gdx.files.local("../assets/models/shaders"));
+            assertFalse(prism.contains("#include"));
+            assertTrue(prism.contains("celBands("));
+            assertTrue(StandardCharsets.US_ASCII.newEncoder().canEncode(prism));
             for (var material : CaveMaterial.values()) {
                 var config = material.shaderConfig();
                 assertTrue(config.fragmentShader.contains("vec3 applyVolumeAttenuation("), "Expected expanded lights.glsl");

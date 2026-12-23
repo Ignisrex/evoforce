@@ -1,4 +1,5 @@
 """Run in background Blender. Export static GLBs and check each by reimporting it."""
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -55,6 +56,20 @@ def signature(objects):
     return sum(len(o.data.loop_triangles) for o in objects), bounds
 
 
+def prism_corners(objects):
+    """Compare transformed geometry and UV seams independently of GLB vertex splits."""
+    corners = set()
+    for obj in objects:
+        mesh = obj.data
+        uv = mesh.uv_layers.active
+        if not uv or not mesh.materials or any(face.area <= 1e-9 for face in mesh.polygons):
+            raise ValueError(f"Invalid prism surfaces: {obj.name}")
+        for loop in mesh.loops:
+            point = obj.matrix_world @ mesh.vertices[loop.vertex_index].co
+            corners.add((*point, *uv.data[loop.index].uv))
+    return corners
+
+
 def export(path, sources):
     bpy.ops.object.select_all(action="DESELECT")
     copies = {}
@@ -69,13 +84,14 @@ def export(path, sources):
         objects.append(obj)
     bpy.context.view_layer.update()
     expected = signature(objects)
+    corners = prism_corners(objects) if path.stem in ("prism", "prism_fan") else None
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), use_selection=True, export_format="GLB",
                               export_yup=True, export_animations=False, export_vertex_color="ACTIVE",
                               export_normals=True, export_texcoords=True, export_extras=False)
     for obj in objects:
         bpy.data.objects.remove(obj, do_unlink=True)
-    return expected
+    return expected, corners
 
 
 def main():
@@ -105,21 +121,37 @@ def main():
     if len({tuple(m.translation) for _, m in members}) < 2:
         raise ValueError("The fan requires distinct local crystal pivots")
     jobs["props/cave/prism_fan.glb"] = members
+    check = "--check-prisms" in sys.argv
+    if check:
+        jobs = {key: value for key, value in jobs.items() if Path(key).stem in ("prism", "prism_fan")}
     staging = ROOT / "build/arena-export"
     staging.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=staging) as folder:
         temp = Path(folder)
         expected = {key: export(temp / key, objects) for key, objects in jobs.items()}
-        for key, (count, bounds) in expected.items():
+        deliveries = [(key, temp / key) for key in expected]
+        if check:
+            deliveries.extend((key, DEST / key) for key in expected)
+        for key, path in deliveries:
+            (count, bounds), corners = expected[key]
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            bpy.ops.import_scene.gltf(filepath=str(temp / key))
+            bpy.ops.import_scene.gltf(filepath=str(path))
             meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
             triangles, actual = signature(meshes)
             if triangles != count or max(abs(x-y) for x, y in zip(actual, bounds)) > 0.0001:
                 raise ValueError(f"{key} geometry changed during export")
             if not all(o.data.color_attributes for o in meshes):
                 raise ValueError(f"{key} lost vertex colors")
-            print(f"Verified {key}: {triangles} triangles")
+            if corners is not None:
+                imported = prism_corners(meshes)
+                for source, target in ((corners, imported), (imported, corners)):
+                    for corner in source:
+                        error = min(max(abs(x - y) for x, y in zip(corner, other)) for other in target)
+                        if error > .0001:
+                            raise ValueError(f"{path} changed prism position or UV {corner} by {error}")
+            print(f"Verified {path}: {triangles} triangles")
+        if check:
+            return
         for key in expected:
             target = DEST / key
             target.parent.mkdir(parents=True, exist_ok=True)

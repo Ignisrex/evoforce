@@ -16,6 +16,7 @@ import com.silverignis.entities.Battlefield;
 import com.silverignis.environment.BattlefieldDecor;
 import com.silverignis.environment.CaveTheme;
 import com.silverignis.environment.GameEnvironment;
+import com.silverignis.render.WorldRenderer;
 import org.lwjgl.opengl.GL;
 
 import java.util.Arrays;
@@ -55,7 +56,7 @@ public final class ArenaPreview extends ApplicationAdapter {
     public void create() {
         wall = new Texture("cave_wall.png");
         floor = new Texture("cave_floor.png");
-        environment = new GameEnvironment(viewport, CaveTheme.cave(wall, floor, null));
+        environment = new GameEnvironment(viewport, CaveTheme.cave(wall, floor, null), new WorldRenderer());
         environment.loadCrystalCave();
         decor = new BattlefieldDecor(battlefield);
         panels = !capture;

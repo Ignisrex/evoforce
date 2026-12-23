@@ -9,6 +9,7 @@ import com.silverignis.animation.AnimSet;
 import com.silverignis.animation.FrameClip;
 import com.silverignis.components.Caster;
 import com.silverignis.components.Team;
+import com.silverignis.entities.Battlefield;
 import com.silverignis.entities.Player;
 import com.silverignis.registry.Monster;
 import com.silverignis.particles.Channel;
@@ -19,6 +20,13 @@ import com.badlogic.gdx.math.Vector3;
 import com.silverignis.render.*;
 import com.silverignis.render.WorldRenderer.WorldMesh;
 import com.silverignis.screens.state.PlayState;
+import com.silverignis.skills.visuals.Phase;
+import com.silverignis.skills.visuals.VisualState;
+import com.silverignis.skills.visuals.beam.IceBeamVisual;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 /** Sample the actual battle color target after resolve and before bloom. */
 final class WorldPassCheck implements SceneRenderable {
@@ -29,6 +37,9 @@ final class WorldPassCheck implements SceneRenderable {
         Gdx.files.internal("shaders/mesh/textured.frag"));
     private final Vector3 tile = CombatSpace.tileCenter(2, 1, new Vector3());
     private int pixel;
+    private final List<WorldMesh> props = new ArrayList<>();
+    private final IceBeamVisual beam = new IceBeamVisual();
+    private final VisualState cast = new VisualState();
     private CharacterBillboard actor;
     private final ParticleEngine effects = new ParticleEngine();
     private final Vector3 probe = new Vector3(tile);
@@ -116,7 +127,17 @@ final class WorldPassCheck implements SceneRenderable {
             if (sample() != 0x0000ffff) throw new AssertionError("Particle leaked through actor");
             moving.mulAdd(camera.direction, -.24f);
             if (new Color(sample()).r < .98f) throw new AssertionError("Particle failed to cross actor");
-            effects.clear(Channel.COMBAT);
+            String before = Mesh.getManagedStatus();
+            var models = new GlbAssets();
+            CharacterBillboard view = actor;
+            try {
+                verifyPrism(models);
+            } finally {
+                actor = view;
+                props.clear();
+                models.dispose();
+            }
+            if (!before.equals(Mesh.getManagedStatus())) throw new AssertionError("GLB mesh leak");
             player.getAnimController().enterHurt();
             if (new Color(sample(behind)).r < .25f) throw new AssertionError("Hurt flash");
             player.getAnimController().enterDeath();
@@ -130,6 +151,46 @@ final class WorldPassCheck implements SceneRenderable {
             probe.set(tile);
             texture.dispose();
         }
+    }
+
+    /** Reuse the actual cave GLB with an unlit material so occlusion has an exact pixel value. */
+    private void verifyPrism(GlbAssets models) {
+        var material = MeshMaterial.textured(shader, MeshState.SOLID, app.generated.pixel(), Color.GREEN);
+        var fan = models.place("models/props/cave/prism_fan.glb", new Matrix4());
+        GlbAssets.collectStatic(fan, material, props);
+        if (props.size() != 4) throw new AssertionError("Expected four fan nodes");
+        for (int i = 1; i < props.size(); i++) {
+            if (props.get(i).mesh() != props.getFirst().mesh()) throw new AssertionError("Duplicate fan mesh");
+            for (int k = 0; k < i; k++) {
+                if (Arrays.equals(props.get(i).world().val, props.get(k).world().val)) {
+                    throw new AssertionError("Duplicate fan transform");
+                }
+            }
+        }
+        props.clear();
+        var camera = app.environment.camera();
+        var center = probe.cpy().lerp(camera.position, .12f);
+        var placement = new Matrix4().setToTranslation(center).translate(0, -.65f, 0);
+        String path = "models/props/cave/prism.glb";
+        var prop = models.place(path, placement);
+        if (prop.model != models.place(path, new Matrix4()).model) throw new AssertionError("GLB cache");
+        GlbAssets.collectStatic(prop, material, props);
+        if (props.size() != 1 || props.getFirst().count() != 132) throw new AssertionError("Prism triangles");
+        if (sample() != 0x00ff00ff) throw new AssertionError("Prism must occlude character and particle");
+        effects.clear(Channel.COMBAT);
+        actor = null;
+        cast.phase = Phase.ACTIVE;
+        cast.phaseProgress = .5f;
+        cast.activeFrames = 42;
+        cast.row = 1;
+        cast.nearCol = 1;
+        cast.farCol = Battlefield.COLS - 1;
+        cast.dir = 1;
+        if (sample() != 0x00ff00ff) throw new AssertionError("Prism must occlude Ice Beam");
+        props.clear();
+        int visible = sample();
+        cast.phase = Phase.RECOVERY;
+        if (visible == sample()) throw new AssertionError("Beam missed the prism probe");
     }
 
     private void particle(int count, Color color, Vector3 position) {
@@ -190,6 +251,8 @@ final class WorldPassCheck implements SceneRenderable {
     private int sample(WorldMesh... meshes) {
         app.rendering.beginFrame();
         play.renderScene(app.batch, effects, () -> {
+            app.worldRenderer.drawEnvironment(app.environment.camera(), props);
+            if (cast.phase == Phase.ACTIVE) beam.submit(app.worldRenderer, app.renderContext, cast, null);
             if (actor != null) actor.submit(app.worldRenderer, app.renderContext);
             for (var mesh : meshes) app.worldRenderer.submit(mesh);
             app.worldRenderer.submit(this);

@@ -19,8 +19,21 @@ public final class WorldRenderer {
     private final EnumMap<RenderLayer, List<SceneRenderable>> buckets = new EnumMap<>(RenderLayer.class);
 
     /** Reusable borrowed inputs. Keep them stable from submission through flush. */
-    public record WorldMesh(Mesh mesh, MeshMaterial material, Matrix4 world) {
+    public record WorldMesh(Mesh mesh, MeshMaterial material, Matrix4 world, int offset, int count) {
+        /** Resolve a whole mesh's current size at draw time so dynamic uploads can change it. */
+        public WorldMesh(Mesh mesh, MeshMaterial material, Matrix4 world) {
+            this(mesh, material, world, 0, -1);
+        }
+
+        private void draw(MeshRenderer draws) {
+            if (count == -1) draws.draw(mesh, material, world);
+            else draws.draw(mesh, material, world, offset, count);
+        }
+
         public WorldMesh {
+            if (offset < 0 || count < -1 || (count == -1 && offset != 0)) {
+                throw new IllegalArgumentException("Invalid world mesh range");
+            }
             MeshState state = material.state();
             if (!state.depthTest() || state.depthWrite() != (state.blend() == MeshState.Blend.OPAQUE)) {
                 throw new IllegalArgumentException("World meshes test depth and only opaque or cutout draws write it");
@@ -43,16 +56,29 @@ public final class WorldRenderer {
         (instance.material.state().depthWrite() ? solid : transparent).add(instance);
     }
 
+    /** Keep the environment's authored order before water mist, contours and ground markings. */
+    public void drawEnvironment(Camera camera, List<WorldMesh> meshes) {
+        if (meshes.isEmpty()) return;
+        try (var draws = renderer.begin(camera.combined)) {
+            for (WorldMesh mesh : meshes) {
+                if (!mesh.material.state().depthWrite()) {
+                    throw new IllegalArgumentException("Transparent meshes belong in the sorted world queue");
+                }
+                mesh.draw(draws);
+            }
+        }
+    }
+
     /** Arena and combat share the current depth attachment until scene resolve. */
     public void flushMeshes(Camera camera, ParticleBatch particles) {
         if (solid.isEmpty() && transparent.isEmpty() && particles.size() == 0) return;
         try (var draws = renderer.begin(camera.combined)) {
-            for (WorldMesh m : solid) draws.draw(m.mesh, m.material, m.world);
+            for (WorldMesh m : solid) m.draw(draws);
             forward.set(camera.direction);
             transparent.sort(farFirst);
             for (WorldMesh m : transparent) {
                 particles.drawBehind(draws, m.depth(forward));
-                draws.draw(m.mesh, m.material, m.world);
+                m.draw(draws);
             }
             particles.drawBehind(draws, Float.NEGATIVE_INFINITY);
         } finally {

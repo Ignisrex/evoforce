@@ -92,8 +92,9 @@ public class Main extends Game {
         this.generated = new GeneratedAssets();
         EmitterSpec.init(generated.pixel());
 
-        this.environment = new GameEnvironment(viewport, CaveTheme.cave(assets.caveWall(), assets.caveFloor(), null));
         this.worldRenderer = new WorldRenderer();
+        this.environment = new GameEnvironment(viewport, CaveTheme.cave(assets.caveWall(), assets.caveFloor(), null),
+            worldRenderer);
         this.characters = new CharacterBillboard.Resources(generated.shadow());
         this.skillShaders = new SkillShaders(generated.pixel());
         SkillVisuals.init(assets, skillShaders);
