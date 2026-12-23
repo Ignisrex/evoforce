@@ -155,3 +155,20 @@ Two visible Flame Claw casts at contact, 1280 by 720, RTX 4080, MSAA off, bloom 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Corrected pre-migration mesh | 4.92 ms | 5.97 ms | 117 | 3 | 48 | 4,095 |
 | Shared world pass | 5.43 ms | 6.60 ms | 120 | 1 | 48 | 4,830 |
+
+## Phase 9 as built
+
+Run the Phase 8 verification command twice to compare independent launches. ClawRenderCheck supplies seed 42 to SpawnSystem through GameScreen as well as seeding MathUtils and combat particles. The ordinary game constructor still uses a fresh random generator. The previous harness could select different enemies on each launch. Against the last Phase 8 captures, 20 of 29 frames matched exactly and the remaining nine differed only within the same enemy rectangle. All 29 RGBA images matched between the two seeded launches with MSAA off.
+
+The harness creates three additional battles, each disposed during Flame Claw contact. For each supported MSAA mode it renders at 960 by 540, resizes to 1280 by 720 and checks the frozen image and each strike layer with bloom. Single-sample comparisons are exact. Multisample comparisons allow one level per 8-bit channel, including when detecting whether a layer contributed. After warmup each cycle ended with 22 managed meshes, 215 managed textures, 32 managed shaders and four managed framebuffers on this machine. The test compares successive counts instead of hardcoding them. These counts exclude raw desktop GL objects and unmanaged resources.
+
+### Local measurements
+
+Same two-cast setup and instrumentation as Phase 8, now with fixed enemy selection. Times include GPU completion and profiling overhead. Allocation is for the render thread across the scene.
+
+| Launch | Median | p95 | Draws | Particle draws | SpriteBatch flushes | Shader binds | Bytes/frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 5.90 ms | 16.99 ms | 120 | 30 | 1 | 48 | 4,971 |
+| B | 5.31 ms | 6.73 ms | 120 | 30 | 1 | 48 | 5,036 |
+
+The p95 spread warrants more samples before attributing a timing change to the renderer. The 80 particles used 30 draws within one page. Increasing page capacity cannot reduce those draws. Keep transparent order intact. If particle cost becomes limiting, measure splits by texture, blend mode and intervening mesh before repacking compatible textures. No batching or resource ownership changes were required for this phase.

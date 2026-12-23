@@ -5,6 +5,10 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.Files;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.glutils.GLFrameBuffer;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.profiling.GLProfiler;
@@ -121,27 +125,50 @@ public final class ClawRenderCheck extends Main {
     }
 
     private int capture(String name) {
+        return Arrays.hashCode(pixels(name));
+    }
+
+    private byte[] pixels(String name) {
         draw();
         Pixmap image = Pixmap.createFromFrameBuffer(0, 0, viewport.getScreenWidth(), viewport.getScreenHeight());
         try {
             if (name != null) PixmapIO.writePNG(Gdx.files.absolute(System.getProperty("claw.output"))
                 .child(name + "-mesh.png"), image, 3, true);
-            return image.getPixels().hashCode();
+            var buffer = image.getPixels();
+            byte[] copy = new byte[buffer.remaining()];
+            buffer.get(copy);
+            return copy;
         } finally {
             image.dispose();
         }
     }
 
     private void compare(String name, boolean checkLayers) {
-        int both = capture(name);
-        if (both != capture(null)) throw new AssertionError("Unstable snapshot " + name);
+        int tolerance = rendering.msaa().samples > 0 ? 1 : 0;
+        byte[] both = pixels(name);
+        if (different(both, pixels(null), tolerance)) {
+            throw new AssertionError("Unstable snapshot " + name + " " + rendering.msaa());
+        }
         if (!checkLayers) return;
-        renderContext.drawAttachments = false;
-        int blade = capture(null);
-        renderContext.drawRoots = false;
-        int neither = capture(null);
-        renderContext.drawAttachments = renderContext.drawRoots = true;
-        if (blade == neither || (probe == null && blade == both)) throw new AssertionError("Missing layer " + name);
+        try {
+            renderContext.drawAttachments = false;
+            byte[] blade = pixels(null);
+            renderContext.drawRoots = false;
+            if (!different(blade, pixels(null), tolerance) || (probe == null && !different(blade, both, tolerance))) {
+                throw new AssertionError("Missing layer " + name + " " + rendering.msaa());
+            }
+        } finally {
+            renderContext.drawAttachments = renderContext.drawRoots = true;
+        }
+    }
+
+    // MSAA resolve can round a channel by one level between identical draws.
+    private static boolean different(byte[] a, byte[] b, int tolerance) {
+        if (a.length != b.length) return true;
+        for (int i = 0; i < a.length; i++) {
+            if (Math.abs((a[i] & 255) - (b[i] & 255)) > tolerance) return true;
+        }
+        return false;
     }
 
     private void checkOcclusion() {
@@ -200,7 +227,7 @@ public final class ClawRenderCheck extends Main {
         var memory = ManagementFactory.getPlatformMXBean(com.sun.management.ThreadMXBean.class);
         long[] times = new long[SAMPLES];
         long bytes = 0;
-        int calls = 0, flushes = 0, switches = 0;
+        int calls = 0, flushes = 0, switches = 0, particleDraws = 0;
         for (int i = -30; i < SAMPLES; i++) {
             profiler.reset();
             int before = batch.totalRenderCalls;
@@ -212,13 +239,64 @@ public final class ClawRenderCheck extends Main {
             times[i] = System.nanoTime() - start;
             bytes += memory.getCurrentThreadAllocatedBytes() - alloc;
             calls += profiler.getDrawCalls();
+            particleDraws += particleBatch.drawCalls();
             switches += profiler.getShaderSwitches();
             flushes += batch.totalRenderCalls - before;
         }
         profiler.disable();
         Arrays.sort(times);
-        System.out.printf("mesh p50=%.3fms p95=%.3fms draws=%d spriteFlushes=%d shaderBinds=%d bytes/frame=%d%n",
-            times[49]/1e6, times[94]/1e6, calls/SAMPLES, flushes/SAMPLES, switches/SAMPLES, bytes/SAMPLES);
+        System.out.printf("mesh p50=%.3fms p95=%.3fms draws=%d spriteFlushes=%d shaderBinds=%d bytes/frame=%d particles=%d particleDraws=%d msaa=%s%n",
+            times[49]/1e6, times[94]/1e6, calls/SAMPLES, flushes/SAMPLES, switches/SAMPLES, bytes/SAMPLES,
+            particleBatch.size(), particleDraws/SAMPLES, rendering.msaa());
+    }
+
+    private record Resources(String meshes, int textures, int shaders, String buffers) {
+        static Resources current() {
+            return new Resources(Mesh.getManagedStatus(), Texture.getNumManagedTextures(),
+                ShaderProgram.getNumManagedShaderPrograms(), GLFrameBuffer.getManagedStatus());
+        }
+    }
+
+    // Recreate a battle with live attachments and particles. Compare after the first
+    // cycle so session caches can warm up, including the first WorldSprites page.
+    private void checkBattleLifetime() {
+        var original = rendering.msaa();
+        Resources warmed = null;
+        try {
+            for (int cycle = 0; cycle < 3; cycle++) {
+                MathUtils.random.setSeed(42);
+                battle = new GameScreen(this, new java.util.Random(42));
+                try {
+                    particles.clear(Channel.COMBAT);
+                    particles.seed(42);
+                    var cast = new Cast("flame_claw", 1, 1, 3, 2, true);
+                    for (int t = -8; t <= 0; t++) {
+                        cast.step(t);
+                        particles.fixedUpdate(DT);
+                        particles.update(DT);
+                    }
+                    for (var mode : rendering.supportedModes()) {
+                        rendering.setMsaa(mode);
+                        resize(960, 540);
+                        draw();
+                        resize(1280, 720);
+                        compare(null, true);
+                        if (mode != rendering.msaa()) throw new AssertionError("Unexpected MSAA fallback");
+                    }
+                } finally {
+                    battle.dispose();
+                    particles.clear(Channel.COMBAT);
+                }
+                var current = Resources.current();
+                if (warmed != null && !warmed.equals(current)) {
+                    throw new AssertionError("Battle resource drift: " + warmed + " -> " + current);
+                }
+                warmed = current;
+            }
+            System.out.println("Battle lifetime verified " + warmed);
+        } finally {
+            rendering.setMsaa(original);
+        }
     }
 
     @Override public void render() {
@@ -226,7 +304,7 @@ public final class ClawRenderCheck extends Main {
         ran = true;
         for (int pass = 0; pass < 3; pass++) {
             MathUtils.random.setSeed(42);
-            battle = new GameScreen(this);
+            battle = new GameScreen(this, new java.util.Random(42));
             resize(pass == 1 ? 960 : 1280, pass == 1 ? 540 : 720);
             particles.clear(Channel.COMBAT);
             particles.seed(42);
@@ -274,6 +352,7 @@ public final class ClawRenderCheck extends Main {
             if (pass != 1) checkRelease(pass == 0 ? "flame_claw" : "wind_strike");
             battle.dispose();
         }
+        checkBattleLifetime();
         Gdx.app.exit();
     }
 }

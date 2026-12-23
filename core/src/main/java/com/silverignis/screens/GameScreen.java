@@ -36,7 +36,12 @@ public class GameScreen implements Screen {
     private final BattleHud battleHud;
     private final FpsHud fpsHud = new FpsHud();
 
-    public GameScreen(Main game){
+    public GameScreen(Main game) {
+        this(game, new java.util.Random());
+    }
+
+    /** Supply a repeatable enemy lineup for desktop rendering checks. */
+    public GameScreen(Main game, java.util.Random spawnRandom) {
         this.game = game;
         System.out.println("[Battle] Creating encounter");
 
@@ -47,7 +52,7 @@ public class GameScreen implements Screen {
             profile.getCaster(), profile.getStats());
         List<Enemy> enemies = new SpawnSystem(game.session.spawnTable,
                                               game.monsterRegistry,
-                                              game.session.skills)
+                                              game.session.skills, spawnRandom)
             .spawnNext(profile.getProgressionLevel());
         this.encounter = Encounter.create(player, enemies,
                                           profile.getManaStats(),
