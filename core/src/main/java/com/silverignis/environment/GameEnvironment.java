@@ -516,6 +516,10 @@ public class GameEnvironment implements Disposable {
         return sceneCamera.project(worldX, worldZ, out);
     }
 
+    public Vector2 project(float worldX, float worldY, float worldZ, Vector2 out) {
+        return sceneCamera.project(worldX, worldY, worldZ, out);
+    }
+
     public float depthScale(float worldZ) { return sceneCamera.depthScale(worldZ); }
 
     public float unprojectX(float viewportX, float worldZ) { return sceneCamera.unprojectX(viewportX, worldZ); }

@@ -40,7 +40,12 @@ public class SceneCamera {
 
     /** Project a cave-floor point (world X, Z; y=0) to viewport world coords. */
     public Vector2 project(float worldX, float worldZ, Vector2 out) {
-        tmp.set(worldX, 0f, worldZ);
+        return project(worldX, 0f, worldZ, out);
+    }
+
+    /** Perspective projection into the battle viewport's logical units, before presentation. */
+    public Vector2 project(float worldX, float worldY, float worldZ, Vector2 out) {
+        tmp.set(worldX, worldY, worldZ);
         // Sprites and cave share the same offscreen target. Screen bars enter only at presentation.
         cam.project(tmp, 0, 0, viewport.getWorldWidth(), viewport.getWorldHeight());
         return out.set(tmp.x, tmp.y);

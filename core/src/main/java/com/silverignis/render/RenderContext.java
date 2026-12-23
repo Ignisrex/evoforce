@@ -56,6 +56,13 @@ public final class RenderContext {
     public Vector2 project(float worldX, float worldZ, Vector2 out) {
         return env == null ? out.set(worldX, worldZ) : env.project(worldX, worldZ, out);
     }
+
+    /** Project actual elevation. Do not apply billboard height or depthScale again. */
+    public Vector2 project(float worldX, float worldY, float worldZ, Vector2 out) {
+        if (env == null) throw new IllegalStateException("World projection requires a scene camera");
+        return env.project(worldX, worldY, worldZ, out);
+    }
+
     public float depthScale(float worldZ){ return env == null ? 1f : env.depthScale(worldZ); }
 
     // ── tile space ────────────────────────────────────────────────────────

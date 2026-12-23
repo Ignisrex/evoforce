@@ -50,6 +50,9 @@ final class SkillReplay implements SceneRenderable {
         seek(contact());
     }
 
+    int originCol() { return col - dir; }
+    int targetRow() { return outcome == Outcome.MISS ? (row + 1) % Battlefield.ROWS : row; }
+
     int contact() { return skill.getFrames().startup(); }
     int stop() {
         return switch (outcome) {
@@ -91,11 +94,11 @@ final class SkillReplay implements SceneRenderable {
         state.dir = dir;
         state.row = row;
         state.element = skill.getElement();
-        int origin = col - dir;
+        int origin = originCol();
         var strike = SkillTargeting.strike(skill.getShapeConfig(), origin, row, dir, false, x -> x == col);
         for (int i = 0; i < strike.hitTiles(); i++) state.hitTiles.add(strike.hitCol(i));
 
-        int targetRow = outcome == Outcome.MISS ? (row + 1) % Battlefield.ROWS : row;
+        int targetRow = targetRow();
         var stats = game.session.playerProfile.getStats();
         player = new Player(dir > 0 ? origin : col, dir > 0 ? row : targetRow, Monster.BEASTKIN,
             game.monsterRegistry.getAnimSet(Monster.BEASTKIN, Team.PLAYER), new Caster(Team.PLAYER), stats);

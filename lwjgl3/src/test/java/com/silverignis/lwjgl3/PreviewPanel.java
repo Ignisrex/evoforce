@@ -9,6 +9,9 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import com.silverignis.render.CombatSpace;
+import java.util.Locale;
 import com.badlogic.gdx.utils.Disposable;
 import com.silverignis.ui.UiUtil;
 
@@ -28,6 +31,8 @@ final class PreviewPanel implements Disposable {
     private final SkillReplay replay;
     private final SpriteBatch batch;
     private final BitmapFont title, body, mono, small;
+    private final Vector3 world = new Vector3();
+    private final Vector2 point = new Vector2(), base = new Vector2();
     private final GlyphLayout text = new GlyphLayout();
     private record Button(Rectangle bounds, Runnable action) {}
     private final List<Button> buttons = new ArrayList<>();
@@ -205,6 +210,67 @@ final class PreviewPanel implements Disposable {
         rect(at(replay.frame) - 5, 108, 10, 7, WHITE);
     }
 
+    // Project into the arena first. The surrounding UI is fitted independently of the battle.
+    private Vector2 project(Vector3 value, Vector2 out) {
+        app.renderContext.project(value.x, value.y, value.z, out);
+        return out.scl(W / app.viewport.getWorldWidth(), H / app.viewport.getWorldHeight()).add(X, Y);
+    }
+
+    private void marker(Vector2 p, int radius, Color color) {
+        rect(p.x - radius - 1, p.y - radius - 1, 2 * radius + 2, 2 * radius + 2, BG);
+        rect(p.x - radius, p.y - radius, 2 * radius, 2 * radius, color);
+    }
+
+    private void line(Vector2 from, Vector2 to, Color color) {
+        float angle = com.badlogic.gdx.math.MathUtils.atan2Deg(to.y - from.y, to.x - from.x);
+        batch.setColor(color);
+        batch.draw(app.generated.pixel(), from.x, from.y - 1, 0, 1, from.dst(to), 2,
+            1, 1, angle, 0, 0, 1, 1, false, false);
+    }
+
+    private final Vector2 axisOffset = new Vector2();
+
+    private void axis(String name, float x, float y, float z, Color color) {
+        project(world.set(x, y, z), point).add(axisOffset);
+        line(base, point, color);
+        center(small, name, point.x + 10, point.y, color);
+    }
+
+    private void anchors(int col, int row, int facing) {
+        project(CombatSpace.tileCenter(col, row, world), base);
+        project(CombatSpace.bodyCenter(col, row, world), point);
+        line(base, point, LILAC);
+        marker(base, 4, WHITE);
+        marker(point, 4, LILAC);
+        project(CombatSpace.castOrigin(col, row, facing, world), point);
+        marker(point, 5, AMBER);
+    }
+
+    private void drawAnchors() {
+        for (int row = 0; row < Battlefield.ROWS; row++) {
+            for (int col = 0; col < Battlefield.COLS; col++) {
+                marker(project(CombatSpace.tileCenter(col, row, world), point), 2, WHITE);
+            }
+        }
+        anchors(replay.col, replay.targetRow(), -replay.dir);
+        anchors(replay.originCol(), replay.row, replay.dir);
+        String cast = String.format(Locale.ROOT, "CAST XYZ  %+.2f  %+.2f  %+.2f", world.x, world.y, world.z);
+
+        // Draw the positive axes at the scene origin, translated into the corner.
+        project(world.setZero(), base);
+        axisOffset.set(982, 288).sub(base);
+        base.add(axisOffset);
+        axis("X", .65f, 0, 0, AMBER);
+        axis("Y", 0, .65f, 0, MINT);
+        axis("Z", 0, 0, .65f, LILAC);
+        rect(40, 222, 590, 35, BG);
+        label(small, "TILE", 54, 240, WHITE);
+        label(small, "BODY", 111, 240, LILAC);
+        label(small, "CAST", 168, 240, AMBER);
+        label(small, cast, 229, 240, WHITE);
+        label(small, String.format(Locale.ROOT, "TILE W %.3f", Battlefield.panelFloorWidth()), 503, 240, DIM);
+    }
+
     void draw() {
         buttons.clear();
         batch.setProjectionMatrix(app.ui.getCamera().combined);
@@ -218,6 +284,8 @@ final class PreviewPanel implements Disposable {
         label(small, "EVOFORCE   /   SKILLS", 237, 852, DIM);
         skill("wind_strike", 468, "1");
         skill("flame_claw", 702, "2");
+        button("Anchors   A", 966, 834, 216, app.showAnchors, () -> app.showAnchors = !app.showAnchors);
+        if (app.showAnchors) drawAnchors();
         button("Reload shader   F5", 1200, 834, 216, false, app::reload);
         rect(40, 747, 175, 36, BG);
         label(mono, replay.phase(), 54, 765, MINT);

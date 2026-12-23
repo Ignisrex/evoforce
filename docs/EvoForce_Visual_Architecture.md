@@ -2,6 +2,8 @@
 
 Design and phased implementation plan, 2026-12-22. The five design discussions establish the direction below. Class names, migration order and scope beyond battle are proposals. See [SPEC.md](../SPEC.md) for current behavior.
 
+For the subsequent migration of characters, particles and meshes, see [World rendering](EvoForce_World_Rendering.md). That roadmap has its own phase numbering.
+
 ## Scope and boundaries
 
 Start with skill visuals. Keep the shared parts usable by characters, statuses, terrain accents, pickups and overworld effects. UI stays outside this system. A future scene can use the same component lifecycle, resources, anchors and rendering submissions without having a combat simulation. Existing terrain, environment and character renderers can participate without first being rewritten.
@@ -177,6 +179,7 @@ Run lwjgl3:clawRenderCheck to compare both backends in battle with scripted cast
 
 Run `.\gradlew.bat lwjgl3:vfxPreview` from the repository root. Press **2**, then **C** to inspect Flame Claw at contact. Step forward with **Right** and toggle Blade, Flames and Particles separately to see which layers advance during hitstop. **Reset** restores visibility. Choose **1** for Wind Strike.
 
+- Press A or click Anchors to overlay tile centers, body centers, cast origins and positive world axes. The readout shows the caster?s world coordinates at the cast origin.
 - Drag the timeline or use Left and Right to step one 60 Hz tick. Home and End jump to the boundaries. Space toggles playback, R restarts, L toggles looping and Escape closes the window.
 - Select Hit, Miss, Block or Parry. Hitstop edits apply only to Hit and stay local to the preview. Switching skills restores the selected skill's default. Parry uses the combat constant.
 - Left and Right in Placement mirror the cast and swap the attacking actor. Target tile and Row use one-based positions. Try a target at the far edge to check shortened reach.

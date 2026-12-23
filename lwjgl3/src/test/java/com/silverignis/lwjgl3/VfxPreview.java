@@ -10,6 +10,8 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.math.Vector3;
+import com.silverignis.render.CombatSpace;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.silverignis.Main;
 import com.silverignis.entities.Battlefield;
@@ -28,6 +30,7 @@ public final class VfxPreview extends Main {
     private PreviewPanel panel;
     SkillReplay replay;
     boolean playing = !CHECK, loop = true, bloom = true;
+    boolean showAnchors;
     int speed = 2;
     private double remainder;
     private boolean dragging;
@@ -61,6 +64,7 @@ public final class VfxPreview extends Main {
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override public boolean keyDown(int key) {
                 switch (key) {
+                    case Keys.A -> showAnchors = !showAnchors;
                     case Keys.SPACE -> toggle();
                     case Keys.LEFT -> scrub(replay.frame - 1);
                     case Keys.RIGHT -> scrub(replay.frame + 1);
@@ -201,7 +205,34 @@ public final class VfxPreview extends Main {
         }
     }
 
+    private void checkProjection() {
+        var position = new Vector3();
+        var expected = new Vector3();
+        var projected = new Vector2();
+        for (int row = 0; row < Battlefield.ROWS; row++) {
+            for (int col = 0; col < Battlefield.COLS; col++) {
+                CombatSpace.tileCenter(col, row, position);
+                renderContext.project(position.x, 0, position.z, projected);
+                if (!projected.epsilonEquals(renderContext.tileWorld(col, row), .00001f)) {
+                    throw new AssertionError("Floor projection changed");
+                }
+                float floorY = projected.y;
+                for (int facing : new int[]{-1, 1}) {
+                    CombatSpace.castOrigin(col, row, facing, position);
+                    renderContext.project(position.x, position.y, position.z, projected);
+                    expected.set(position).prj(environment.camera().combined);
+                    float x = (expected.x + 1) * viewport.getWorldWidth() / 2;
+                    float y = (expected.y + 1) * viewport.getWorldHeight() / 2;
+                    if (projected.y <= floorY || !projected.epsilonEquals(x, y, .00001f)) {
+                        throw new AssertionError("Cast projection at " + position);
+                    }
+                }
+            }
+        }
+    }
+
     private void verify() {
+        checkProjection();
         for (String id : new String[]{"wind_strike", "flame_claw"}) {
             select(id);
             reload();
@@ -236,13 +267,21 @@ public final class VfxPreview extends Main {
         if (!renderContext.drawRoots) throw new AssertionError("Reset layers");
         replay.outcome = SkillReplay.Outcome.HIT;
         replay.hitstop = 0;
+        input.keyDown(Keys.A);
+        if (!showAnchors) throw new AssertionError("Anchor toggle");
         for (int dir : new int[]{1, -1}) {
             replay.dir = dir;
             replay.col = dir > 0 ? Battlefield.COLS - 1 : 0;
             rebuild();
             scrub(replay.contact());
-            capture(null);
+            capture("anchors-edge-" + dir);
         }
+        replay.col = 4;
+        replay.dir = 1;
+        rebuild();
+        capture("anchors");
+        panel.click(new Vector2(1050, 850));
+        if (showAnchors) throw new AssertionError("Anchor button");
         System.out.println("Preview replay checks passed");
     }
 
