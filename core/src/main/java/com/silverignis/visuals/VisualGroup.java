@@ -61,7 +61,9 @@ public class VisualGroup extends VisualComponent {
     }
 
     @Override protected void draw(RenderContext rc) {
-        for (Part part : drawing) part.component.render(rc);
+        for (Part part : drawing) {
+            if (rc == null || (part.parent == null ? rc.drawRoots : rc.drawAttachments)) part.component.render(rc);
+        }
     }
 
     @Override protected void onRelease() {

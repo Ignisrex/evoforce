@@ -110,6 +110,20 @@ tasks.register('clawRenderCheck', JavaExec) {
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
 }
 
+tasks.register('vfxPreview', JavaExec) {
+  group = 'verification'
+  description = 'Interactive strike preview. Use -PvfxCheck to run the hidden replay checks.'
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'com.silverignis.lwjgl3.VfxPreview'
+  workingDir = rootProject.file('assets')
+  systemProperty 'vfx.check', project.hasProperty('vfxCheck')
+  systemProperty 'vfx.output', layout.buildDirectory.dir('vfx-preview').get().asFile.absolutePath
+  systemProperty 'evoforce.natureSeed', '42'
+  systemProperty 'evoforce.msaa', 'off'
+  jvmArgs += "--enable-native-access=ALL-UNNAMED"
+  if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
+}
+
 tasks.register('arenaPreview', JavaExec) {
   group = 'verification'
   description = 'Preview Crystal Cave. Use -ParenaCapture for two offscreen reference frames.'

@@ -131,7 +131,7 @@ Treat these as two separate decisions after phase 6.
 
 ## Deferred
 
-The preview tool can later use the same factories, scene services and renderer to replay casts, isolate layers, step through hitstop and capture both facings. Start with reproducible replay from cast start for stateful particles. Detailed tooling design, a general timeline editor, a global wind system, full world-space VFX depth integration and a wholesale renderer replacement remain outside this plan.
+See the desktop preview below for strike replay. A general timeline editor, global wind, full world-space VFX depth integration and wholesale renderer replacement remain outside this plan.
 
 ## Phase 2 as built
 
@@ -172,3 +172,16 @@ Wind Strike uses one rising edge with a slipstream and crossing current. Its Ble
 The wake uses lane 0 for Wind Strike and lane 1 for Flame Claw. Wind Strike reaches frame 10 of 26 on contact. The fragment shader uses that same ratio for the reveal. A hit emits directional streaks and a glint. The attached spiral keeps moving through hitstop. The skills retain their original combat definitions.
 
 Run lwjgl3:clawRenderCheck to compare both backends in battle with scripted casts, including the wind material on the claw geometry as a separate rendering test. Both cards are starter deck members. Review their feel during play before expanding the system beyond skills.
+
+## Desktop VFX preview
+
+Run `.\gradlew.bat lwjgl3:vfxPreview` from the repository root. Press **2**, then **C** to inspect Flame Claw at contact. Step forward with **Right** and toggle Blade, Flames and Particles separately to see which layers advance during hitstop. **Reset** restores visibility. Choose **1** for Wind Strike.
+
+- Drag the timeline or use Left and Right to step one 60 Hz tick. Home and End jump to the boundaries. Space toggles playback, R restarts, L toggles looping and Escape closes the window.
+- Select Hit, Miss, Block or Parry. Hitstop edits apply only to Hit and stay local to the preview. Switching skills restores the selected skill's default. Parry uses the combat constant.
+- Left and Right in Placement mirror the cast and swap the attacking actor. Target tile and Row use one-based positions. Try a target at the far edge to check shortened reach.
+- Edit the selected fragment shader in `assets/skills/shaders` and press F5. A failed compile leaves the previous material running and logs details to the console. Restart to reload geometry or Java changes.
+
+SkillReplay scripts one post-dash strike with a stationary target. It reads skill frame data and sends visual events through the game factories. Scrubbing backward rebuilds the scene with a fixed particle seed. PlayState supplies the battle render passes. Layer switches affect drawing only. Use a battle to verify movement, damage, actual contact timing and multi-target interactions.
+
+Run `.\gradlew.bat lwjgl3:vfxPreview -PvfxCheck` for a hidden GL check. It writes contact PNGs for each outcome under `lwjgl3/build/vfx-preview/`, compares repeat renders after rewinding and checks controls, edge placement and particle expiry.

@@ -90,6 +90,18 @@ public final class SkillShaders implements Disposable {
         ribbonBatch = backend == RibbonBackend.MESH ? null : new float[maxFloats];
     }
 
+    /** Compile the replacement first so an edit error leaves the live material usable. */
+    public void reloadEffect(String name) {
+        if (programs.containsKey(name)) {
+            programs.put(name, batchShader("skills/shaders/" + name + ".frag")).dispose();
+            return;
+        }
+        if (!MATERIALS.contains(name)) throw new IllegalArgumentException("Unknown material " + name);
+        String fragment = "skills/shaders/" + name + ".frag";
+        RibbonMaterial next = new RibbonMaterial(fragment, pixel);
+        materials.put(name, next).dispose();
+    }
+
     private static ShaderProgram batchShader(String path) {
         ShaderProgram shader = new ShaderProgram(
             Gdx.files.internal("ui/shaders/sprite_batch.vert"),

@@ -229,6 +229,11 @@ public class PlayState implements GameScreenState {
 
     @Override
     public void render(SpriteBatch batch) {
+        renderScene(batch, this::renderWorld);
+    }
+
+    /** Share the arena, scene target and postprocessing with desktop visual tools. */
+    public void renderScene(SpriteBatch batch, Runnable drawWorld) {
         var viewport = screen.game.viewport;
         int width = viewport.getScreenWidth();
         int height = viewport.getScreenHeight();
@@ -260,7 +265,7 @@ public class PlayState implements GameScreenState {
         batch.setProjectionMatrix(screen.game.viewport.getCamera().combined);
         batch.begin();
         battlefieldDecor.renderWarnings(renderContext, screen.game.generated.pixel());
-        renderWorld();
+        drawWorld.run();
         batch.end();
 
         battleFrame.end();

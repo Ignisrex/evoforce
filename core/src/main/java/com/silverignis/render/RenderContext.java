@@ -32,6 +32,10 @@ public final class RenderContext {
     /** 0..1 past the last sim tick; set by GameScreen each render. */
     public float alpha = 1f;
 
+    /** Draw filters for grouped effects. Hidden components still advance normally. */
+    public boolean drawRoots = true;
+    public boolean drawAttachments = true;
+
     /** Seconds the draw sits behind the last sim tick. */
     public float lag() { return (1f - alpha) * FixedStepClock.DT; }
 
